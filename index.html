@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeteoL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#1a1817;--mute:#5f5f5f;--line:#e2e2e2;--blu:#123f8c;--fondo:#f4f7fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif}
+header{background:var(--blu);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header .wrap{padding-top:18px;padding-bottom:16px}
+h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+#sotto{margin:4px 0 0;opacity:.85;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-top:14px}
+.ctrl label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+select,input,button{font:inherit;font-size:16px;padding:8px 12px;border:1px solid #bbb;border-radius:6px;background:#fff;color:var(--ink);min-height:44px}
+button{background:#f2b400;border-color:#f2b400;color:#1a1817;font-weight:700;cursor:pointer}
+#risultati{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#risultati button{background:#fff;border-color:#fff;font-weight:600;font-size:14px;min-height:36px;padding:4px 10px}
+#stato{font-size:14px;color:var(--mute);margin:12px 0 0}
+section{padding:22px 0 8px;border-bottom:1px solid var(--line)}
+h2{font-size:24px;line-height:1.15;margin:0 0 4px;font-weight:800}
+.nota{color:var(--mute);font-size:14px;margin:0 0 8px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:6px 0}
+.leg span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:22px;height:13px;display:inline-block;border-radius:2px}
+.bolt{color:#f2b400;letter-spacing:-2px}
+svg.ch{width:100%;display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+#ens td{text-align:center;min-width:34px;font-variant-numeric:tabular-nums}
+#mappa{height:460px;border-radius:8px;margin-top:8px}
+details{margin:18px 0 30px}
+summary{font-weight:800;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+footer{color:var(--mute);font-size:13px;padding:10px 0 30px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>MeteoL</h1>
+  <p id="sotto">Elaborazioni dei modelli meteorologici</p>
+  <div class="ctrl">
+    <label>Città (media sull'area urbana)<select id="citta"></select></label>
+    <label>Oppure cerca una località<input id="cerca" placeholder="es. Frosinone" autocomplete="off"></label>
+    <button id="vai">Cerca</button>
+    <label>Modello principale<select id="modello"><option value="italia_meteo_arpae_icon_2i">ICON-2I</option><option value="icon_eu" selected>ICON-EU</option></select></label>
+  </div>
+  <div id="risultati"></div>
+</div></header>
+
+<main class="wrap">
+<p id="stato">Caricamento…</p>
+
+<section>
+  <h2 id="t-pioggia">Pioggia ogni 3 ore</h2>
+  <div class="leg" id="leg-pioggia"></div>
+  <div class="leg" id="leg-saette"></div>
+  <svg class="ch" id="g-pioggia" height="420"></svg>
+</section>
+
+<section>
+  <h2>Temperatura e vento</h2>
+  <svg class="ch" id="g-temp" height="230"></svg>
+  <div class="leg" id="leg-vento"></div>
+  <svg class="ch" id="g-vento" height="250"></svg>
+</section>
+
+<section>
+  <h2>Confronto tra modelli</h2>
+  <p class="nota">Pioggia accumulata dall'inizio del periodo. Quando le linee si separano, i modelli non sono d'accordo.</p>
+  <div class="leg" id="leg-modelli"></div>
+  <svg class="ch" id="g-modelli" height="320"></svg>
+  <div class="scroll"><table id="tab-modelli"></table></div>
+</section>
+
+<section>
+  <h2>Probabilità</h2>
+  <p class="nota" id="nota-ens">Quante volte su 100 le simulazioni d'insieme (ensemble ICON-EU ed ECMWF) superano la soglia, nel punto centrale della località.</p>
+  <div class="scroll"><table id="ens"></table></div>
+</section>
+
+<section>
+  <h2>Mappa della pioggia</h2>
+  <div class="ctrl" style="margin-top:4px"><label>Periodo<select id="periodo"><option value="0">Tutti e 3 i giorni</option><option value="1">Giorno 1</option><option value="2">Giorno 2</option><option value="3">Giorno 3</option></select></label></div>
+  <div class="leg" id="leg-mappa"></div>
+  <div id="mappa"></div>
+</section>
+
+<details>
+  <summary>Dati tecnici</summary>
+  <p class="nota">Valori per blocco di 3 ore. Pioggia e temperatura: mediana sulle celle dell'area (10°–90° percentile tra parentesi). K, TT, CAPE e codice 95 da ICON-EU. Regola saetta: pioggia ≥ 1 mm e (K ≥ 30, TT ≥ 48, CAPE ≥ 300 oppure codice temporale in metà delle celle); due saette con CAPE ≥ 1000; tre con TT ≥ 52 e CAPE ≥ 2500.</p>
+  <div class="scroll"><table id="tab-tec"></table></div>
+</details>
+<footer>Dati: Open-Meteo.com (ICON-2I Arpae/ItaliaMeteo, ICON-EU DWD, ECMWF IFS, NOAA GFS). Elaborazione automatica, nessun controllo umano: è una previsione e può cambiare.</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ================= IMPOSTAZIONI =================
+const GRA=[[12.480,41.995],[12.520,41.990],[12.555,41.975],[12.580,41.957],[12.603,41.930],[12.615,41.905],[12.620,41.875],[12.605,41.848],[12.590,41.830],[12.560,41.810],[12.520,41.798],[12.478,41.795],[12.450,41.792],[12.420,41.808],[12.395,41.828],[12.378,41.850],[12.367,41.885],[12.373,41.920],[12.395,41.950],[12.425,41.972],[12.450,41.985]];
+// Grandi città: area urbana come cerchio (centro, raggio km); Roma usa il GRA
+const CITTA=[
+ ['Roma (dentro il GRA)',41.893,12.493,0],['Milano',45.464,9.190,7],['Napoli',40.852,14.268,6],['Torino',45.070,7.686,6],
+ ['Palermo',38.116,13.361,5],['Genova',44.407,8.934,5],['Bologna',44.494,11.343,5],['Firenze',43.770,11.255,5],
+ ['Bari',41.117,16.872,5],['Catania',37.502,15.087,5],['Venezia-Mestre',45.490,12.240,6],['Verona',45.438,10.992,5],
+ ['Cagliari',39.224,9.122,5],['Trieste',45.650,13.777,4],['Pescara',42.461,14.214,4],['Reggio Calabria',38.111,15.647,4]];
+const CLASSI=[[1,'#e6e6e6','residue (< 1 mm)'],[5,'#9ccbee','deboli (1–5 mm)'],[20,'#3d8bd6','moderate (5–20 mm)'],[40,'#123f8c','forti (20–40 mm)'],[1e9,'#6a1b9a','molto forti (> 40 mm)']];
+const VENTO=[[30,'#cfd8dc','debole (< 30 km/h)'],[50,'#ffd54f','moderato (30–50)'],[75,'#fb8c00','forte (50–75)'],[1e9,'#d62020','molto forte (> 75)']];
+const T={pioggiaMin:1,K:30,TT:48,cape:300,quotaWW:0.5,forteCape:1000,mfCape:2500,mfTT:52};
+const MODELLI=[['italia_meteo_arpae_icon_2i','ICON-2I','#d62020'],['icon_eu','ICON-EU','#123f8c'],['ecmwf_ifs025','ECMWF','#2e7d32'],['gfs_seamless','GFS','#f57c00']];
+const MAPPA_CLASSI=[[1,'#c6e6fb'],[5,'#8cc8f2'],[10,'#4a9ee6'],[20,'#1f63c4'],[30,'#2fb34a'],[50,'#9bd53b'],[75,'#f5e33b'],[100,'#f5a623'],[150,'#e8541e'],[200,'#c01d2e'],[1e9,'#8e1a6e']];
+// =================================================
+const $=id=>document.getElementById(id);
+const API='https://api.open-meteo.com/v1/forecast',ENS='https://ensemble-api.open-meteo.com/v1/ensemble';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const NB=24,HRS=['01','04','07','10','13','16','19','22'],GG=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const med=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN};
+const perc=(a,q)=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return NaN;const i=(a.length-1)*q,l=Math.floor(i);return a[l]+(a[Math.ceil(i)]-a[l])*(i-l)};
+const giorno=o=>{const d=new Date();d.setDate(d.getDate()+o);return d};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace('.',','):'–';
+
+// ---------- area ----------
+function dentro(poly,x,y){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function puntiArea(loc){
+  if(loc.r===null)return[[loc.lat,loc.lon]];
+  const P=[],dla=0.03,dlo=0.04;
+  if(loc.r===0){for(let la=41.78;la<=42.0;la+=dla)for(let lo=12.36;lo<=12.63;lo+=dlo)if(dentro(GRA,lo,la))P.push([+la.toFixed(3),+lo.toFixed(3)]);return P}
+  const kla=111,klo=111*Math.cos(loc.lat*Math.PI/180);
+  for(let a=-loc.r;a<=loc.r;a+=dla*kla)for(let b=-loc.r;b<=loc.r;b+=dlo*klo)if(a*a+b*b<=loc.r*loc.r)P.push([+(loc.lat+a/kla).toFixed(3),+(loc.lon+b/klo).toFixed(3)]);
+  return P.length?P:[[loc.lat,loc.lon]];
+}
+
+// ---------- download ----------
+const CACHE_MIN=15;
+async function prendi(u){
+  const key='meteol:'+u.length+':'+u.slice(-200)+u.slice(30,230);
+  try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<CACHE_MIN*60000)return c.j}catch(e){}
+  const r=await fetch(u);const j=await r.json();
+  if(!r.ok||j.error){const msg=j.reason||('errore '+r.status);throw new Error(/limit/i.test(msg)?'troppe richieste in poco tempo, riprova tra un minuto':msg)}
+  try{localStorage.setItem(key,JSON.stringify({t:Date.now(),j}))}catch(e){try{for(const k of Object.keys(localStorage))if(k.startsWith('meteol:'))localStorage.removeItem(k)}catch(e2){}}
+  return j;
+}
+async function scarica(model,vars,P,base=API){
+  const u=`${base}?latitude=${P.map(p=>p[0]).join(',')}&longitude=${P.map(p=>p[1]).join(',')}&hourly=${vars}&models=${model}&timezone=Europe/Rome&start_date=${iso(giorno(0))}&end_date=${iso(giorno(3))}&cell_selection=nearest`;
+  const j=await prendi(u);
+  const L=Array.isArray(j)?j:[j],vis=new Set();
+  return L.filter(p=>{const k=p.latitude+','+p.longitude;if(vis.has(k))return false;vis.add(k);return true}).map(p=>p.hourly);
+}
+
+// ---------- blocchi da 3 ore (01-04, 04-07 ... ora locale) ----------
+const somma=(arr,k)=>{let s=0,n=0;for(let i=2+3*k;i<=4+3*k;i++){const v=arr?.[i];if(v!=null){s+=v;n++}}return n?s:NaN};
+const massimo=(arr,k,a=2)=>{let m=-Infinity;for(let i=a+3*k;i<=4+3*k;i++){const v=arr?.[i];if(v!=null&&v>m)m=v}return m>-Infinity?m:NaN};
+const media=(arr,k)=>{let s=0,n=0;for(let i=2+3*k;i<=4+3*k;i++){const v=arr?.[i];if(v!=null){s+=v;n++}}return n?s/n:NaN};
+const stat=v=>({med:med(v),lo:perc(v,.1),hi:perc(v,.9)});
+const blocchi=(celle,f)=>Array.from({length:NB},(_,k)=>stat(celle.map(h=>f(h,k))));
+function direzione(celle,k){let u=0,v=0;for(const h of celle){const d=h.wind_direction_10m?.[3+3*k],s=h.wind_speed_10m?.[3+3*k]??1;if(d==null)continue;u+=s*Math.sin(d*Math.PI/180);v+=s*Math.cos(d*Math.PI/180)}return(u||v)?(Math.atan2(u,v)*180/Math.PI+360)%360:NaN}
+function indici(celle){
+  return Array.from({length:NB},(_,k)=>{
+    const K=[],TT=[],C=[];let ww=0;
+    for(const h of celle){let km=-99,tm=-99,cm=0,w=0;
+      for(let i=1+3*k;i<=4+3*k;i++){const t8=h.temperature_850hPa?.[i],d8=h.dew_point_850hPa?.[i],t7=h.temperature_700hPa?.[i],d7=h.dew_point_700hPa?.[i],t5=h.temperature_500hPa?.[i];
+        if(t8==null||t5==null)continue;km=Math.max(km,(t8-t5)+d8-(t7-d7));tm=Math.max(tm,t8+d8-2*t5);cm=Math.max(cm,h.cape?.[i]??0);w=Math.max(w,h.weather_code?.[i]??0)}
+      if(km>-99){K.push(km);TT.push(tm);C.push(cm)}if(w>=95)ww++}
+    return{K:med(K),TT:med(TT),cape:med(C),ww:celle.length?ww/celle.length:0};
+  });
+}
+function saette(p,x){
+  if(!(p.med>=T.pioggiaMin)||!x)return 0;
+  if(!((x.K>=T.K&&x.TT>=T.TT&&x.cape>=T.cape)||x.ww>=T.quotaWW))return 0;
+  return(x.TT>=T.mfTT&&x.cape>=T.mfCape)?3:x.cape>=T.forteCape?2:1;
+}
+const classe=(L,v)=>L.find(c=>v<c[0]);
+
+// ---------- grafici ----------
+function telaio(svg,ymin,ymax,unita,step){
+  const W=svg.clientWidth||900,H=+svg.getAttribute('height'),m={l:50,r:10,t:18,b:58},w=W-m.l-m.r,h=H-m.t-m.b;
+  const y=v=>m.t+h-(v-ymin)/(ymax-ymin)*h,bw=w/NB,xc=k=>m.l+bw*(k+.5),xb=k=>m.l+bw*k;let s='';
+  for(let v=Math.ceil(ymin/step)*step;v<=ymax+1e-9;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e5e5"/><text x="${m.l-7}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#555">${Math.round(v*10)/10}</text>`;
+  s+=`<text transform="translate(12 ${m.t+h/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#555">${unita}</text>`;
+  for(let k=0;k<NB&&bw>24;k++)s+=`<text x="${xc(k)}" y="${m.t+h+15}" text-anchor="middle" font-size="${bw>40?11:9}" fill="#555">${HRS[k%8]}–${HRS[(k+1)%8]}</text>`;
+  for(let g=0;g<3;g++){const d=giorno(g);s+=`<text x="${xb(8*g+4)}" y="${m.t+h+40}" text-anchor="middle" font-size="14" font-weight="800" fill="#222">${GG[d.getDay()].toUpperCase()} ${d.getDate()}</text>`;
+    if(g)s+=`<line x1="${xb(8*g)}" x2="${xb(8*g)}" y1="${m.t}" y2="${m.t+h}" stroke="#999" stroke-dasharray="4 4"/>`}
+  return{W,H,m,w,h,y,bw,xc,xb,s};
+}
+const passo=r=>r>150?50:r>60?20:r>30?10:r>12?5:r>5?2:1;
+
+function gPioggia(){
+  const svg=$('g-pioggia'),P=S.pioggia[S.mod],X=S.indici;if(!P)return;
+  const top=Math.max(10,...P.map(b=>Math.max(b.hi||0,b.med||0)))*1.2,f=telaio(svg,0,top,'mm ogni 3 ore',passo(top));let s=f.s;
+  P.forEach((b,k)=>{const v=b.med||0;s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${classe(CLASSI,v)[1]}"/>`;
+    if((S.n[S.mod]||1)>1)s+=`<line x1="${f.xc(k)}" x2="${f.xc(k)}" y1="${f.y(b.lo)}" y2="${f.y(b.hi)}" stroke="#555" stroke-width="1.6"/>`;
+    const n=saette(b,X[k]);if(n)s+=`<text x="${f.xc(k)}" y="${f.y(Math.max(b.hi||0,v))-6}" text-anchor="middle" font-size="${f.bw>34?17:12}" fill="#f2b400" stroke="#7a5a00" stroke-width=".5">${'⚡'.repeat(n)}</text>`});
+  svg.innerHTML=s+`<line x1="${f.m.l}" x2="${f.W-f.m.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#222"/>`;
+  $('t-pioggia').textContent='Pioggia ogni 3 ore · '+nomeMod(S.mod);
+}
+function gTemp(){
+  const svg=$('g-temp'),B=S.temp[S.mod];if(!B||!B.some(b=>Number.isFinite(b.med)))return;
+  const lo=Math.min(...B.map(b=>b.lo).filter(Number.isFinite)),hi=Math.max(...B.map(b=>b.hi).filter(Number.isFinite));
+  const a=Math.floor(lo-1),z=Math.ceil(hi+1),f=telaio(svg,a,z,'°C',passo(z-a));let s=f.s;
+  if((S.n[S.mod]||1)>1)s+=`<polygon fill="#f5a62340" points="${B.map((b,k)=>f.xc(k)+','+f.y(b.hi)).join(' ')} ${B.map((b,k)=>f.xc(k)+','+f.y(b.lo)).reverse().join(' ')}"/>`;
+  s+=`<polyline fill="none" stroke="#e8541e" stroke-width="2.5" points="${B.map((b,k)=>f.xc(k)+','+f.y(b.med)).join(' ')}"/>`;
+  B.forEach((b,k)=>{if(k%2===0&&f.bw>22)s+=`<text x="${f.xc(k)}" y="${f.y(b.med)-8}" text-anchor="middle" font-size="11" fill="#b33">${Math.round(b.med)}°</text>`});
+  svg.innerHTML=s;
+}
+function gVento(){
+  const svg=$('g-vento'),B=S.raff[S.mod],D=S.dir[S.mod];if(!B)return;
+  const top=Math.max(40,...B.map(b=>b.hi||0))*1.25,f=telaio(svg,0,top,'raffiche km/h',passo(top));let s=f.s;
+  B.forEach((b,k)=>{const v=b.med||0;s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${classe(VENTO,v)[1]}"/>`;
+    if((S.n[S.mod]||1)>1)s+=`<line x1="${f.xc(k)}" x2="${f.xc(k)}" y1="${f.y(b.lo)}" y2="${f.y(b.hi)}" stroke="#555" stroke-width="1.4"/>`;
+    if(Number.isFinite(D[k]))s+=`<g transform="translate(${f.xc(k)} ${f.y(Math.max(b.hi||0,v))-14}) rotate(${D[k]+180})"><path d="M0,-8 L5,5 L0,2 L-5,5 Z" fill="#333"/></g>`});
+  svg.innerHTML=s+`<line x1="${f.m.l}" x2="${f.W-f.m.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#222"/>`;
+}
+function gModelli(){
+  const svg=$('g-modelli');const ser=MODELLI.filter(m=>S.pioggia[m[0]]).map(m=>{let c=0;const cum=[0];S.pioggia[m[0]].forEach(b=>{c+=b.med||0;cum.push(c)});return[m,cum]});
+  if(!ser.length)return;const top=Math.max(10,...ser.map(x=>x[1][NB]))*1.15,f=telaio(svg,0,top,'mm accumulati',passo(top));let s=f.s;
+  const ys=[];[...ser].sort((a,b)=>b[1][NB]-a[1][NB]).forEach(([m,cum])=>{let yy=f.y(cum[NB])-5;for(const q of ys)if(Math.abs(q-yy)<14)yy=q+14;ys.push(yy);s+=`<polyline fill="none" stroke="${m[2]}" stroke-width="2.5" points="${cum.map((v,k)=>f.xb(k)+','+f.y(v)).join(' ')}"/><text x="${f.xb(NB)-4}" y="${yy}" text-anchor="end" font-size="12" font-weight="700" fill="${m[2]}">${m[1]} ${fmt(cum[NB],0)} mm</text>`});
+  svg.innerHTML=s+`<line x1="${f.m.l}" x2="${f.W-f.m.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#222"/>`;
+  const gg=[0,1,2].map(g=>GG[giorno(g).getDay()]+' '+giorno(g).getDate());
+  $('tab-modelli').innerHTML=`<tr><th>Modello</th>${gg.map(g=>`<th>${g}</th>`).join('')}<th>Totale</th><th>Raffica max</th><th>T min / max</th></tr>`+
+    MODELLI.filter(m=>S.pioggia[m[0]]).map(m=>{const P=S.pioggia[m[0]],d=[0,1,2].map(g=>P.slice(8*g,8*g+8).reduce((a,b)=>a+(b.med||0),0)),R=S.raff[m[0]],Tm=S.temp[m[0]];
+      return`<tr><td><b style="color:${m[2]}">${m[1]}</b></td>${d.map(v=>`<td>${fmt(v)} mm</td>`).join('')}<td><b>${fmt(d[0]+d[1]+d[2])} mm</b></td><td>${R?fmt(Math.max(...R.map(b=>b.med).filter(Number.isFinite)),0)+' km/h':'–'}</td><td>${Tm?fmt(Math.min(...Tm.map(b=>b.med).filter(Number.isFinite)),0)+' / '+fmt(Math.max(...Tm.map(b=>b.med).filter(Number.isFinite)),0)+' °C':'–'}</td></tr>`}).join('');
+}
+function tEnsemble(){
+  const E=S.ens;if(!E)return;const n=E.n;
+  const righe=[['Pioggia ≥ 1 mm',E.p,1],['Pioggia ≥ 5 mm',E.p,5],['Pioggia ≥ 10 mm',E.p,10],['Pioggia ≥ 20 mm',E.p,20],['Raffiche ≥ 50 km/h',E.g,50],['Raffiche ≥ 75 km/h',E.g,75]];
+  const head=`<tr><th></th>${[0,1,2].map(g=>`<th colspan="8" style="text-align:center">${GG[giorno(g).getDay()]} ${giorno(g).getDate()}</th>`).join('')}</tr><tr><th>soglia (3 ore)</th>${Array.from({length:NB},(_,k)=>`<th style="text-align:center;font-weight:400">${HRS[k%8]}</th>`).join('')}</tr>`;
+  $('ens').innerHTML=head+righe.map(([t,M,s])=>`<tr><td>${t}</td>${Array.from({length:NB},(_,k)=>{const c=M.filter(m=>m[k]>=s).length,pr=M.length?Math.round(100*c/M.length):NaN;
+    return`<td style="background:rgba(${s>=50?'214,32,32':'18,63,140'},${(pr||0)/110});color:${pr>55?'#fff':'#222'}">${Number.isFinite(pr)?pr:'–'}</td>`}).join('')}</tr>`).join('');
+  $('nota-ens').textContent=`Quante volte su 100 le ${n} simulazioni d'insieme (ensemble ${E.nomi}) superano la soglia nelle 3 ore, nel punto centrale della località.`;
+}
+function tTecnica(){
+  const P=S.pioggia,X=S.indici,i2=P.italia_meteo_arpae_icon_2i,eu=P.icon_eu,Tm=S.temp[S.mod],R=S.raff[S.mod];if(!eu)return;
+  $('tab-tec').innerHTML=`<tr><th>Blocco</th><th>ICON-2I mm</th><th>ICON-EU mm</th><th>ECMWF mm</th><th>GFS mm</th><th>T °C</th><th>Raffica km/h</th><th>K</th><th>TT</th><th>CAPE</th><th>% celle cod. 95</th><th>⚡</th></tr>`+
+    eu.map((b,k)=>{const d=giorno(Math.floor((1+3*k)/24));const c=v=>v?`${fmt(v.med)} <small>(${fmt(v.lo)}–${fmt(v.hi)})</small>`:'–';
+      return`<tr><td>${GG[d.getDay()].slice(0,3)} ${HRS[k%8]}–${HRS[(k+1)%8]}</td><td>${c(i2?.[k])}</td><td>${c(b)}</td><td>${fmt(P.ecmwf_ifs025?.[k]?.med)}</td><td>${fmt(P.gfs_seamless?.[k]?.med)}</td><td>${fmt(Tm?.[k]?.med)}</td><td>${fmt(R?.[k]?.med,0)}</td><td>${fmt(X[k]?.K)}</td><td>${fmt(X[k]?.TT)}</td><td>${fmt(X[k]?.cape,0)}</td><td>${fmt(100*(X[k]?.ww||0),0)}</td><td>${'⚡'.repeat(saette(P[S.mod]?.[k]||{},X[k]))}</td></tr>`}).join('');
+}
+const nomeMod=id=>MODELLI.find(m=>m[0]===id)?.[1]||id;
+
+// ---------- mappa ----------
+let MAP=null,STRATO=null,AREA=null;
+function mappaInit(){if(MAP||!window.L)return;MAP=L.map('mappa',{scrollWheelZoom:false}).setView([41.9,12.5],9);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:12,opacity:.7}).addTo(MAP)}
+function gMappa(){
+  if(!window.L){$('mappa').textContent='Mappa non disponibile (libreria non caricata).';return}
+  mappaInit();const M=S.mappa;if(!M)return;const per=+$('periodo').value;
+  if(STRATO)STRATO.remove();if(AREA)AREA.remove();STRATO=L.layerGroup().addTo(MAP);
+  for(const c of M.celle){let s=0;for(let k=0;k<NB;k++)if(!per||Math.floor(k/8)===per-1){const v=somma(c.h.precipitation,k);if(Number.isFinite(v))s+=v}
+    const cl=classe(MAPPA_CLASSI,s);if(s<1)continue;
+    L.rectangle([[c.lat-M.dla/2,c.lon-M.dlo/2],[c.lat+M.dla/2,c.lon+M.dlo/2]],{stroke:false,fillColor:cl[1],fillOpacity:.65}).bindTooltip(fmt(s)+' mm').addTo(STRATO)}
+  const loc=S.loc;AREA=loc.r===0?L.polygon(GRA.map(p=>[p[1],p[0]]),{color:'#111',weight:2,fill:false}):loc.r?L.circle([loc.lat,loc.lon],{radius:loc.r*1000,color:'#111',weight:2,fill:false}):L.circleMarker([loc.lat,loc.lon],{radius:6,color:'#111'});
+  AREA.addTo(MAP);
+  if(S.mappaNuova){MAP.fitBounds([[M.la0,M.lo0],[M.la1,M.lo1]]);S.mappaNuova=false}
+  setTimeout(()=>MAP.invalidateSize(),50);
+}
+
+// ---------- legende ----------
+$('leg-pioggia').innerHTML=CLASSI.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone</span>';
+$('leg-saette').innerHTML=[[1,'temporali possibili'],[2,'temporali forti'],[3,'temporali molto forti']].map(([n,t])=>`<span><b class="bolt">${'⚡'.repeat(n)}</b>${t}</span>`).join('');
+$('leg-vento').innerHTML=VENTO.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+'<span>▲ la freccia indica dove va il vento</span>';
+$('leg-modelli').innerHTML=MODELLI.map(m=>`<span><i class="sw" style="height:4px;background:${m[2]}"></i>${m[1]}</span>`).join('');
+$('leg-mappa').innerHTML=MAPPA_CLASSI.slice(1).map((c,i)=>`<span><i class="sw" style="background:${c[1]}"></i>${MAPPA_CLASSI[i][0]}${c[0]<1e9?'–'+c[0]:'+'} mm</span>`).join('');
+$('citta').innerHTML=CITTA.map((c,i)=>`<option value="${i}">${esc(c[0])}</option>`).join('');
+
+// ---------- stato e caricamento ----------
+const S={mod:$('modello').value,pioggia:{},temp:{},raff:{},dir:{},indici:[],n:{}};
+let gen=0;
+function tutto(){gPioggia();gTemp();gVento();gModelli();tTecnica()}
+async function carica(loc){
+  const g=++gen;S.loc=loc;S.pioggia={};S.temp={};S.raff={};S.dir={};S.indici=[];S.n={};S.ens=null;S.mappa=null;S.mappaNuova=true;
+  const P=puntiArea(loc),C=[[loc.lat,loc.lon]];
+  $('sotto').textContent=loc.nome+(loc.r===null?' · punto singolo':' · media su '+P.length+' punti dell\'area urbana');
+  $('stato').textContent='Scarico i modelli…';
+  const base='precipitation,temperature_2m,wind_gusts_10m,wind_speed_10m,wind_direction_10m';
+  const job=[
+    ['icon_eu',base+',weather_code,cape,temperature_850hPa,dew_point_850hPa,temperature_700hPa,dew_point_700hPa,temperature_500hPa',P],
+    ['italia_meteo_arpae_icon_2i',base,P],['ecmwf_ifs025','precipitation,temperature_2m,wind_gusts_10m',C],['gfs_seamless','precipitation,temperature_2m,wind_gusts_10m',C]];
+  const err=[];
+  await Promise.all(job.map(async([m,v,pts])=>{try{const cel=await scarica(m,v,pts);if(g!==gen)return;
+    S.pioggia[m]=blocchi(cel,(h,k)=>somma(h.precipitation,k));S.temp[m]=blocchi(cel,(h,k)=>media(h.temperature_2m,k));S.raff[m]=blocchi(cel,(h,k)=>massimo(h.wind_gusts_10m,k));
+    S.dir[m]=Array.from({length:NB},(_,k)=>direzione(cel,k));if(m==='icon_eu')S.indici=indici(cel);S.n[m]=cel.length;
+    }catch(e){err.push(nomeMod(m)+': '+e.message)}}));
+  if(g!==gen)return;
+  if(!S.pioggia[S.mod]){const alt=MODELLI.find(m=>S.pioggia[m[0]]&&m[0]!==S.mod);if(alt){S.mod=alt[0];$('modello').value=alt[0]}}
+  tutto();
+  $('stato').textContent=`Aggiornato alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`+(err.length?' · non disponibile: '+err.join('; '):'')+' · scarico probabilità e mappa…';
+  // ensemble (punto centrale)
+  try{const E={p:[],g:[],nomi:[]};
+    for(const[m,nome]of[['icon_eu','ICON-EU'],['ecmwf_ifs025','ECMWF']]){try{const[h]=await scarica(m,'precipitation,wind_gusts_10m',C,ENS);
+      for(const key of Object.keys(h)){if(/^precipitation(_member\d+)?$/.test(key))E.p.push(Array.from({length:NB},(_,k)=>somma(h[key],k)));if(/^wind_gusts_10m(_member\d+)?$/.test(key))E.g.push(Array.from({length:NB},(_,k)=>massimo(h[key],k)))}
+      E.nomi.push(nome)}catch(e){}}
+    if(g!==gen)return;E.n=E.p.length;E.nomi=E.nomi.join(' ed ');if(E.n){S.ens=E;tEnsemble()}else $('ens').innerHTML='<tr><td>Probabilità non disponibili al momento.</td></tr>'}catch(e){}
+  await caricaMappa(loc,g);
+  $('stato').textContent=$('stato').textContent.replace(' · scarico probabilità e mappa…','');
+}
+async function caricaMappa(loc,g){
+  try{const dla=0.1,dlo=0.125,R=[];for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++)R.push([+(loc.lat+a*dla).toFixed(3),+(loc.lon+b*dlo).toFixed(3)]);
+    const u=`${API}?latitude=${R.map(p=>p[0]).join(',')}&longitude=${R.map(p=>p[1]).join(',')}&hourly=precipitation&models=${S.mod}&timezone=Europe/Rome&start_date=${iso(giorno(0))}&end_date=${iso(giorno(3))}`;
+    const j=await prendi(u);if(g!==gen)return;const L2=Array.isArray(j)?j:[j];
+    S.mappa={dla,dlo,la0:loc.lat-4.5*dla,la1:loc.lat+4.5*dla,lo0:loc.lon-4.5*dlo,lo1:loc.lon+4.5*dlo,celle:L2.map((p,i)=>({lat:R[i][0],lon:R[i][1],h:p.hourly||{}}))};gMappa();
+  }catch(e){$('stato').textContent+=' · mappa: '+e.message}
+}
+function scegliCitta(i){const c=CITTA[i];carica({nome:c[0],lat:c[1],lon:c[2],r:c[3]})}
+$('citta').addEventListener('change',e=>{$('risultati').innerHTML='';scegliCitta(+e.target.value)});
+$('modello').addEventListener('change',e=>{S.mod=e.target.value;tutto();if(S.loc)caricaMappa(S.loc,gen)});
+$('periodo').addEventListener('change',gMappa);
+async function cerca(){
+  const q=$('cerca').value.trim();if(!q)return;$('risultati').textContent='Cerco…';
+  try{const j=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=it&countryCode=IT`)).json();
+    const R=j.results||[];$('risultati').innerHTML=R.length?R.map((r,i)=>`<button data-i="${i}">${esc(r.name)} (${esc(r.admin2||r.admin1||'')})</button>`).join(''):'<span>Nessuna località trovata.</span>';
+    $('risultati').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const r=R[+b.dataset.i];$('risultati').innerHTML='';carica({nome:r.name+(r.admin1?', '+r.admin1:''),lat:r.latitude,lon:r.longitude,r:null})}));
+  }catch(e){$('risultati').textContent='Ricerca non riuscita.'}
+}
+$('vai').addEventListener('click',cerca);$('cerca').addEventListener('keydown',e=>{if(e.key==='Enter')cerca()});
+let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw&&S.loc){lw=innerWidth;tutto()}});
+scegliCitta(0);
+}
+</script>
+</body>
+</html>
