@@ -1,0 +1,38 @@
+{
+ "name": "MeteoL · previsioni comune per comune",
+ "short_name": "MeteoL",
+ "description": "Previsioni meteo per ogni comune italiano, allerte della Protezione Civile, radar e percorsi.",
+ "lang": "it",
+ "dir": "ltr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#ffffff",
+ "theme_color": "#1f3f78",
+ "categories": [
+  "weather",
+  "navigation"
+ ],
+ "icons": [
+  {
+   "src": "icone/icona-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone/icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone/icona-maschera-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
