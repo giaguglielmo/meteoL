@@ -6,6 +6,7 @@ name: Previsioni e sito
 on:
   schedule:
     - cron: '17 * * * *'
+    - cron: '43 4 1 * *'     # una volta al mese: attività nel repository, così GitHub non sospende le azioni programmate
   push:
     branches: [main]
   workflow_dispatch:
@@ -87,3 +88,21 @@ jobs:
       - id: pubblica
         if: steps.novita.outputs.pubblica == 'si'
         uses: actions/deploy-pages@v4
+
+  # GitHub sospende le azioni programmate dopo 60 giorni senza modifiche al repository:
+  # il primo del mese si aggiorna un piccolo file, che conta come attività.
+  mantieni-attivo:
+    if: github.event.schedule == '43 4 1 * *'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Segna l'attività del mese
+        run: |
+          date -u +%Y-%m-%dT%H:%MZ > pipeline/ultima-attivita.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pipeline/ultima-attivita.txt
+          git commit -m "Attività mensile: evita la sospensione delle azioni programmate"
+          git push
