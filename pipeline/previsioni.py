@@ -18,9 +18,10 @@ import numpy as np
 ROMA = ZoneInfo('Europe/Rome')
 UA = {'User-Agent': 'MeteoL (github.com/giaguglielmo/meteoL) previsioni.py'}
 ITALIA = (35.2, 47.3, 6.2, 19.0)          # lat min, lat max, lon min, lon max
-RAGGIO = {'icon2i': 10.0, 'iconeu': 20.0}  # km dell'intorno per pioggia e temporali
+RAGGIO = {'icon2i': 10.0, 'iconeu': 20.0, 'ecmwf': 30.0}  # km dell'intorno per pioggia e temporali
 SOGLIA_P = 0.2                             # mm/h perché un punto "abbia pioggia"
 ORE = {'icon2i': 72, 'iconeu': 78}
+ORE_RAFFICHE_EU = list(range(81, 121, 3))      # ICON-EU oltre le 78 h: raffiche ogni 3 ore fino a 120 h
 VERSIONE_AREE = 3
 
 def log(*a):
@@ -238,7 +239,7 @@ def carica_eu(cartella, run, rtag, prova=False):
         if not os.path.exists(p) and not prova:
             scarica(f'{DWD}/{var}/r/{rtag}/s/PT{h:03d}H00M.grib2', p)
         return p
-    lavori = [('CLAT', 0), ('CLON', 0), ('HSURF', 0)] + [(v, h) for v in VAR_EU for h in range(0, ORE['iconeu'] + 1)]
+    lavori = [('CLAT', 0), ('CLON', 0), ('HSURF', 0)] + [(v, h) for v in VAR_EU for h in range(0, ORE['iconeu'] + 1)] + [('VMAX_10M', h) for h in ORE_RAFFICHE_EU]
     def prova_file(x):
         try: file(*x)
         except Exception as e: log('  non scaricato', x, e)
@@ -261,13 +262,153 @@ def carica_eu(cartella, run, rtag, prova=False):
     for var in VAR_EU:
         F[var] = np.stack([valori_o_nan(var, h, len(la))[sel] for h in [0] + ore])   # anche il passo 0, per le cumulate
     hs = valori_o_nan('HSURF', 0, len(la))[sel]
+    vmax_oltre = np.stack([valori_o_nan('VMAX_10M', h, len(la))[sel] for h in ORE_RAFFICHE_EU])
     log('  ICON-EU: celle in Italia', len(sel))
     # cumulate dall'inizio del run → valori orari
     tp = np.clip(np.diff(F.pop('TOT_PREC'), axis=0), 0, None)
     sn = np.clip(np.diff(F.pop('SNOW_GSP') + F.pop('SNOW_CON'), axis=0), 0, None)
     G = {k: v[1:] for k, v in F.items()}
     G['TOT_PREC'], G['SNOW'] = tp, sn
-    return {'modello': 'iconeu', 'run': run, 'ore': ore, 'lat': la[sel], 'lon': lo[sel], 'F': G, 'hsurf': hs}
+    return {'modello': 'iconeu', 'run': run, 'ore': ore, 'lat': la[sel], 'lon': lo[sel], 'F': G, 'hsurf': hs, 'vmax_oltre': vmax_oltre}
+
+
+# ---------------------------------------------------------------- ECMWF IFS (dati aperti, 0,25°), giorni oltre le 72 ore
+ECM = 'https://data.ecmwf.int/forecasts'
+PASSI_ECM = list(range(48, 145, 3)) + list(range(150, 169, 6))
+PARAM_ECM = ['2t', '2d', '10u', '10v', 'tp', 'sf', 'tcc', 'mucape', 'sd']    # più la raffica: 10fg, 10fg3 o 10fg6 secondo il passo
+
+def scarica_pezzo(url, inizio, lunghezza, dest, tentativi=4):
+    import urllib.request
+    for k in range(tentativi):
+        try:
+            req = urllib.request.Request(url, headers={**UA, 'Range': f'bytes={inizio}-{inizio + lunghezza - 1}'})
+            with urllib.request.urlopen(req, timeout=90) as r: b = r.read()
+            if len(b) != lunghezza: raise IOError(f'ricevuti {len(b)} byte invece di {lunghezza}')
+            with open(dest + '.tmp', 'wb') as f: f.write(b)
+            os.replace(dest + '.tmp', dest); return dest
+        except Exception as e:
+            if k == tentativi - 1: raise
+            log('  riprovo', url, e); time.sleep(5 * (k + 1))
+
+def ultimo_run_ecmwf(prova=None):
+    if prova:
+        return dt.datetime.fromisoformat(json.load(open(os.path.join(prova, 'prova.json')))['ecmwf']).replace(tzinfo=dt.timezone.utc)
+    oggi = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    for d in range(0, 3):
+        for hh in (12, 0):
+            run = (oggi - dt.timedelta(days=d)).replace(hour=hh)
+            if run > oggi: continue
+            u = f"{ECM}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000-{PASSI_ECM[-1]}h-oper-fc.index"
+            try:
+                scarica(u, tentativi=1); return run
+            except Exception: pass
+    raise RuntimeError('nessun run ECMWF completo')
+
+def carica_ecmwf(cartella, run, prova=None):
+    """Scarica solo i campi utili (con l'indice di ogni file) e li porta a passo orario sull'Italia."""
+    import eccodes
+    os.makedirs(cartella, exist_ok=True)
+    base = f"{ECM}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000"
+    def indice(s):
+        if prova: return open(os.path.join(prova, 'ecmwf', f'{s}h.index')).read()
+        return scarica(f'{base}-{s}h-oper-fc.index').decode()
+    def pezzo(s, nome, j):
+        p = os.path.join(cartella, f'{s:03d}_{nome}.grib2')
+        if os.path.exists(p): return p
+        if prova:
+            with open(os.path.join(prova, 'ecmwf', f'{s}h.grib2'), 'rb') as f:
+                f.seek(j['_offset']); open(p, 'wb').write(f.read(j['_length']))
+            return p
+        return scarica_pezzo(f'{base}-{s}h-oper-fc.grib2', j['_offset'], j['_length'], p)
+    lavori = []
+    for s in PASSI_ECM:
+        try:
+            for riga in indice(s).strip().splitlines():
+                j = json.loads(riga)
+                if j.get('levtype') != 'sfc': continue
+                par = j.get('param', '')
+                if par in PARAM_ECM: lavori.append((s, par, j))
+                elif par.startswith('10fg'): lavori.append((s, 'raffica', j))
+        except Exception as e:
+            log('  ECMWF: indice mancante', s, e)
+    def prova_pezzo(x):
+        try: pezzo(*x)
+        except Exception as e: log('  ECMWF non scaricato', x[0], x[1], e)
+    with ThreadPoolExecutor(6) as ex: list(ex.map(prova_pezzo, lavori))
+    lat = lon = sel = None; V = {}
+    for s, nome, _ in lavori:
+        p = os.path.join(cartella, f'{s:03d}_{nome}.grib2')
+        if not os.path.exists(p): continue
+        with open(p, 'rb') as f:
+            h = eccodes.codes_grib_new_from_file(f)
+            try:
+                if lat is None:
+                    g = lambda k: eccodes.codes_get(h, k)
+                    ni, nj = g('Ni'), g('Nj'); di, dj = g('iDirectionIncrementInDegrees'), g('jDirectionIncrementInDegrees')
+                    la1, lo1 = g('latitudeOfFirstGridPointInDegrees'), g('longitudeOfFirstGridPointInDegrees')
+                    su = g('jScansPositively')
+                    lats = la1 + (np.arange(nj) * dj if su else -np.arange(nj) * dj)
+                    lons = (lo1 + np.arange(ni) * di + 180) % 360 - 180
+                    LO, LA = np.meshgrid(lons, lats); LA, LO = LA.ravel(), LO.ravel()
+                    sel = np.where((LA >= ITALIA[0]) & (LA <= ITALIA[1]) & (LO >= ITALIA[2]) & (LO <= ITALIA[3]))[0]
+                    lat, lon = LA[sel].astype(np.float32), LO[sel].astype(np.float32)
+                V.setdefault(nome, {})[s] = eccodes.codes_get_values(h)[sel].astype(np.float32)
+            finally:
+                eccodes.codes_release(h)
+    if lat is None: raise RuntimeError('nessun campo ECMWF letto')
+    n = len(lat); passi = PASSI_ECM; ore = list(range(passi[0] + 1, passi[-1] + 1))
+    nan = np.full(n, np.nan, np.float32)
+    def serie(nome): return np.stack([V.get(nome, {}).get(s, nan) for s in passi])
+    F = {}
+    for nome in ('2t', '2d', '10u', '10v', 'tcc', 'mucape', 'sd'):
+        X = serie(nome); F[nome] = np.stack([X[k - 1] + (X[k] - X[k - 1]) * (h - passi[k - 1]) / (passi[k] - passi[k - 1])
+                                             for h in ore for k in [np.searchsorted(passi, h)]])
+    for nome in ('tp', 'sf'):        # cumulate dall'inizio (metri) → mm all'ora, divisi in parti uguali nell'intervallo
+        X = serie(nome) * 1000.0
+        F[nome] = np.stack([np.clip(X[k] - X[k - 1], 0, None) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
+    X = serie('raffica'); F['raffica'] = np.stack([X[np.searchsorted(passi, h)] for h in ore])
+    if np.nanmax(F['tcc']) <= 1.01: F['tcc'] = F['tcc'] * 100
+    log('  ECMWF: celle in Italia', n, '· campi', len(lavori))
+    return {'modello': 'ecmwf', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F}
+
+def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
+    """Come per ICON, ma su una griglia più rada. Raffiche da ICON-EU finché ci sono, poi da ECMWF."""
+    F = M['F']; T = len(M['ore'])
+    t2 = F['2t'] - 273.15; td = F['2d'] - 273.15; u, v = F['10u'], F['10v']
+    P = F['tp']; SN = np.minimum(F['sf'], P); tcc = F['tcc']; sd = F['sd'] * 1000 / 250.0
+    vel = np.hypot(u, v) * 3.6; raf = F['raffica'] * 3.6
+    Pw = massimo_mobile(P) >= SOGLIA_P
+    tempi = np.array([(M['run'] + dt.timedelta(hours=h)).timestamp() for h in M['ore']])
+    if raffiche_eu is not None:
+        pos = {float(t): k for k, t in enumerate(raffiche_eu['tempi'])}
+        jj = np.array([pos.get(float(t), -1) for t in tempi])
+    out = []
+    for i, a in enumerate(aree):
+        ia, inn = A[i], N[i]
+        if len(ia) == 0: out.append(None); continue
+        if len(inn) == 0: inn = ia
+        med = lambda X: np.median(X[:, ia], axis=1)
+        r = {}
+        r['temperature_2m'] = med(t2); r['dew_point_2m'] = np.minimum(med(td), r['temperature_2m'])
+        r['wind_speed_10m'] = med(vel)
+        r['wind_direction_10m'] = dir_vento(np.nanmean(u[:, ia], 1), np.nanmean(v[:, ia], 1))
+        r['precipitation'] = med(P); r['snowfall'] = med(SN) * 0.7; r['snow_depth'] = med(sd)
+        r['cloud_cover'] = med(tcc)
+        r['precipitation_probability'] = np.mean(Pw[:, inn], axis=1) * 100
+        r['precipitation_high'] = np.percentile(P[:, inn], 90, axis=1)
+        cape = np.percentile(F['mucape'][:, inn], 90, axis=1); r['cape'] = cape
+        g = med(raf)
+        if raffiche_eu is not None:
+            e = raffiche_eu['X'][i]; ge = np.where(jj >= 0, e[np.clip(jj, 0, None)], np.nan)
+            g = np.where(np.isfinite(ge), ge, g)
+        r['wind_gusts_10m'] = np.fmax(g, r['wind_speed_10m'] * 1.3)
+        fn = np.where(r['precipitation'] > 0.05, med(SN) / np.maximum(r['precipitation'], 1e-6), 0)
+        nebbia = (r['temperature_2m'] - r['dew_point_2m'] <= 0.5) & (r['wind_speed_10m'] < 8) & (r['precipitation'] < 0.1)
+        temporale = (np.nan_to_num(cape) >= 800) & (r['precipitation'] >= 0.5)
+        r['thunderstorm_probability'] = np.where(temporale, 40.0, np.where(np.nan_to_num(cape) >= 400, 15.0, 0.0))
+        r['weather_code'] = codice_tempo(r['precipitation'], fn, r['cloud_cover'], nebbia, temporale, np.nan_to_num(cape) >= 300).astype(float)
+        out.append(r)
+    return out
 
 # ---------------------------------------------------------------- calcoli per area
 def massimo_mobile(P):
@@ -359,7 +500,7 @@ def lista(x, nd):
         else: out.append(round(float(v), nd))
     return out
 
-def scrivi(dest, M, aree, ris, quote, nmed):
+def scrivi(dest, M, aree, ris, quote, nmed, mappe=True):
     run = M['run']; m = M['modello']
     tempi = [(run + dt.timedelta(hours=h)).astimezone(ROMA).strftime('%Y-%m-%dT%H:%M') for h in M['ore']]
     base = os.path.join(dest, m); os.makedirs(os.path.join(base, 'a'), exist_ok=True); os.makedirs(os.path.join(base, 'mappa'), exist_ok=True)
@@ -373,7 +514,7 @@ def scrivi(dest, M, aree, ris, quote, nmed):
         if q: doc['quota'] = q
         with open(os.path.join(base, 'a', a['id'] + '.json'), 'w') as f:
             json.dump(doc, f, separators=(',', ':'))
-        if a['gruppo']: gruppi.setdefault(a['gruppo'], []).append((a, r))
+        if mappe and a['gruppo']: gruppi.setdefault(a['gruppo'], []).append((a, r))
     # file delle mappe: per ogni provincia e ogni città divisa in zone
     for g, L in gruppi.items():
         v = {}
@@ -484,10 +625,13 @@ def main():
     else:
         r2i, u2i = ultimo_run_2i()
         reu, teu = ultimo_run_eu()
-    log('run disponibili: ICON-2I', r2i, '· ICON-EU', reu)
+    try: recm = ultimo_run_ecmwf(a.prova)
+    except Exception as e: log('  ECMWF non disponibile:', e); recm = None
+    log('run disponibili: ICON-2I', r2i, '· ICON-EU', reu, '· ECMWF', recm)
+    nuovoecm = recm is not None and (a.forza or stato.get('ecmwf', {}).get('run') != recm.strftime('%Y-%m-%dT%H:%MZ'))
     nuovo2i = a.forza or stato.get('icon2i', {}).get('run') != r2i.strftime('%Y-%m-%dT%H:%MZ')
     nuovoeu = a.forza or stato.get('iconeu', {}).get('run') != reu.strftime('%Y-%m-%dT%H:%MZ')
-    if not (nuovo2i or nuovoeu):
+    if not (nuovo2i or nuovoeu or nuovoecm):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
 
@@ -524,6 +668,18 @@ def main():
             if r is not None:
                 for k2, kk in enumerate(K): X[i2, k2] = r[kk]
         np.savez_compressed(f_extra, tempi=tempi, X=X)
+        # raffiche orarie per ECMWF: ogni ora fino a 78 h, poi il massimo di ogni 3 ore fino a 120 h
+        try:
+            ore_r = list(Meu['ore']) + [h - k for h in ORE_RAFFICHE_EU for k in (2, 1, 0)]
+            R2 = np.full((len(aree), len(ore_r)), np.nan, np.float32)
+            no = len(Meu['ore'])
+            for i2, r in enumerate(ris_eu):
+                if r is None: continue
+                R2[i2, :no] = r['wind_gusts_10m']
+                if len(Aeu[i2]): R2[i2, no:] = np.repeat(np.median(Meu['vmax_oltre'][:, Aeu[i2]], axis=1) * 3.6, 3)
+            np.savez_compressed(os.path.join(a.cache, f'raffiche_eu_{impr}.npz'),
+                                tempi=np.array([(reu + dt.timedelta(hours=h)).timestamp() for h in ore_r]), X=R2)
+        except Exception as e: log('  raffiche oltre 78 h non salvate:', e)
         stato['iconeu'] = {'run': reu.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
         log('ICON-EU scritto')
@@ -552,6 +708,35 @@ def main():
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2])
         stato['icon2i'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
+    # ECMWF: giorni oltre le 72 ore. Si rielabora anche quando ICON-EU porta raffiche nuove (senza riscaricare)
+    if nuovoecm or (recm is not None and nuovoeu):
+        try:
+            t0 = time.time()
+            f_ecm = os.path.join(a.cache, 'ecmwf_campi.npz')
+            Mecm = None
+            if not nuovoecm and os.path.exists(f_ecm):
+                z = np.load(f_ecm)
+                if str(z['run']) == recm.strftime('%Y-%m-%dT%H:%MZ'):
+                    Mecm = {'modello': 'ecmwf', 'run': recm, 'ore': list(z['ore']), 'lat': z['lat'], 'lon': z['lon'],
+                            'F': {k[2:]: z[k] for k in z.files if k.startswith('F_')}}
+            if Mecm is None:
+                cart = os.path.join(a.cache, 'grib_ecmwf')
+                Mecm = carica_ecmwf(cart, recm, a.prova)
+                import shutil; shutil.rmtree(cart, ignore_errors=True)
+                np.savez_compressed(f_ecm, run=recm.strftime('%Y-%m-%dT%H:%MZ'), ore=np.array(Mecm['ore']), lat=Mecm['lat'], lon=Mecm['lon'],
+                                    **{'F_' + k: v for k, v in Mecm['F'].items()})
+            Ae, Ne = appartenenze_in_cache(a.cache, impr, 'ecmwf', aree, Mecm)
+            fr = os.path.join(a.cache, f'raffiche_eu_{impr}.npz')
+            RE = None
+            if os.path.exists(fr):
+                with np.load(fr) as z: RE = {'tempi': z['tempi'], 'X': z['X']}
+            ris_e = calcola_ecmwf(Mecm, aree, Ae, Ne, RE)
+            scrivi(dest, Mecm, aree, ris_e, quote, [len(x) for x in Ae], mappe=False)
+            stato['ecmwf'] = {'run': recm.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
+            json.dump(stato, open(stato_f, 'w'))
+            log('ECMWF scritto in %.0f s' % (time.time() - t0))
+        except Exception as e:
+            log('  ECMWF non elaborato:', e)
     log('fatto:', stato)
 
 def appartenenze_in_cache(cache, impr, modello, aree, M):
