@@ -391,6 +391,94 @@ details[open]>summary{margin-bottom:10px}
 .att-nastro .c{cursor:pointer}.att-nastro .c.sel{outline:2px solid #0b2a55;outline-offset:1px}
 .att-ora{margin:4px 0 0;font-size:13.5px;color:var(--ink);min-height:1em}.att-ora:empty{display:none}
 
+/* ===== home: cielo, città, testo ===== */
+.eroe{position:relative;min-height:clamp(360px,34vw,420px);border-radius:18px;overflow:hidden;margin:14px 0 12px;color:#fff;isolation:isolate;background:#2a64ad}
+.eroe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
+.eroe-linea{position:absolute;left:0;right:0;bottom:0;z-index:-1;color:rgba(255,255,255,.9);pointer-events:none}
+.eroe-linea svg{display:block;width:100%;height:clamp(150px,22.4vw,250px)}
+.eroe-testo{position:relative;padding:18px 22px 0;text-shadow:0 1px 10px rgba(0,20,50,.35)}
+.eroe .dove{color:rgba(255,255,255,.88);font-size:15px;margin:0 0 2px}
+.eroe .ora-adesso{display:flex;align-items:baseline;gap:12px}
+.eroe .ora-adesso svg{display:none}
+.eroe .ora-adesso>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.eroe .ora-adesso .gradi{font-size:clamp(68px,10vw,96px);font-weight:300;line-height:1;letter-spacing:-.04em}
+.eroe .ora-adesso small{color:#fff;font-size:20px;font-weight:600;max-width:none;margin:0}
+.eroe .sotto-frase{font-size:15px;margin:4px 0 0;color:rgba(255,255,255,.9)}
+.eroe .frase{font-size:clamp(20px,2.6vw,26px);font-weight:600;line-height:1.25;letter-spacing:0;max-width:26ch;margin:12px 0 0}
+#h-sapere{margin:0 0 12px;gap:6px}
+#h-sapere li{border-left-width:4px;background:#fffbe8;border-radius:0 8px 8px 0;padding:6px 10px;font-size:15px}
+.blocco.compatto{padding-top:12px;padding-bottom:12px}
+.tit-piccolo{font-size:16px;font-weight:700;color:var(--mute);margin:0 0 8px;letter-spacing:.01em}
+/* giorni in riga */
+.giorni-riga{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.gtile{display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 2px 7px;font:inherit;min-height:0;cursor:pointer;box-shadow:none}
+.gtile:hover{border-color:var(--blu2);background:#f6f9fc}
+.gtile.on{border-color:var(--blu);box-shadow:inset 0 0 0 2px var(--blu);background:#f3f6fb}
+.gtile:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
+.gtile .gn{font-weight:700;font-size:14px}.gtile .gd{font-size:12px;color:var(--mute);margin-top:-2px}
+.gtile svg{width:36px;height:36px;margin:2px 0}
+.gtile .gt{font-size:14px;color:var(--mute);white-space:nowrap}.gtile .gt b{color:var(--ink);margin-right:4px;font-size:16px}
+.gtile .gp{font-size:12.5px;color:var(--pioggia);font-weight:600;min-height:1.2em}.gtile .gp.neve{color:#6a52b3}
+#sez-3h{margin-top:14px}
+/* tessere verso le altre pagine */
+.tessere{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:6px 0 14px}
+.tessera{--tc:var(--blu2);display:grid;grid-template-columns:30px 1fr 14px;grid-template-areas:"i t v" "i x v";column-gap:10px;align-items:center;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:10px;padding:10px 12px}
+.tessera:hover{border-color:var(--tc);background:#f8fafc}
+.tessera:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
+.tessera svg{grid-area:i;width:28px;height:28px;color:var(--tc)}
+.tessera .t-tit{grid-area:t;font-size:13px;font-weight:700;color:var(--mute)}
+.tessera .t-txt{grid-area:x;font-size:15.5px;font-weight:600;line-height:1.3}
+.tessera .t-va{grid-area:v;font-size:22px;color:var(--mute)}
+.dettagli-prev{margin:4px 0 20px}
+.dettagli-prev .fatti{border:0;padding:0}
+@media (max-width:820px){
+  .eroe{margin:10px -4px 10px;border-radius:14px;min-height:400px}
+  .eroe-testo{padding:14px 16px 0}
+  .giorni-riga{gap:4px}.gtile{padding:7px 0 6px;border-radius:10px}.gtile svg{width:30px;height:30px}.gtile .gt b{font-size:15px}.gtile .gt{font-size:12.5px}
+  .tessere{grid-template-columns:1fr 1fr;gap:8px}.tessera{grid-template-columns:24px 1fr;grid-template-areas:"i t" "x x";padding:9px 10px}.tessera svg{width:22px;height:22px}.tessera .t-va{display:none}.tessera .t-txt{font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){.gtile,.tessera{transition:none}}
+
+/* ===== allerte: colori subito chiari ===== */
+.al-fascia{margin:6px 0 14px;padding:16px 18px;border-radius:12px;font-size:clamp(19px,2.4vw,24px);line-height:1.25}
+.al-fascia:empty{display:none}
+.al-fascia.al-0{background:#2e8b57;color:#fff}.al-fascia.al-1{background:#ffe14d;color:#3b3000}.al-fascia.al-2{background:#ff9f1c;color:#3a1d00}.al-fascia.al-3{background:#d32f2f;color:#fff}
+.al-card{background:#fff;padding:12px}
+.al-card h3{font-size:17px;margin:0 0 8px}
+.al-tess{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.al-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;border-radius:10px;border:1px solid #0001;min-height:86px}
+.al-t svg{width:22px;height:22px}
+.al-t .al-tn{font-size:13px;line-height:1.2}
+.al-t b{font-size:17px;margin-top:auto}
+.al-t.al-0{background:#e3f3e8;color:#1d5a36}
+.al-zona{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.al-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:2px 0 10px}
+.al-leg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;border:1px solid #0002}
+.al-leg i.al-0{background:#2e8b57}
+/* note lunghe: si aprono con un tasto */
+.info-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:2px 0;margin:2px 0;min-height:0;font:inherit;font-size:14px;color:var(--blu2);cursor:pointer;box-shadow:none}
+.info-btn:hover{text-decoration:underline}
+.info-btn::before{content:"i";display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:700;font-style:italic;font-family:Georgia,serif}
+.info-btn:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
+p.nota.chiusa{display:none}
+.fonti{margin:8px 0 0}.fonti>summary{font-size:15px;padding:6px 10px}.fonti>summary::after{font-size:12px;padding:2px 10px}
+@media (max-width:560px){.al-tess{gap:4px}.al-t{padding:8px 7px;min-height:80px}.al-t b{font-size:15px}.al-t .al-tn{font-size:12px}}
+
+#h-radar{border:1px solid var(--line);border-radius:12px;padding:10px 14px 8px;margin:0 0 6px}
+#h-radar .tit-riga{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0}
+#h-radar-ora{font-weight:400;font-size:13px}
+.vai-radar{font-size:14px;font-weight:600;white-space:nowrap}
+#h-radar .radar-frase{margin:2px 0 6px;font-size:16px;font-weight:600}
+#h-radar.asciutto .radar-barre{height:22px}#h-radar.asciutto .radar-barre .l{display:none}
+
+/* a tavola */
+.att.tavola{border-top-color:#b5651d}.att.tavola .att-ico{color:#b5651d}
+.tav-nome{margin:4px 0 0;font-size:22px;font-weight:700;line-height:1.2;color:var(--ink)}
+.tav-reg{margin:0;font-size:13.5px;color:var(--mute)}
+.tav-perche{margin:6px 0 0;font-size:15px}
+.tav-alt{margin:8px 0 0;font-size:14px;color:var(--mute)}.tav-alt b{color:var(--ink);font-weight:600}
+.att-sotto{margin:4px 0 0;font-size:12.5px;color:var(--mute)}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -448,44 +536,48 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 <!-- ===================== PREVISIONI ===================== -->
 <div id="v-home">
   <div id="banner-allerta"></div>
-  <section class="adesso" aria-live="polite">
-    <p class="dove" id="h-dove"></p>
-    <div class="adesso-griglia">
-      <h1 class="frase" id="h-frase">Carico le previsioni…</h1>
+  <section class="eroe" aria-live="polite">
+    <canvas id="h-cielo" aria-hidden="true"></canvas>
+    <div class="eroe-linea" id="h-skyline"></div>
+    <div class="eroe-testo">
+      <p class="dove" id="h-dove"></p>
       <div class="ora-adesso" id="h-ora"></div>
+      <p class="sotto-frase" id="h-sotto"></p>
+      <h1 class="frase" id="h-frase">Carico le previsioni…</h1>
     </div>
-    <p class="sotto-frase" id="h-sotto"></p>
-    <ul class="da-sapere" id="h-sapere"></ul>
-    <p class="fonte" id="h-fonte"></p>
   </section>
+  <ul class="da-sapere" id="h-sapere"></ul>
 
   <section class="blocco radar-ora" id="h-radar" hidden>
-    <div class="tit-riga"><h2>Radar, prossima ora</h2><span class="nota" id="h-radar-ora"></span></div>
+    <div class="tit-riga"><h2 class="tit-piccolo">Radar, prossima ora <span id="h-radar-ora"></span></h2><a class="vai-radar" href="#dettagli">Guarda il radar ›</a></div>
     <p class="radar-frase" id="h-radar-frase"></p>
     <div class="radar-barre" id="h-radar-barre"></div>
-    <p class="nota">Stima ottenuta spostando le precipitazioni osservate dal radar della Protezione Civile secondo il loro movimento degli ultimi 15 minuti. Vale per la prossima ora. <a href="#dettagli">Guarda il radar</a></p>
   </section>
 
-  <section class="blocco">
-    <h2>Prossime 24 ore</h2>
+  <section class="blocco compatto">
+    <h2 class="tit-piccolo">Prossime ore</h2>
     <div class="nastro" id="h-nastro" tabindex="0" aria-label="Previsione ora per ora"></div>
   </section>
 
-  <section class="blocco">
-    <h2>I prossimi giorni</h2>
-    <div class="giorni" id="h-giorni"></div>
-  </section>
-
-  <section class="blocco" id="sez-3h">
-    <div class="tit-riga">
-      <h2 id="t-3h">Ogni 3 ore</h2>
-      <div class="dnav"><button type="button" class="sec freccia" id="g3-prev" aria-label="Giorno precedente">‹</button><strong id="g3-giorno"></strong><button type="button" class="sec freccia" id="g3-next" aria-label="Giorno successivo">›</button></div>
+  <section class="blocco compatto">
+    <h2 class="tit-piccolo">Prossimi giorni</h2>
+    <div class="giorni-riga" id="h-giorni"></div>
+    <div id="sez-3h" hidden>
+      <div class="tit-riga">
+        <h2 id="t-3h">Ogni 3 ore</h2>
+        <div class="dnav"><button type="button" class="sec freccia" id="g3-prev" aria-label="Giorno precedente">‹</button><strong id="g3-giorno"></strong><button type="button" class="sec freccia" id="g3-next" aria-label="Giorno successivo">›</button></div>
+      </div>
+      <div id="tab-3h"></div>
+      <p class="nota" id="n-3h"></p>
     </div>
-    <div id="tab-3h"></div>
-    <p class="nota" id="n-3h"></p>
   </section>
 
-  <section class="blocco fatti" id="h-fatti"></section>
+  <nav class="tessere" id="h-tessere" aria-label="Approfondimenti"></nav>
+
+  <details class="espandi dettagli-prev"><summary>Dettagli della previsione</summary>
+    <section class="fatti" id="h-fatti"></section>
+    <p class="fonte" id="h-fonte"></p>
+  </details>
 </div>
 
 <!-- ===================== PERCORSO ===================== -->
@@ -651,20 +743,25 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 <!-- ===================== ALLERTE ===================== -->
 <div id="v-all" hidden>
 <section class="blocco">
-  <h1 class="tit-pagina" id="al-tit">Allerte meteo in vigore</h1>
-  <p class="nota">Livelli di allerta per rischio idrogeologico, idrogeologico per temporali e idraulico delle zone di allerta che comprendono il comune, dal Bollettino di criticità nazionale del Dipartimento della Protezione Civile, che recepisce le valutazioni dei Centri Funzionali regionali. Fa fede sempre il documento ufficiale della Regione.</p>
-  <p class="nota" id="al-info">Carico le allerte…</p>
+  <h1 class="tit-pagina" id="al-tit">Allerte meteo</h1>
+  <div id="al-fascia" class="al-fascia" aria-live="polite"></div>
   <div id="al-roma" class="al-roma"></div>
+  <div class="al-leg" aria-hidden="true"><span><i class="al-0"></i>nessuna</span><span><i class="al-1"></i>gialla</span><span><i class="al-2"></i>arancione</span><span><i class="al-3"></i>rossa</span></div>
+  <p class="nota" id="al-info">Carico le allerte…</p>
   <div id="al-tab" class="scroll"></div>
-  <h2 style="margin-top:22px">Allerte per vento, neve e altri fenomeni</h2>
-  <p class="nota">Le allerte per vento, neve, mareggiate e temperature non sono nel bollettino di criticità nazionale: le emettono le singole Regioni con propri avvisi. Consulta il sito della protezione civile della tua regione<span id="al-regione"></span>.</p>
-  <div id="al-vig" class="al-vig"></div>
+  <details class="espandi"><summary>Piogge previste e altri fenomeni</summary><div id="al-vig" class="al-vig"></div></details>
+  <details class="espandi"><summary>Vento, neve, mare e temperature</summary>
+    <p>Queste allerte non sono nel bollettino nazionale: le emette ogni Regione. Consulta il sito della protezione civile della tua regione<span id="al-regione"></span>.</p>
+  </details>
+  <p class="nota">Livelli delle zone di allerta che comprendono il comune, dal Bollettino di criticità nazionale del Dipartimento della Protezione Civile, che recepisce le valutazioni dei Centri Funzionali regionali. Fa fede sempre il documento ufficiale della Regione.</p>
 </section>
 </div>
 
 <footer class="piede">
   <p>Previsioni automatiche da modelli numerici: possono cambiare e non sostituiscono i bollettini ufficiali. Per le allerte fanno fede i documenti della Protezione Civile regionale.</p>
-  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli, ensemble e previsioni per un indirizzo: Open-Meteo.com (ECMWF IFS e AIFS, NOAA GFS e GEFS, ICON-EPS DWD). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis.</p>
+  <details class="fonti"><summary>Fonti dei dati</summary>
+  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli, ensemble e previsioni per un indirizzo: Open-Meteo.com (ECMWF IFS e AIFS, NOAA GFS e GEFS, ICON-EPS DWD). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis. Modello del terreno: Copernicus DEM. Giorni oltre le 72 ore: ECMWF IFS (dati aperti, CC BY 4.0).</p>
+  </details>
 </footer>
 </main>
 
@@ -1148,7 +1245,9 @@ function fraseHome(O){
   const pmax=Math.max(0,...W.map(r=>r.pp).filter(Number.isFinite)),tmax=Math.max(0,...W.map(r=>r.tp).filter(Number.isFinite));
   if(pmax>=30){const k=W.findIndex(r=>r.pp>=30);return`Probabilmente asciutto, ma ${tmax>=30?'temporali':'rovesci'} possibili nei dintorni ${dalle(W[k].t)} (probabilità fino al ${Math.round(pmax/10)*10}%).`}
   const j=O.findIndex((r,k)=>k>=12&&bagna(r));
-  if(j<0)return`Niente pioggia né neve nelle prossime ${O.length>=36?36:O.length} ore.`;
+  // la neve si nomina solo se fa abbastanza freddo da renderla possibile
+  const freddo=O.slice(0,36).some(r=>r.temp<=2||r.fase==='neve'||r.fase==='mista');
+  if(j<0)return`Niente ${freddo?'pioggia né neve':'pioggia'} nelle prossime ${O.length>=36?36:O.length} ore.`;
   const run=O.slice(j,j+6).filter(bagna);
   return`Asciutto nelle prossime 12 ore. ${cap(nomePrec(run).replace(/ (debole|moderata|forte)$/,''))} possibile ${dalle(O[j].t)}.`;
 }
@@ -1167,9 +1266,11 @@ function renderHome(){
   const gmax=Math.max(0,...P.map(r=>r.gust).filter(Number.isFinite));
   const liquida=P.reduce((a,r)=>a+(r.rain>=.1?r.rain*(r.fase==='neve'?0:r.fase==='mista'?.5:1):0),0),sn24=P.reduce((a,r)=>a+(Number.isFinite(r.sn)?r.sn:0),0);
   const bagnate=P.filter(r=>r.rain>=.2),qn=quotaNeve(med(bagnate.map(r=>r.fl)));
-  let sotto=`Nelle prossime 24 ore tra ${fmt(tmin,0)}° e ${fmt(tmax,0)}°.`;
-  if(bagnate.length&&quotaUtile(qn))sotto+=` Quota neve intorno a ${numM(qn)} m.`;
-  if(Number.isFinite(A.sp))sotto+=A.sp<6?' Vento debole.':` Vento da ${dir8(A.dir)} intorno a ${fmt(A.sp,0)} km/h, raffiche fino a ${fmt(A.gust,0)}.`;
+  const kA=keyOf(ora),dewA=med(cel.map(h=>{const i=h?._tm?.get(kA);return i==null?NaN:(h.dew_point_2m?.[i]??NaN)})),perc=percepitaDa(A.temp,umidita(A.temp,dewA),A.sp);
+  let sotto=`Max ${fmt(tmax,0)}° · min ${fmt(tmin,0)}°`;
+  if(Number.isFinite(perc)&&Math.abs(perc-A.temp)>=2)sotto+=` · percepiti ${fmt(perc,0)}°`;
+  if(Number.isFinite(A.sp)&&A.sp>=20)sotto+=` · vento ${fmt(A.sp,0)} km/h`;
+  if(bagnate.length&&quotaUtile(qn))sotto+=` · neve oltre ${numM(qn)} m`;
   $('h-sotto').textContent=sotto;
   const L=[],gr=P.reduce((a,r)=>r.gust>(a?.gust??-1)?r:a,null);
   if(gmax>=50)L.push(`Raffiche fino a ${fmt(gmax,0)} km/h ${alle(gr.t)}: prudenza alla guida, in moto e in bici, attenzione a rami e cantieri.`);
@@ -1183,7 +1284,7 @@ function renderHome(){
   const rf=P.find(r=>r.code===45||r.code===48);if(rf)L.push(`Nebbia probabile ${alle(rf.t)}: visibilità ridotta alla guida.`);
   if(tmax>=33)L.push('Caldo intenso nelle ore centrali: evita il sole tra le 12 e le 17.');
   const am=avvisoMare();if(am)L.push(am);
-  $('h-sapere').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('');
+  $('h-sapere').innerHTML=L.slice(0,2).map(t=>`<li>${esc(t)}</li>`).join('');
   // prossime 24 ore: barre in mm per la pioggia, in cm per la neve
   $('h-nastro').innerHTML=P.map((r,o)=>{
     const notte=elevazioneSole(addH(r.t,.5))<-.833,mezz=r.t.getHours()===0&&o>0,lab=o===0?'adesso':mezz?GG[r.t.getDay()].slice(0,3)+' '+r.t.getDate():'';
@@ -1209,9 +1310,11 @@ function renderHome(){
     const ppG=Math.max(0,...H.map(r=>r.pp).filter(Number.isFinite));
     const q=wet.length?quotaNeve(med(wet.map(r=>r.fl))):NaN,ptxt=precTesto(pt,st)||(ppG>=30?`pioggia possibile, ${Math.round(ppG/10)*10}%`:'');
     const nome=d===0?'Oggi':d===1?'Domani':cap(GG[g0.getDay()])+' '+g0.getDate();
-    righe.push(`<div class="giorno cliccabile" data-g="${d}" role="button" tabindex="0" aria-label="${nome}: apri le previsioni ogni 3 ore" title="Apri le previsioni ogni 3 ore"><span class="nome">${nome}<small class="apri">ogni 3 ore ›</small></span><span class="ic">${iconaMeteo(code,false,40)}</span><span class="desc">${esc(descrMeteo(code))}${quotaUtile(q)?`<small class="qn">quota neve ${numM(q)} m</small>`:''}</span><span class="tt"><b>${fmt(mx,0)}°</b> <span>${fmt(mn,0)}°</span></span><span class="pp${ptxt?(fase(pt,st)==='neve'?' neve':''):' zero'}">${ptxt||'niente precipitazioni'}</span><span class="vv">raffiche fino a ${fmt(gg,0)} km/h</span></div>`);
+    const corto=d===0?'Oggi':d===1?'Dom.':GG[g0.getDay()].slice(0,3),neveG=fase(pt,st)==='neve',pv=pt>=.5?(neveG?`${fmt(st,st<10?1:0)} cm`:`${fmt(pt,pt<10?1:0)} mm`):ppG>=30?`${Math.round(ppG/10)*10}%`:'';
+    righe.push(`<button type="button" class="gtile${S.g3===d&&!$('sez-3h').hidden?' on':''}" data-g="${d}" aria-expanded="${S.g3===d&&!$('sez-3h').hidden}" aria-label="${nome}: ${esc(descrMeteo(code))}, massima ${fmt(mx,0)}, minima ${fmt(mn,0)}${ptxt?', '+ptxt:''}. Apri le previsioni ogni 3 ore"><span class="gn">${d===1?'Domani':corto}</span><span class="gd">${g0.getDate()}</span>${iconaMeteo(code,false,36)}<span class="gt"><b>${fmt(mx,0)}°</b>${fmt(mn,0)}°</span><span class="gp${neveG?' neve':''}">${pv||'&nbsp;'}</span></button>`);
   }
   $('h-giorni').innerHTML=righe.join('')||'<p class="nota">Dati non disponibili.</p>';
+  try{aggiornaEroe()}catch(e){console.error(e)}
   const so=sole(new Date()),F=[];
   F.push(`<div class="fatto"><h3>${icoF('sole')}Sole</h3><p>Sorge alle ${hm(so.alba)}, tramonta alle ${hm(so.tram)}</p></div>`);
   const fm=fattoMare();if(fm)F.push(fm);
@@ -1246,6 +1349,7 @@ function tabella3h(){
   $('g3-prev').disabled=S.g3<=giorni[0];$('g3-next').disabled=S.g3>=giorni.at(-1);
   const g=giorno(S.g3),lab=`${GG[g.getDay()]} ${g.getDate()} ${g.toLocaleString('it-IT',{month:'long'})}`;
   $('g3-giorno').textContent=cap(lab);
+  $('h-giorni').querySelectorAll('.gtile').forEach(b=>{const on=!$('sez-3h').hidden&&+b.dataset.g===S.g3;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
   const ora=Date.now(),mare=mareRilevante();let neve=false;
   let html=`<table class="tab3"><thead><tr><th>Orario</th><th>Previsione</th><th>Temperatura</th><th>Precipitazioni</th><th>Vento medio / raffica</th><th>Vento</th>${mare?'<th>Mare</th>':''}</tr></thead><tbody>`;
   for(let k=0;k<8;k++){
@@ -1291,9 +1395,13 @@ const icoF=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO_F[k]||''}</svg>
 // "del comune", "del municipio", "del quartiere"…
 function nomeArea(){const l=S.loc;if(l?.punto&&l.area&&l.area.tipo!=='comune')return l.area.tipo==='municipio'?'del municipio':l.area.tipo==='rione'?'del rione':'della zona';if(!l?.zona)return'del comune';return l.tipoZona==='quartiere'?(l.tz==='municipio'?'del quartiere':'della zona'):l.tz==='circoscrizione'?'della circoscrizione':l.tz==='municipalità'?'della municipalità':l.tz==='quartiere'?'del quartiere':'del municipio'}
 // i giorni aprono la tabella ogni 3 ore
-function apriGiorno(d){S.g3=d;tabella3h();const t=$('t-3h');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
-$('h-giorni').addEventListener('click',e=>{const r=e.target.closest('.giorno.cliccabile');if(r)apriGiorno(+r.dataset.g)});
-$('h-giorni').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const r=e.target.closest('.giorno.cliccabile');if(r){e.preventDefault();apriGiorno(+r.dataset.g)}});
+function apriGiorno(d){
+  const box=$('sez-3h'),chiudi=!box.hidden&&S.g3===d;
+  box.hidden=chiudi;S.g3=d;if(!chiudi)tabella3h();
+  $('h-giorni').querySelectorAll('.gtile').forEach(b=>{const on=!chiudi&&+b.dataset.g===d;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
+  if(!chiudi)box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('h-giorni').addEventListener('click',e=>{const r=e.target.closest('.gtile');if(r)apriGiorno(+r.dataset.g)});
 
 const GIORNI_MAX=8;
 // oltre le 72 ore di ICON: ECMWF IFS (9 km) da Open-Meteo, su pochi punti dell'area
@@ -1825,6 +1933,7 @@ const icoAtt={
   nuoto:'<circle cx="30" cy="12" r="3.6"/><path d="M8 22l9-6 7 5 7-3M4 30c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3 4-3 4-3M4 37c4 0 4-3 8-3s4 3 8 3 4-3 8-3 4 3 8 3 4-3 4-3"/>',
   vela:'<path d="M22 5v26M22 7L9 29h13M24 10l11 19H24M6 33h32l-4 5H10zM2 41c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2"/>',
   orto:'<path d="M22 40V22M22 26c-8 0-12-5-12-12 8 0 12 5 12 12zM22 22c0-8 4-13 12-13 0 8-4 13-12 13M10 40h24"/>',
+  bucato:'<path d="M3 9h38M9 9v6M9 15l-4 14h12l-4-14zM22 9v5M22 14c-4 0-5 3-5 6v9h10v-9c0-3-1-6-5-6zM34 9v5M30 14h8l1 13h-10z"/>',
   stelle:'<path d="M28 8a13 13 0 1 0 8 23A11 11 0 0 1 28 8z"/><path d="M9 7l1.2 3 3 1.2-3 1.2L9 15.4l-1.2-3-3-1.2 3-1.2zM34 4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'};
 const svgAtt=id=>`<svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icoAtt[id]}</svg>`;
 function nastro(R,best){
@@ -1879,7 +1988,10 @@ function renderAttivita(){
     H.push(`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt(a.id)}<h2>${a.nome}</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
 <p class="att-quando">${quando}</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
   }
-  box.innerHTML=H.filter(x=>!x.startsWith('<article class="att off"')).concat(H.filter(x=>x.startsWith('<article class="att off"'))).join('');
+  try{H.splice(H.findIndex(x=>x.includes('Giardinaggio'))+1||H.length,0,cardBucato(cel,ATT.g))}catch(e){console.error(e)}
+  let tv='';try{tv=cardPiatto(ATT.g)}catch(e){console.error(e)}
+  // in fondo: prima le attività non disponibili, per ultimo il piatto del giorno
+  box.innerHTML=H.filter(x=>!x.startsWith('<article class="att off"')).concat(H.filter(x=>x.startsWith('<article class="att off"'))).join('')+tv;
   $('att-nota').textContent=`Valutazione ora per ora dalla previsione ${nomeMod(S.mod)}${celleModello(S.mod)[0]?._n?' elaborata da MeteoL':''}${S.att?.h?'; indice UV, nubi per quota, visibilità, evapotraspirazione e pioggia dei giorni scorsi da Open-Meteo':S.att?.errore?'; dati aggiuntivi (UV, nubi per quota, evapotraspirazione) non disponibili':''}${costa?'; mare dal modello marino di Open-Meteo':''}. Ogni ora ha un punteggio da 0 a 100 (80 ottimo, 60 buono, 40 così così); la fascia sottolineata è la migliore. Tocca una casella per il punteggio di quell'ora.`;
 }
 function lunaSvg(f){
@@ -1896,8 +2008,19 @@ function initAttivita(){
 }
 // ---------- come vestirsi: mattina, pomeriggio, sera ----------
 const MOMENTI=[['Mattina',7,10],['Pomeriggio',13,17],['Sera',19,23]];
-const CAPI=[[27,'Maglietta e pantaloni corti','maglietta'],[22,'Maglietta','maglietta'],[18,'Maglietta e felpa leggera','felpa'],[14,'Maglione leggero o giacca leggera','felpa'],
-  [9,'Giacca di mezza stagione','giacca'],[4,'Cappotto o piumino leggero','cappotto'],[0,'Piumino, sciarpa e guanti','piumino'],[-99,'Piumino pesante, cappello e guanti','piumino']];
+// capo principale secondo la temperatura percepita; sciarpa, guanti e cappello si aggiungono uno alla volta
+const CAPI=[[26,'Maglietta','maglietta'],[21,'Maglietta, con una felpa leggera a portata di mano','maglietta'],[17,'Felpa o giacca leggera','felpa'],[12,'Giubbotto leggero','giacca'],
+  [7,'Giaccone o cappotto','cappotto'],[2,'Piumino','piumino'],[-99,'Piumino pesante','piumino']];
+function capoPer(ta,V){
+  // al sole, di giorno e con poche nuvole, si sentono un paio di gradi in più
+  const sole=V&&V.some(v=>v.sole>15)&&med(V.map(v=>v.cloud))<40;const t=ta+(sole?2:0);
+  const c=CAPI.find(x=>t>=x[0]),extra=[];
+  if(t<=9)extra.push('sciarpa');if(t<=5)extra.push('guanti');if(t<=2)extra.push('cappello di lana');
+  const pioggia=V&&V.some(v=>v.rain>=.2||v.pp>=40),vento=V&&Math.max(0,...V.map(v=>v.gust).filter(Number.isFinite))>=40;
+  const nomi=[c[1].split(',')[0],...extra];let breve=nomi.length>1?nomi.slice(0,-1).join(', ')+' e '+nomi.at(-1):nomi[0];
+  if(pioggia)breve+=vento?' · impermeabile':' · ombrello';
+  return{capo:c[1],fig:c[2],extra,sole,t,breve:cap(breve.toLowerCase())};
+}
 const figCapo={
   maglietta:'<path d="M22 12l8-4 12 7-5 9-5-3v27H16V21l-5 3-5-9 12-7z"/><path d="M18 8c1.5 3 4 4.5 6 4.5S28.5 11 30 8"/>',
   felpa:'<path d="M18 8l-11 6-3 25 6 1 3-18v29h22V22l3 18 6-1-3-25-11-6"/><path d="M18 8c1.5 4 4 5 6 5s4.5-1 6-5M13 46h22"/>',
@@ -1911,7 +2034,10 @@ const icoAcc={
   scarpe:'<path d="M3 17V9h6l2 4 8 2c2 .5 2 2 2 2v1H3zM3 15h18"/>',
   occhiali:'<circle cx="7" cy="13" r="3.5"/><circle cx="17" cy="13" r="3.5"/><path d="M10.5 13h3M3.5 12 2 8M20.5 12 22 8"/>',
   crema:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
-  ghiaccio:'<path d="M12 2v20M3 7l18 10M21 7 3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>'};
+  ghiaccio:'<path d="M12 2v20M3 7l18 10M21 7 3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+  sciarpa:'<path d="M5 6c3 2 11 2 14 0M5 6v4c3 2 11 2 14 0V6M9 11l-1 10 3-1 1 1 1-9"/>',
+  guanti:'<path d="M8 21v-5l-3-4c-1-1.5.5-3 2-2l1 1V5a1.3 1.3 0 0 1 2.6 0v4-5a1.3 1.3 0 0 1 2.6 0v5-4a1.3 1.3 0 0 1 2.6 0v5-3a1.3 1.3 0 0 1 2.6 0V15l-2 3v3z"/>',
+  cappello:'<path d="M4 17c0-6 3.5-10 8-10s8 4 8 10zM3 17h18v3H3zM12 7V5M12 4.5a1.3 1.3 0 1 1 0-.01"/>'};
 const chipAcc=(k,t)=>`<li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icoAcc[k]}</svg>${t}</li>`;
 function renderVestiti(cel){
   const el=$('att-vestiti');if(!el)return;
@@ -1922,7 +2048,8 @@ function renderVestiti(cel){
     const ta=med(V.map(percepita)),pioggia=V.reduce((s,v)=>s+(v.rain>=.1?v.rain:0),0),pp=Math.max(0,...V.map(v=>v.pp).filter(Number.isFinite)),gust=Math.max(0,...V.map(v=>v.gust).filter(Number.isFinite));
     const neve=V.some(v=>v.fase==='neve'||v.fase==='mista'),nubi=med(V.map(v=>v.cloud)),uv=Math.max(0,...V.map(v=>v.uv).filter(Number.isFinite)),giorno_=V.some(v=>v.sole>10);
     tutte.push(ta);
-    const capo=CAPI.find(c=>ta>=c[0]),A=[];
+    const cp=capoPer(ta,V),capo=[0,cp.capo,cp.fig],A=[];
+    cp.extra.forEach(x=>A.push(chipAcc(x==='cappello di lana'?'cappello':x,cap(x))));
     if(pioggia>=.2||pp>=40)A.push(gust>=40?chipAcc('impermeabile','Impermeabile con cappuccio: troppo vento per l\'ombrello'):chipAcc('ombrello',pioggia>=.2?'Ombrello':`Ombrello, per sicurezza (${Math.round(pp/10)*10}%)`));
     if(pioggia>=2||neve||V.some(v=>v.sd>=.01))A.push(chipAcc('scarpe',neve?'Scarpe impermeabili con suola che non scivola':'Scarpe impermeabili'));
     else if(V.some(ghiaccioOra))A.push(chipAcc('ghiaccio','Suole antiscivolo: possibile ghiaccio'));
@@ -1932,8 +2059,581 @@ function renderVestiti(cel){
   }
   let tip='';
   if(tutte.length>1){const d=Math.max(...tutte)-Math.min(...tutte);if(d>=8)tip=`Vestiti a strati: durante la giornata la temperatura percepita cambia di circa ${fmt(d,0)} gradi.`}
-  el.innerHTML=`<article class="att vest"><div class="att-testa"><svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a4 4 0 1 1 4-4c0 2-4 3-4 6l18 13c2 1.5 1 4-1 4H5c-2 0-3-2.5-1-4l18-13"/></svg><h2>Come vestirsi</h2></div><div class="vest-griglia">${C.join('')}</div>${tip?`<p class="vest-tip">${tip}</p>`:''}<p class="nota vest-nota">Temperatura percepita: tiene conto del vento quando fa freddo e dell'umidità quando fa caldo.</p></article>`;
+  el.innerHTML=`<article class="att vest"><div class="att-testa"><svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a4 4 0 1 1 4-4c0 2-4 3-4 6l18 13c2 1.5 1 4-1 4H5c-2 0-3-2.5-1-4l18-13"/></svg><h2>Come vestirsi</h2></div><div class="vest-griglia">${C.join('')}</div>${tip?`<p class="vest-tip">${tip}</p>`:''}<p class="nota vest-nota">Temperatura percepita: conta il vento quando fa freddo, l'umidità quando fa caldo e il sole di giorno.</p></article>`;
 }
+// ---------- bucato steso fuori: quanto ci mette ad asciugare ----------
+// velocità di asciugatura ∝ deficit di vapore × vento × sole; servono circa 15 "unità" per un carico normale
+const ASCIUGA=15;
+function velocitaAsciugatura(v){
+  if(v.rain>=.1)return-99;
+  const es=t=>.6108*Math.exp(17.27*t/(t+237.3)),vpd=Math.max(0,es(v.temp)-es(Math.min(v.dew,v.temp)));
+  const vento=.5+Math.min(30,v.sp||0)*.05,sole=v.sole>5?1+1.2*(1-(Number.isFinite(v.cloud)?v.cloud:50)/100)*Math.min(1,v.sole/30):.8;
+  return vpd*vento*sole*1.6;
+}
+function cardBucato(cel,d){
+  const g0=giorno(d),ora=new Date();ora.setMinutes(0,0,0);const R=[];
+  for(let h=7;h<=16;h++){const t=new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),h);
+    if(t<ora){R.push({t,s:null,pass:true});continue}
+    let acc=0,k=0,fine=null,pioggia=null,gust=0;
+    for(;k<14;k++){const tt=addH(t,k);if(tt.getHours()>=21||tt.getDate()!==t.getDate())break;const v=oraAtt(cel,tt);if(!Number.isFinite(v.temp)){k=-1;break}
+      gust=Math.max(gust,v.gust||0);const r=velocitaAsciugatura(v);if(r<0){pioggia=tt;break}acc+=r;if(acc>=ASCIUGA){fine=addH(tt,1);break}}
+    if(k<0){R.push({t,s:null,nd:true});continue}
+    let s,m=[];
+    if(pioggia){s=8;m.push([90,`piove alle ${hh(pioggia)}`])}
+    else if(!fine){s=Math.round(Math.min(45,acc/ASCIUGA*45));m.push([60,`entro sera asciuga circa al ${Math.round(Math.min(.99,acc/ASCIUGA)*100)}%`])}
+    else{const durata=(fine-t)/36e5;s=Math.round(Math.max(55,100-Math.max(0,durata-3)*6));if(durata>3)m.push([(durata-3)*6,`ci mette ${Math.round(durata)} ore`])}
+    if(gust>=50){s=Math.max(0,s-25);m.push([25,'raffiche forti: usa più mollette'])}
+    R.push({t,s,v:votoDa(s),m,fine,val:{}});
+  }
+  const best=R.filter(x=>x.s!=null).reduce((b,x)=>!b||x.s>b.s?x:b,null);
+  if(!best)return`<article class="att off">${svgAtt('bucato')}<div><h2>Bucato steso fuori</h2><p class="nota">${R.every(x=>x.pass)?'Per oggi è tardi per stendere.':'Previsione non ancora disponibile.'}</p></div></article>`;
+  const voto=votoDa(best.s),mot=motiviTesto([best]);
+  const quando=best.fine&&best.s>=40?`Stendi alle <b>${hh(best.t)}</b>, asciutto verso le ${hh(best.fine)} <span class="att-punti">${best.s}/100</span>`:`Meglio stendere in casa <span class="att-punti">al massimo ${best.s}/100</span>`;
+  const stri=nastro(R.map(x=>x.pass?{...x,s:null}:x),null).replace(/·[^"]*"/g,m=>m);
+  return`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt('bucato')}<h2>Bucato steso fuori</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
+<p class="att-quando">${quando}</p>${stri}<p class="att-ora" aria-live="polite"></p>${mot.length&&best.s<90?`<ul class="att-come"><li>${esc(cap(mot.slice(0,2).join(', ')))}.</li></ul>`:''}<p class="att-sotto">La barra indica l'ora in cui stendi.</p></article>`;
+}
+
+// =====================================================================
+// A tavola: piatto del giorno secondo il tempo, la stagione e la regione
+// Ogni riga: nome | regioni (IT = tutta Italia) | climi | stagioni
+// climi: F freddo (max < 10°), R fresco (10–17°), M mite (17–24°), C caldo (24–30°), A afa (> 30°),
+//        P adatto alla pioggia, S da fare all'aperto o alla griglia (solo con tempo asciutto)
+// stagioni: inv (nov–mar), pri (mar–giu), est (giu–set), aut (set–nov), tutto; più stagioni separate da virgola
+// =====================================================================
+const PIATTI_TXT=`
+Pasta e ceci|LA,IT|FRP|aut,inv
+Spaghetti alla carbonara|LA|FRM|tutto
+Tonnarelli cacio e pepe|LA|FR|tutto
+Bucatini all'amatriciana|LA|FRM|tutto
+Rigatoni alla gricia|LA|RM|tutto
+Abbacchio a scottadito|LA|MS|pri
+Carciofi alla romana|LA|RM|inv,pri
+Carciofi alla giudia|LA|RM|inv,pri
+Coda alla vaccinara|LA|FP|aut,inv
+Saltimbocca alla romana|LA|RM|tutto
+Stracciatella in brodo|LA|FP|inv
+Supplì al telefono|LA|RM|tutto
+Puntarelle alla romana|LA|R|inv
+Vignarola|LA|M|pri
+Minestra di broccoli e arzilla|LA|FP|inv
+Fave e pecorino|LA,TO|M|pri
+Porchetta di Ariccia|LA,UM|MS|tutto
+Ribollita|TO|FP|aut,inv
+Pappa al pomodoro|TO|MC|est
+Panzanella|TO|CA|est
+Pici all'aglione|TO|RM|tutto
+Bistecca alla fiorentina|TO|MS|tutto
+Peposo dell'Impruneta|TO|F|aut,inv
+Cacciucco alla livornese|TO|RP|aut,inv,pri
+Zuppa di farro della Garfagnana|TO|FP|aut,inv
+Pappardelle al cinghiale|TO|FR|aut,inv
+Acquacotta maremmana|TO|FP|aut,inv
+Fagioli all'uccelletto|TO|R|tutto
+Trippa alla fiorentina|TO|FR|aut,inv
+Tortellini in brodo|ER|FP|inv
+Lasagne alla bolognese|ER|FP|aut,inv
+Tagliatelle al ragù|ER|FR|tutto
+Passatelli in brodo|ER|FP|inv
+Piadina con squacquerone e rucola|ER|MCS|pri,est
+Cappelletti romagnoli|ER|FR|inv
+Gnocco fritto con salumi|ER|RM|tutto
+Bollito misto con salsa verde|ER,PI|F|inv
+Erbazzone reggiano|ER|RM|tutto
+Tigelle con pesto modenese|ER|RM|tutto
+Risotto alla milanese|LO|FR|aut,inv
+Cotoletta alla milanese|LO|RM|tutto
+Ossobuco con risotto giallo|LO|F|inv
+Cassoeula|LO|FP|inv
+Pizzoccheri della Valtellina|LO|F|inv
+Polenta taragna|LO|FP|aut,inv
+Casoncelli alla bergamasca|LO|R|tutto
+Minestrone alla milanese|LO|RP|aut,pri
+Risotto alla pilota|LO|R|aut,inv
+Tortelli di zucca mantovani|LO|FR|aut,inv
+Agnolotti del plin|PI|FR|tutto
+Bagna cauda con verdure|PI|F|aut,inv
+Brasato al Barolo con polenta|PI|FP|inv
+Vitello tonnato|PI|CA|est
+Tajarin al burro e salvia|PI|R|tutto
+Panissa vercellese|PI|F|inv
+Fritto misto alla piemontese|PI|F|inv
+Trofie al pesto|LI|MC|pri,est
+Minestrone alla genovese|LI|RM|pri,aut
+Farinata di ceci|LI|RM|tutto
+Focaccia di Recco|LI|MC|tutto
+Pansoti con salsa di noci|LI|R|aut,inv
+Torta pasqualina|LI|M|pri
+Acciughe ripiene|LI|C|est
+Ciuppin|LI|FP|aut,inv
+Risi e bisi|VE|M|pri
+Bigoli in salsa|VE|R|tutto
+Baccalà alla vicentina con polenta|VE|FP|aut,inv
+Pasta e fasioi|VE|FP|aut,inv
+Fegato alla veneziana|VE|R|tutto
+Sarde in saor|VE|MC|est
+Risotto al radicchio di Treviso|VE|F|inv
+Risotto al nero di seppia|VE|R|pri,aut
+Frico con polenta|FV|F|inv
+Cjarsons|FV|R|aut,inv
+Jota triestina|FV|FP|inv
+Brovada e musetto|FV|F|inv
+Gulasch triestino|FV|FP|inv
+Canederli in brodo|TA|FP|inv
+Strangolapreti|TA|R|aut,inv
+Polenta con funghi|TA,VE|FP|aut
+Zuppa d'orzo trentina|TA|FP|inv
+Spätzle agli spinaci|TA|R|tutto
+Fonduta valdostana|VA|F|inv
+Zuppa alla valpellinentze|VA|FP|inv
+Polenta concia|VA,PI|F|inv
+Carbonade valdostana|VA|F|inv
+Vincisgrassi|MA|FP|aut,inv
+Olive all'ascolana|MA|M|tutto
+Brodetto all'anconetana|MA|RM|pri,est
+Coniglio in porchetta|MA|R|tutto
+Stoccafisso all'anconetana|MA|FP|inv
+Crescia sfogliata|MA|RM|tutto
+Strangozzi al tartufo nero|UM|FR|inv
+Zuppa di lenticchie di Castelluccio|UM|FP|aut,inv
+Torta al testo con salsiccia|UM|RM|tutto
+Umbricelli all'aglione|UM|R|tutto
+Arrosticini|AB|MCS|pri,est
+Spaghetti alla chitarra con pallottine|AB|R|tutto
+Scrippelle 'mbusse|AB|FP|inv
+Pecora alla cottora|AB|F|inv
+Brodetto alla vastese|AB|MC|est
+Sagne e ceci|AB,MO|FP|inv
+Cavatelli al ragù molisano|MO|R|tutto
+Pampanella|MO|MS|est
+Minestra di cardi|MO|FP|inv
+Pizza margherita|CA,IT|RMC|tutto
+Pasta e patate con la provola|CA|FP|aut,inv
+Genovese napoletana|CA|FP|aut,inv
+Spaghetti alle vongole|CA,IT|MC|pri,est
+Parmigiana di melanzane|CA,SI|C|est
+Ragù napoletano|CA|FR|aut,inv
+Insalata caprese|CA|CA|est
+Spaghetti alla Nerano|CA|C|est
+Salsiccia e friarielli|CA|F|inv
+Minestra maritata|CA|FP|inv
+Impepata di cozze|CA|C|est
+Scarola 'mbuttunata|CA|R|inv
+Orecchiette alle cime di rapa|PU|FR|inv
+Fave e cicorie|PU|FR|inv,pri
+Tiella di riso, patate e cozze|PU|M|tutto
+Ciceri e tria|PU|R|aut,inv
+Panzerotti|PU|M|tutto
+Bombette di Cisternino|PU|MS|est
+Frisa al pomodoro|PU|CA|est
+Polpo alla pignata|PU|R|tutto
+Spaghetti all'assassina|PU|M|tutto
+Peperoni cruschi con baccalà|BA|R|tutto
+Strascinati con mollica e peperoni cruschi|BA|R|tutto
+Ciammotta|BA|C|est
+Lagane e ceci|BA,CL|FP|aut,inv
+Fileja con 'nduja|CL|R|tutto
+Morseddu catanzarese|CL|F|inv
+Pesce spada alla ghiotta|CL,SI|C|est
+Melanzane ripiene alla calabrese|CL|C|est
+Licurdia di cipolle di Tropea|CL|FP|inv
+Pasta alla Norma|SI|C|est
+Arancine|SI|RMC|tutto
+Pasta con le sarde|SI|M|pri,est
+Caponata|SI|CA|est
+Involtini di pesce spada|SI|C|est
+Couscous di pesce trapanese|SI|M|tutto
+Anelletti al forno|SI|R|tutto
+Sarde a beccafico|SI|C|est
+Macco di fave|SI|FP|inv,pri
+Pasta con i broccoli arriminati|SI|F|inv
+Insalata di arance e finocchi|SI|R|inv
+Malloreddus alla campidanese|SA|R|tutto
+Culurgiones|SA|R|tutto
+Porceddu|SA|MS|tutto
+Fregola con arselle|SA|MC|pri,est
+Zuppa gallurese|SA|FP|inv
+Pane frattau|SA|R|tutto
+Minestrone di verdure|IT|RP|aut,inv,pri
+Pasta e fagioli|IT|FP|aut,inv
+Zuppa di legumi|IT|FP|aut,inv
+Cotechino e lenticchie|IT|F|inv
+Insalata di riso|IT|CA|est
+Insalata di farro con verdure|IT|C|est
+Pasta fredda con pomodorini e mozzarella|IT|A|est
+Bruschette al pomodoro|IT|CA|est
+Grigliata mista|IT|MCS|pri,est
+Vellutata di zucca|IT|FP|aut,inv
+Crema di ceci con rosmarino|IT|FP|aut,inv
+Risotto ai funghi porcini|IT|R|aut
+Polenta con spezzatino|IT|FP|inv
+Prosciutto e melone|IT|A|est
+Pinzimonio di verdure|IT|C|est
+Spaghetti aglio, olio e peperoncino|IT|RM|tutto
+Frittata di zucchine|IT|M|pri,est
+Spezzatino con patate|IT|FP|aut,inv
+Gnocchi di patate al pomodoro|IT|R|tutto
+Pollo arrosto con patate|IT|R|tutto
+Insalata di polpo e patate|IT|C|est
+Pasta al pomodoro fresco e basilico|IT|C|est
+Pasta al forno|IT|FP|aut,inv
+Seppie con i piselli|IT|M|pri
+Calamari fritti|IT|C|est
+Zuppa di pesce|IT|RP|aut,inv
+`;
+const REG_COD={'Abruzzo':'AB','Basilicata':'BA','Calabria':'CL','Campania':'CA','Emilia-Romagna':'ER','Friuli-Venezia Giulia':'FV','Lazio':'LA','Liguria':'LI','Lombardia':'LO','Marche':'MA','Molise':'MO','Piemonte':'PI','Puglia':'PU','Sardegna':'SA','Sicilia':'SI','Toscana':'TO','Trentino-Alto Adige/Südtirol':'TA','Umbria':'UM',"Valle d'Aosta/Vallée d'Aoste":'VA','Veneto':'VE'};
+const NOME_REG=Object.fromEntries(Object.entries(REG_COD).map(([n,c])=>[c,n.split('/')[0].replace('Friuli-Venezia Giulia','Friuli Venezia Giulia')]));
+const STAG={inv:[11,12,1,2,3],pri:[3,4,5,6],est:[6,7,8,9],aut:[9,10,11],tutto:[1,2,3,4,5,6,7,8,9,10,11,12]};
+const PIATTI=PIATTI_TXT.trim().split('\n').map(r=>{const[nome,reg,cl,st]=r.split('|');return{nome,reg:reg.split(','),cl,mesi:new Set(st.split(',').flatMap(x=>STAG[x]||[]))}});
+// numero pseudo-casuale fisso per giorno e luogo: stessa proposta per tutta la giornata, diversa domani
+function semeGiorno(d,k){let h=2166136261;for(const c of`${giorno(d).toDateString()}|${k}`){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function climaGiorno(d){
+  const cel=celleModello(S.mod),g0=giorno(d);if(!cel.length)return null;
+  const H=Array.from({length:24},(_,h)=>valOra(cel,new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),h))).filter(r=>Number.isFinite(r.temp));
+  if(H.length<6)return null;
+  const tmax=Math.max(...H.map(r=>r.temp)),pioggia=H.reduce((a,r)=>a+(r.rain>=.1?r.rain:0),0),diurne=H.filter(r=>r.t.getHours()>=11&&r.t.getHours()<=20);
+  const bagnato=pioggia>=2||diurne.filter(r=>r.rain>=.2||r.pp>=60).length>=3,cl=tmax<10?'F':tmax<17?'R':tmax<24?'M':tmax<30?'C':'A';
+  return{cl,tmax,bagnato,asciutto:!bagnato&&diurne.every(r=>!(r.rain>=.2))};
+}
+const VICINI_CL={F:'R',R:'FM',M:'RC',C:'MA',A:'C'};
+function punteggioPiatto(p,K,reg){
+  let s=0;if(p.cl.includes(K.cl))s+=3;else if([...VICINI_CL[K.cl]].some(c=>p.cl.includes(c)))s+=1;else return-1;
+  if(K.bagnato&&p.cl.includes('P'))s+=2;
+  if(p.cl.includes('S')&&!K.asciutto)return-1;
+  if(p.cl.includes('S')&&K.asciutto&&K.tmax>=14)s+=1;
+  return s;
+}
+function piattoDelGiorno(d=0){
+  const K=climaGiorno(d);if(!K||!S.loc)return null;
+  const reg=REG_COD[S.loc.regione||S.loc.parent?.regione||COMUNI?.find(x=>x.sigla===(S.loc.sigla||S.loc.parent?.sigla))?.regione]||null,mese=giorno(d).getMonth()+1;
+  const rnd=semeGiorno(d,(S.loc.sigla||'')+(S.loc.nome||''));
+  const ok=PIATTI.filter(p=>p.mesi.has(mese)).map(p=>({p,s:punteggioPiatto(p,K,reg)})).filter(x=>x.s>=1);
+  const scegli=(L,usati)=>{L=L.filter(x=>!usati.has(x.p.nome));if(!L.length)return null;const tot=L.reduce((a,x)=>a+x.s*x.s,0);let r=rnd()*tot;for(const x of L){r-=x.s*x.s;if(r<=0)return x.p}return L.at(-1).p};
+  const usati=new Set(),propri=ok.filter(x=>reg&&x.p.reg.includes(reg)),naz=ok.filter(x=>x.p.reg.includes('IT')),altri=ok.filter(x=>!x.p.reg.includes('IT')&&!(reg&&x.p.reg.includes(reg)));
+  const main=scegli(propri.length>=3?propri:propri.concat(naz),usati);if(main)usati.add(main.nome);
+  const alt1=scegli(propri.concat(naz),usati);if(alt1)usati.add(alt1.nome);
+  const alt2=scegli(altri,usati);
+  if(!main)return null;
+  return{...main,K,regLoc:reg,alt:[alt1,alt2].filter(Boolean)};
+}
+function perchePiatto(K){
+  const t={F:'Giornata fredda',R:'Giornata fresca',M:'Giornata mite',C:'Giornata calda',A:'Caldo afoso'}[K.cl];
+  if(K.bagnato)return K.cl==='F'||K.cl==='R'?`${t} e piovosa: ci vuole qualcosa di caldo e sostanzioso.`:`${t} ma con la pioggia: meglio un piatto da gustare in casa.`;
+  return{F:`${t}: un piatto caldo che scalda.`,R:`${t}: un piatto della tradizione, saporito ma non pesante.`,M:`${t}: ${K.asciutto&&K.tmax>=18?'si può anche mangiare all\'aperto.':'un piatto equilibrato.'}`,C:`${t}: qualcosa di fresco e leggero.`,A:`${t}: piatti freddi, niente fornelli accesi a lungo.`}[K.cl];
+}
+const regDi=p=>p.reg.includes('IT')?'tutta Italia':p.reg.map(c=>NOME_REG[c]).join(', ');
+function cardPiatto(d){
+  const P=piattoDelGiorno(d);if(!P)return'';
+  return`<article class="att tavola"><div class="att-testa"><svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 24h34M8 24a14 14 0 0 0 28 0M15 17c0-3 3-3 3-6M22 17c0-3 3-3 3-6M29 17c0-3 3-3 3-6"/></svg><h2>A tavola</h2></div>
+<p class="tav-nome">${esc(P.nome)}</p><p class="tav-reg">${esc(regDi(P))}</p><p class="tav-perche">${esc(perchePiatto(P.K))}</p>
+${P.alt.length?`<p class="tav-alt">Oppure: ${P.alt.map(a=>`<b>${esc(a.nome)}</b> <span>(${esc(regDi(a))})</span>`).join(' · ')}</p>`:''}</article>`;
+}
+
+// =====================================================================
+// Home: cielo animato con il tempo dell'ora e disegno a linea della città
+// =====================================================================
+// ---------- primitive di disegno (coordinate su una tela 1000 × 220, suolo a y=220) ----------
+const SK={
+  Y:220,
+  // facciate e edifici semplici: rettangolo con eventuale tetto a falde
+  casa(x,w,h,tetto=0){const y=SK.Y-h;let d=`M${x} ${SK.Y}V${y}`;d+=tetto?`L${x+w/2} ${y-tetto}L${x+w} ${y}`:`H${x+w}`;return d+`V${SK.Y}`},
+  finestre(x,w,h,file=2,col=3){let d='';const y0=SK.Y-h;for(let r=0;r<file;r++)for(let c=0;c<col;c++){const fx=x+w*(c+.5)/col-1.5,fy=y0+h*(r+.35)/(file+.5);d+=`M${fx} ${fy}v6`}return d},
+  // fila di archi tra x0 e x1, imposta a y, altezza h
+  archi(x0,x1,y,h,n){let d='';const w=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*w+w*.18,b=x0+(i+1)*w-w*.18,r=(b-a)/2;d+=`M${a} ${y}V${y-h+r}A${r} ${r} 0 0 1 ${b} ${y-h+r}V${y}`}return d},
+  // cupola su tamburo con lanterna
+  cupola(cx,base,w,hTamb,hCup,lant=14){const x0=cx-w/2,x1=cx+w/2,yt=base-hTamb,yc=yt-hCup;
+    return`M${x0} ${base}V${yt}H${x1}V${base}M${x0-4} ${yt}H${x1+4}M${x0+2} ${yt}C${x0+2} ${yc+hCup*.25} ${cx-w*.18} ${yc} ${cx} ${yc}C${cx+w*.18} ${yc} ${x1-2} ${yc+hCup*.25} ${x1-2} ${yt}`+
+      // costoloni: percorsi chiusi che tornano indietro sulla stessa curva, così il riempimento non buca la cupola
+      `M${cx-w*.22} ${yt}C${cx-w*.2} ${yc+hCup*.3} ${cx-w*.08} ${yc+2} ${cx} ${yc}C${cx-w*.08} ${yc+2} ${cx-w*.2} ${yc+hCup*.3} ${cx-w*.22} ${yt}`+
+      `M${cx+w*.22} ${yt}C${cx+w*.2} ${yc+hCup*.3} ${cx+w*.08} ${yc+2} ${cx} ${yc}C${cx+w*.08} ${yc+2} ${cx+w*.2} ${yc+hCup*.3} ${cx+w*.22} ${yt}`+
+      `M${cx-4} ${yc}V${yc-lant}H${cx+4}V${yc}M${cx} ${yc-lant}V${yc-lant-8}`},
+  // torre con cella campanaria e copertura (piatta, cuspide, merli, piramide)
+  torre(x,w,h,top='cuspide',cella=true){const y=SK.Y-h;let d=`M${x} ${SK.Y}V${y}H${x+w}V${SK.Y}`;
+    if(cella){d+=`M${x} ${y+16}H${x+w}`+SK.archi(x+2,x+w-2,y+14,12,w>22?2:1)}
+    if(top==='cuspide')d+=`M${x-2} ${y}L${x+w/2} ${y-w*1.4}L${x+w+2} ${y}`;
+    else if(top==='piramide')d+=`M${x-2} ${y}L${x+w/2} ${y-w*.6}L${x+w+2} ${y}`;
+    else if(top==='merli'){const n=Math.max(3,Math.round(w/6)),s=w/n;d+=`M${x} ${y}`;for(let i=0;i<n;i++)d+=`V${y-5}H${x+(i+.5)*s}V${y}H${x+(i+1)*s}`}
+    return d},
+  monte(x0,x1,px,h,neve=false){const y=SK.Y-h;let d=`M${x0} ${SK.Y}C${x0+(px-x0)*.5} ${SK.Y-h*.35} ${px-(px-x0)*.2} ${y+4} ${px} ${y}C${px+(x1-px)*.2} ${y+4} ${x1-(x1-px)*.5} ${SK.Y-h*.35} ${x1} ${SK.Y}`;
+    if(neve)d+=`M${px-(px-x0)*.22} ${y+h*.2}L${px-(px-x0)*.1} ${y+h*.13}L${px} ${y+h*.22}L${px+(x1-px)*.1} ${y+h*.12}L${px+(x1-px)*.22} ${y+h*.2}`;return d},
+  cipresso(x,h){const y=SK.Y-h;return`M${x} ${SK.Y}V${SK.Y-6}M${x} ${y}C${x-6} ${y+h*.3} ${x-5} ${SK.Y-10} ${x} ${SK.Y-6}C${x+5} ${SK.Y-10} ${x+6} ${y+h*.3} ${x} ${y}`},
+  pino(x,h){const y=SK.Y-h;return`M${x} ${SK.Y}V${SK.Y-h*.45}M${x-h*.45} ${y+h*.35}C${x-h*.2} ${y} ${x+h*.2} ${y} ${x+h*.45} ${y+h*.35}C${x+h*.2} ${y+h*.45} ${x-h*.2} ${y+h*.45} ${x-h*.45} ${y+h*.35}`},
+  abete(x,h){const y=SK.Y-h;return`M${x} ${SK.Y}V${SK.Y-5}M${x} ${y}L${x-h*.28} ${SK.Y-5}H${x+h*.28}ZM${x-h*.18} ${y+h*.45}L${x} ${y+h*.25}L${x+h*.18} ${y+h*.45}`},
+  palma(x,h){const y=SK.Y-h;return`M${x} ${SK.Y}C${x+3} ${SK.Y-h*.5} ${x+2} ${y+10} ${x+6} ${y}M${x+6} ${y}C${x-6} ${y-6} ${x-14} ${y+2} ${x-18} ${y+10}M${x+6} ${y}C${x+16} ${y-6} ${x+24} ${y+2} ${x+28} ${y+10}M${x+6} ${y}C${x} ${y-12} ${x-8} ${y-12} ${x-12} ${y-8}M${x+6} ${y}C${x+12} ${y-12} ${x+20} ${y-12} ${x+24} ${y-6}`},
+  onde(x0,x1,y,n=10){let d=`M${x0} ${y}`;const w=(x1-x0)/n;for(let i=0;i<n;i++)d+=`q${w/4} -3 ${w/2} 0t${w/2} 0`;return d},
+  faro(x,h){const y=SK.Y-h;return`M${x-9} ${SK.Y}L${x-6} ${y+14}H${x+6}L${x+9} ${SK.Y}M${x-8} ${y+14}H${x+8}M${x-5} ${y+14}V${y+4}H${x+5}V${y+14}M${x-7} ${y+4}L${x} ${y-4}L${x+7} ${y+4}M${x-7} ${SK.Y-h*.45}H${x+7}`},
+  // fascia di edifici bassi che riempie i lati
+  quinta(x0,x1,seed=1,hMin=18,hMax=46){let d='',x=x0,s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+    while(x<x1){const w=18+r()*30,h=hMin+r()*(hMax-hMin),t=r()<.45?6+r()*6:0;d+=SK.casa(x,Math.min(w,x1-x),h,t)+SK.finestre(x,Math.min(w,x1-x),h,h>32?2:1,w>30?3:2);x+=w+2+r()*4}return d},
+};
+// ---------- le città: monumento al centro, quinta di edifici ai lati ----------
+const CITTA_SK={
+  roma:()=>{const Y=SK.Y;let d=SK.quinta(0,250,3)+SK.quinta(760,1000,7);
+    // Colosseo: tre ordini di archi e attico, a sinistra più basso dove è crollato
+    d+=`M300 ${Y}V${Y-96}C340 ${Y-104} 420 ${Y-108} 470 ${Y-108}V${Y}M300 ${Y-96}L286 ${Y-70}V${Y}`;
+    d+=`M290 ${Y-34}H470M294 ${Y-64}H470M298 ${Y-92}H470`+SK.archi(292,470,Y,26,8)+SK.archi(296,470,Y-36,22,8)+SK.archi(300,470,Y-66,20,8);
+    // cupola di San Pietro sullo sfondo
+    d+=SK.cupola(610,Y-30,110,34,70,18)+`M540 ${Y}V${Y-30}H680V${Y}M548 ${Y-30}V${Y-44}H672V${Y-30}`+SK.archi(548,672,Y,20,6);
+    d+=SK.pino(510,62)+SK.pino(720,54)+SK.pino(250,50);return d},
+  milano:()=>{const Y=SK.Y;let d=SK.quinta(0,300,5)+SK.quinta(720,1000,2);
+    // facciata del Duomo con guglie e la Madonnina
+    d+=`M360 ${Y}V${Y-70}L500 ${Y-110}L640 ${Y-70}V${Y}`;
+    for(let i=0;i<=8;i++){const x=360+i*35;const h=i===4?0:(i%2?84:96);if(i!==4)d+=`M${x} ${Y-60}V${Y-h}L${x+3} ${Y-h-14}L${x+6} ${Y-h}V${Y-60}`}
+    d+=`M490 ${Y-110}V${Y-150}L500 ${Y-176}L510 ${Y-150}V${Y-110}M500 ${Y-176}V${Y-186}`+SK.archi(380,620,Y,34,5)+`M410 ${Y-60}H590`;
+    d+=`M820 ${Y}V${Y-150}H850V${Y}M816 ${Y-150}H854M760 ${Y}V${Y-120}H790V${Y}`;return d},
+  torino:()=>{const Y=SK.Y;let d=SK.quinta(0,360,4)+SK.quinta(640,1000,9);
+    // Mole Antonelliana
+    d+=`M440 ${Y}V${Y-60}H560V${Y}M430 ${Y-60}H570`+SK.archi(445,555,Y,30,5)+`M448 ${Y-60}V${Y-72}H552V${Y-60}`;
+    d+=`M452 ${Y-72}C460 ${Y-110} 486 ${Y-140} 494 ${Y-150}M548 ${Y-72}C540 ${Y-110} 514 ${Y-140} 506 ${Y-150}M494 ${Y-150}H506M496 ${Y-150}V${Y-166}H504V${Y-150}M500 ${Y-166}L500 ${Y-212}`;
+    return{f:SK.monte(560,1000,800,90)+SK.cupola(800,Y-88,30,8,14,6),d}},
+  firenze:()=>{const Y=SK.Y;let d=SK.quinta(0,300,6)+SK.quinta(720,1000,1);const f=SK.monte(0,1000,820,46);
+    // cupola del Brunelleschi a costoloni, campanile di Giotto, Palazzo Vecchio
+    d+=`M380 ${Y}V${Y-50}H560V${Y}`+SK.cupola(470,Y-50,120,28,74,18)+SK.archi(390,550,Y,26,6);
+    d+=SK.torre(590,30,150,'piramide')+`M590 ${Y-50}H620M590 ${Y-95}H620`;
+    d+=`M250 ${Y}V${Y-70}H330V${Y}`+SK.torre(276,24,150,'merli',false)+`M268 ${Y-128}H308`;
+    d+=SK.cipresso(680,60)+SK.cipresso(700,48)+SK.cipresso(200,52);return{f,d}},
+  venezia:()=>{const Y=SK.Y;let d=SK.quinta(0,330,8,18,34)+SK.quinta(700,1000,4,18,34);
+    // campanile di San Marco, cupole della basilica, laguna e gondola
+    d+=SK.torre(380,36,170,'cuspide')+`M380 ${Y-130}H416`;
+    d+=`M450 ${Y-14}V${Y-56}H660V${Y-14}`+SK.archi(460,650,Y-14,30,5);
+    for(const cx of[500,555,610])d+=`M${cx-22} ${Y-56}C${cx-22} ${Y-86} ${cx+22} ${Y-86} ${cx+22} ${Y-56}M${cx} ${Y-79}V${Y-90}`;
+    d+=SK.onde(0,1000,Y-6,26)+`M720 ${Y-12}C760 ${Y-6} 820 ${Y-6} 860 ${Y-14}M760 ${Y-10}L752 ${Y-40}`;return d},
+  bologna:()=>{const Y=SK.Y;let d=SK.quinta(0,360,2)+SK.quinta(640,1000,6);
+    // le Due Torri, la Garisenda pende
+    d+=`M440 ${Y}V${Y-200}H462V${Y}M436 ${Y-200}H466M446 ${Y-200}V${Y-210}H456V${Y-200}`+SK.finestre(440,22,200,6,1);
+    d+=`M490 ${Y}L506 ${Y-110}L526 ${Y-108}L514 ${Y}`;
+    d+=SK.archi(540,700,Y,26,6)+`M540 ${Y-26}V${Y-50}H700V${Y-26}`;return d},
+  pisa:()=>{const Y=SK.Y;let d=SK.quinta(0,280,2,16,30)+SK.quinta(760,1000,5,16,30);
+    // Torre pendente e cupola del Battistero
+    const t=(i)=>{const y=Y-i*24;return 500+i*4};for(let i=0;i<7;i++)d+=`M${t(i)-24} ${Y-i*24}L${t(i+1)-24} ${Y-(i+1)*24}M${t(i)+24} ${Y-i*24}L${t(i+1)+24} ${Y-(i+1)*24}M${t(i+1)-26} ${Y-(i+1)*24}H${t(i+1)+26}`;
+    d+=`M${t(7)-16} ${Y-168}V${Y-180}H${t(7)+16}V${Y-168}`;
+    d+=SK.cupola(330,Y,90,40,50,10)+`M620 ${Y}V${Y-46}H740V${Y}`+SK.archi(624,736,Y,22,6);return d},
+  siena:()=>{const Y=SK.Y;let d=SK.quinta(0,1000,4,20,40);
+    d+=`M360 ${Y}V${Y-60}H560V${Y}`+SK.torre(440,26,200,'merli',false)+`M434 ${Y-176}H472M444 ${Y-176}V${Y-196}`+SK.archi(370,550,Y,24,6);
+    d+=SK.cipresso(640,60)+SK.cipresso(660,44);return{f:SK.monte(0,520,220,60)+SK.monte(560,1000,820,50),d}},
+  napoli:()=>{const Y=SK.Y;let d=SK.quinta(0,200,3,16,34)+SK.quinta(780,1000,8,16,34);
+    // golfo con il Vesuvio a due cime e un pino marittimo
+    const f=`M120 ${Y}C260 ${Y-40} 380 ${Y-110} 430 ${Y-120}L450 ${Y-112}L470 ${Y-126}C520 ${Y-110} 680 ${Y-40} 860 ${Y}`+`M440 ${Y-116}C444 ${Y-134} 438 ${Y-150} 446 ${Y-166}`;
+    d+=SK.onde(180,780,Y-6,18)+SK.pino(820,66)+SK.pino(160,58);
+    d+=`M860 ${Y}V${Y-60}H940V${Y}`+SK.torre(870,16,90,'merli',false)+SK.torre(924,16,90,'merli',false);return{f,d}},
+  palermo:()=>{const Y=SK.Y;let d=SK.quinta(0,260,5)+SK.quinta(760,1000,3);
+    // Monte Pellegrino, cupole arabo-normanne, palme
+    const f=SK.monte(560,1000,760,120);
+    d+=`M320 ${Y}V${Y-60}H520V${Y}`+SK.archi(330,510,Y,28,6);
+    for(const cx of[360,420,480])d+=`M${cx-18} ${Y-60}C${cx-18} ${Y-90} ${cx+18} ${Y-90} ${cx+18} ${Y-60}`;
+    d+=SK.palma(280,90)+SK.palma(560,76)+SK.palma(220,70);return{f,d}},
+  genova:()=>{const Y=SK.Y;let d=SK.quinta(0,280,1,30,70)+SK.quinta(680,1000,6,30,70);
+    // la Lanterna sul porto, case alte a gradoni, colline dietro
+    const f=SK.monte(0,560,250,130)+SK.monte(420,1000,720,140);
+    d+=`M440 ${Y}V${Y-150}H476V${Y}M436 ${Y-150}H480M444 ${Y-150}V${Y-176}H472V${Y-150}M438 ${Y-176}H478M444 ${Y-176}V${Y-196}H472V${Y-176}M458 ${Y-196}V${Y-206}M440 ${Y-76}H476`;
+    d+=SK.onde(330,640,Y-6,8);return{f,d}},
+  bari:()=>{const Y=SK.Y;let d=SK.quinta(0,280,7,16,32)+SK.quinta(740,1000,2,16,32);
+    // Basilica di San Nicola, lungomare
+    d+=`M360 ${Y}V${Y-80}L500 ${Y-120}L640 ${Y-80}V${Y}`+SK.torre(340,34,130,'piramide')+SK.torre(626,34,110,'merli');
+    d+=`M470 ${Y}V${Y-40}C470 ${Y-62} 530 ${Y-62} 530 ${Y-40}V${Y}M490 ${Y-90}C490 ${Y-104} 510 ${Y-104} 510 ${Y-90}Z`+SK.onde(660,1000,Y-6,10)+SK.palma(700,70);return d},
+  catania:()=>{const Y=SK.Y;
+    // l'Etna con il pennacchio, dietro la città
+    const f=`M60 ${Y}C260 ${Y-70} 440 ${Y-160} 480 ${Y-170}H520C560 ${Y-160} 740 ${Y-70} 940 ${Y}`+`M492 ${Y-174}C480 ${Y-196} 510 ${Y-200} 500 ${Y-214}C492 ${Y-226} 520 ${Y-230} 512 ${Y-218}M490 ${Y-160}L500 ${Y-150}L512 ${Y-162}`;
+    const d=SK.quinta(0,1000,9,18,40)+SK.cupola(300,Y-24,60,20,30,8)+`M260 ${Y}V${Y-24}H340V${Y}`;return{f,d}},
+  verona:()=>{const Y=SK.Y;let d=SK.quinta(0,300,3)+SK.quinta(720,1000,8);
+    // l'Arena e la Torre dei Lamberti
+    d+=`M330 ${Y}V${Y-70}C400 ${Y-80} 560 ${Y-80} 640 ${Y-70}V${Y}M330 ${Y-36}H640M330 ${Y-70}H640`+SK.archi(334,636,Y,30,9)+SK.archi(334,636,Y-36,28,9);
+    d+=`M560 ${Y-70}L574 ${Y-90}V${Y-70}M590 ${Y-70}V${Y-88}`;
+    d+=SK.torre(700,28,180,'cuspide')+`M700 ${Y-140}H728`+SK.cipresso(270,60);return d},
+  trieste:()=>{const Y=SK.Y;let d=SK.quinta(0,250,4)+SK.quinta(820,1000,7);
+    // Piazza Unità sul mare e il Faro della Vittoria
+    d+=`M300 ${Y}V${Y-70}H620V${Y}`+SK.archi(310,610,Y,26,8)+`M300 ${Y-40}H620`+SK.torre(445,30,110,'piramide',false);
+    d+=SK.faro(760,150)+SK.onde(0,1000,Y-4,24);return{f:SK.monte(600,1000,830,90),d}},
+  cagliari:()=>{const Y=SK.Y;let d=SK.quinta(0,320,2,22,44);
+    // Bastione di Saint Remy, Sella del Diavolo sul mare
+    d+=`M360 ${Y}V${Y-70}H520V${Y}`+SK.archi(370,510,Y-40,26,4)+`M360 ${Y-40}H520`+SK.torre(400,26,110,'merli',false);
+    d+=SK.onde(540,1000,Y-6,12)+SK.palma(320,80);return{f:`M560 ${Y}C620 ${Y-80} 660 ${Y-90} 690 ${Y-64}C720 ${Y-96} 780 ${Y-80} 860 ${Y}`,d}},
+  pescara:()=>{const Y=SK.Y;let d=SK.quinta(0,300,6)+SK.quinta(760,1000,1);
+    // Ponte del Mare strallato, mare
+    d+=`M320 ${Y-30}C420 ${Y-44} 560 ${Y-44} 700 ${Y-30}M500 ${Y-40}L540 ${Y-160}`;for(let i=0;i<7;i++)d+=`M${536-i*2} ${Y-150+i*12}L${360+i*22} ${Y-36}M${536-i*2} ${Y-150+i*12}L${640-i*16} ${Y-36}`;
+    d+=SK.onde(0,1000,Y-6,24)+SK.palma(740,72);return d},
+  reggio:()=>{const Y=SK.Y;let d=SK.quinta(0,280,3,18,36);
+    // lo Stretto con la Sicilia e l'Etna sullo sfondo
+    d+=SK.onde(280,1000,Y-6,18)+SK.palma(200,86)+SK.palma(320,70);return{f:`M300 ${Y-6}C420 ${Y-30} 520 ${Y-80} 600 ${Y-90}H630C700 ${Y-80} 820 ${Y-40} 1000 ${Y-20}V${Y}H300Z`,d}},
+  matera:()=>{const Y=SK.Y;let d='';
+    // i Sassi a gradoni con il campanile della cattedrale
+    for(let r=0;r<4;r++){let x=40+r*30;while(x<960-r*30){const w=26+((x*7+r)%20);d+=`M${x} ${Y-r*30}V${Y-r*30-28}H${x+w}V${Y-r*30}M${x+w/2-3} ${Y-r*30}v-10h6v10`;x+=w+4}}
+    d+=SK.torre(486,28,200,'piramide');return d},
+  aosta:()=>{const Y=SK.Y;const f=SK.monte(0,560,260,170,true)+SK.monte(380,1000,700,190,true);let d=SK.quinta(200,800,4,18,32);
+    d+=`M440 ${Y}V${Y-70}H520V${Y}`+SK.archi(448,512,Y,46,2)+SK.abete(140,50)+SK.abete(860,56);return{f,d}},
+  assisi:()=>{const Y=SK.Y;const f=SK.monte(0,1000,520,150);let d='';
+    d+=`M300 ${Y}V${Y-100}H700V${Y}`+SK.archi(310,690,Y-20,40,12)+`M300 ${Y-60}H700`+SK.torre(640,30,150,'piramide')+`M420 ${Y-100}L470 ${Y-130}L520 ${Y-100}`+SK.cipresso(250,70)+SK.cipresso(760,60);return{f,d}},
+};
+const CITTA_CHIAVI={'Roma|RM':'roma','Milano|MI':'milano','Torino|TO':'torino','Firenze|FI':'firenze','Venezia|VE':'venezia','Bologna|BO':'bologna','Pisa|PI':'pisa','Siena|SI':'siena',
+  'Napoli|NA':'napoli','Palermo|PA':'palermo','Genova|GE':'genova','Bari|BA':'bari','Catania|CT':'catania','Verona|VR':'verona','Trieste|TS':'trieste','Cagliari|CA':'cagliari',
+  'Pescara|PE':'pescara','Reggio Calabria|RC':'reggio','Reggio di Calabria|RC':'reggio','Matera|MT':'matera','Aosta|AO':'aosta','Assisi|PG':'assisi'};
+// paesaggi per tutti gli altri comuni
+const PAESAGGI={
+  mare:()=>{const Y=SK.Y;return SK.quinta(0,420,11,16,34)+`M420 ${Y}V${Y-30}C480 ${Y-40} 540 ${Y-46} 600 ${Y-36}L620 ${Y}`+SK.faro(560,120)+SK.onde(420,1000,Y-6,16)+SK.onde(600,1000,Y-18,10)+`M760 ${Y-34}L780 ${Y-34}L772 ${Y-28}H766ZM772 ${Y-34}V${Y-60}L790 ${Y-36}`+SK.palma(360,70)},
+  montagna:()=>{const Y=SK.Y;return{f:SK.monte(300,820,560,200,true),d:SK.monte(0,480,220,150,true)+SK.monte(640,1000,860,140,true)+SK.abete(120,50)+SK.abete(150,40)+SK.abete(760,54)+SK.abete(800,42)+SK.casa(420,60,40,22)+SK.finestre(420,60,40,1,2)+SK.torre(500,18,80,'cuspide')}},
+  collina:()=>{const Y=SK.Y;return{f:`M0 ${Y-40}C200 ${Y-90} 360 ${Y-120} 520 ${Y-110}C680 ${Y-100} 820 ${Y-60} 1000 ${Y-50}V${Y}H0Z`,d:SK.quinta(380,640,5,14,34)+SK.torre(500,22,150,'cuspide')+SK.cipresso(300,70)+SK.cipresso(320,54)+SK.cipresso(700,64)+SK.cipresso(720,50)}},
+  pianura:()=>{const Y=SK.Y;let d=SK.quinta(300,700,4,16,36)+SK.torre(480,24,150,'cuspide')+`M0 ${Y-2}H1000`;for(let i=0;i<9;i++)d+=`M${500+(i-4)*40} ${Y}L${500+(i-4)*130} ${Y+40}`;for(const x of[120,150,180,820,850,880])d+=SK.cipresso(x,70);return d},
+  citta:()=>{const Y=SK.Y;return SK.quinta(0,1000,13,30,90)+SK.cupola(500,Y-40,90,26,50,12)+`M430 ${Y}V${Y-40}H570V${Y}`+SK.torre(620,24,140,'cuspide')},
+};
+function scegliSkyline(loc,quota){
+  const nome=loc.zona||loc.punto?(loc.comune||loc.parent?.nome):loc.nome,sg=loc.sigla||loc.parent?.sigla;
+  const k=CITTA_CHIAVI[`${nome}|${sg}`];if(k)return CITTA_SK[k]();
+  const c=COMUNI?.find(x=>x.n===norm(nome||'')&&x.sigla===sg);
+  if(loc.costa||c?.costa)return PAESAGGI.mare();
+  const q=quota?.med;
+  if(q>650)return PAESAGGI.montagna();
+  if((c?.pop||0)>120000)return PAESAGGI.citta();
+  if(q>180)return PAESAGGI.collina();
+  return PAESAGGI.pianura();
+}
+function svgSkyline(loc,quota){
+  let x={f:'',d:''};try{const r=scegliSkyline(loc,quota);x=typeof r==='string'?{f:'',d:r}:r}catch(e){console.error(e)}
+  const st='stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  return`<svg class="sky-linea" viewBox="0 0 1000 224" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${x.f?`<path d="${x.f}" fill="var(--cielo-f,#8fb8e0)" ${st} stroke-width="1.3" stroke-opacity=".55"/>`:''}<path d="${x.d}" fill="var(--cielo-b,#9fcbee)" ${st} stroke-width="1.6"/><path d="M0 220.5H1000" ${st} stroke-width="1.2"/></svg>`;
+}
+
+// ---------- il cielo: colori, sole o luna, nuvole, pioggia, neve, nebbia, lampi ----------
+const CIELO={cv:null,ctx:null,st:null,part:[],nuv:[],stelle:[],t0:0,raf:0,vis:true,flash:0,prossimoLampo:0};
+const mix=(a,b,f)=>a.map((x,i)=>Math.round(x+(b[i]-x)*f));
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+function coloriCielo(sole,nubi,pioggia){
+  // in alto e all'orizzonte, secondo l'altezza del sole
+  const notte=[hex('#0a1430'),hex('#1d2b52')],alba=[hex('#2d3e72'),hex('#e9936a')],giorno=[hex('#2a64ad'),hex('#9fcbee')];
+  let c;if(sole<=-10)c=notte;else if(sole<0){const f=(sole+10)/10;c=[mix(notte[0],alba[0],f),mix(notte[1],alba[1],f)]}
+  else if(sole<10){const f=sole/10;c=[mix(alba[0],giorno[0],f),mix(alba[1],giorno[1],f)]}else c=giorno;
+  // coperto: verso il grigio, più scuro se piove
+  const g=sole>0?[hex('#5d6b7b'),hex('#9aa5b1')]:[hex('#151b26'),hex('#2a313d')],f=Math.min(1,nubi/100*.85+(pioggia?.15:0));
+  return[mix(c[0],g[0],f),mix(c[1],g[1],f)];
+}
+function statoCielo(){
+  const cel=celleModello(S.mod);if(!cel.length)return null;
+  const t=new Date();t.setMinutes(0,0,0);const v=valOra(cel,t);
+  const k=keyOf(t),nubi=med(cel.map(h=>{const i=h?._tm?.get(k);return i==null?NaN:(h.cloud_cover?.[i]??NaN)}));
+  let pioggia=v.rain>=.1?v.rain:0,neve=v.fase==='neve'||v.fase==='mista';
+  // se il radar vede pioggia qui adesso, vince il radar
+  try{if(radarFresco(RAD)){const r=radarIn(RAD,LOC.lat,LOC.lon,0,2);if(r>=.3){pioggia=Math.max(pioggia,r);neve=S.oraTemp<=1.5}else if(pioggia>0&&r<.1)pioggia=0}}catch(e){}
+  const c=v.code;
+  return{sole:elevazioneSole(new Date()),nubi:Number.isFinite(nubi)?nubi:(c>=3?90:c===2?50:c===1?20:5),pioggia,neve:neve&&pioggia>0,
+    nebbia:c===45||c===48,temporale:c>=95||v.tp>=40,vento:Number.isFinite(v.sp)?v.sp:5,dir:Number.isFinite(v.dir)?v.dir:270,luna:faseLuna(new Date())};
+}
+function avviaCielo(){
+  const cv=$('h-cielo');if(!cv)return;CIELO.cv=cv;CIELO.ctx=cv.getContext('2d');
+  CIELO.st=statoCielo();if(!CIELO.st)return;
+  dimensionaCielo();preparaCielo();
+  // tratto della città: chiaro su cielo scuro, blu notte su cielo chiaro
+  const[,bas]=coloriCielo(CIELO.st.sole,CIELO.st.nubi,CIELO.st.pioggia>0),lum=(.299*bas[0]+.587*bas[1]+.114*bas[2])/255;
+  const el=$('h-skyline');el.style.color=lum>.62?'rgba(16,36,70,.78)':'rgba(255,255,255,.9)';
+  // le sagome hanno il colore del cielo vicino all'orizzonte: il primo piano copre lo sfondo
+  el.style.setProperty('--cielo-b',rgb(bas));el.style.setProperty('--cielo-f',rgb(mix(bas,coloriCielo(CIELO.st.sole,CIELO.st.nubi,CIELO.st.pioggia>0)[0],.12)));
+  const fermo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cancelAnimationFrame(CIELO.raf);
+  if(fermo){disegnaCielo(0);return}
+  const giro=ts=>{if(CIELO.vis&&!document.hidden)disegnaCielo(ts);CIELO.raf=requestAnimationFrame(giro)};CIELO.raf=requestAnimationFrame(giro);
+}
+function dimensionaCielo(){const cv=CIELO.cv,r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));CIELO.dpr=dpr}
+function preparaCielo(){
+  const s=CIELO.st,W=CIELO.cv.width,H=CIELO.cv.height,rnd=Math.random;
+  // stelle, solo con cielo abbastanza sereno di notte
+  CIELO.stelle=s.sole<-8&&s.nubi<70?Array.from({length:Math.round(90*(1-s.nubi/100))},()=>({x:rnd()*W,y:rnd()*H*.7,r:(rnd()*1.1+.3)*CIELO.dpr,f:rnd()*6.28})):[];
+  // nuvole: gruppi di sbuffi, tanti quanti la copertura
+  const n=Math.round(s.nubi/100*9)+(s.pioggia?2:0),scuro=s.pioggia||s.temporale;
+  CIELO.nuv=Array.from({length:n},(_,i)=>{const w=(120+rnd()*180)*CIELO.dpr;return{x:rnd()*W,y:(10+rnd()*H*.38),w,h:w*.32,a:(s.sole>0?.55:.35)+rnd()*.25,v:.6+rnd()*.8,scuro,sbuffi:Array.from({length:6},()=>({dx:(rnd()-.5)*w*.8,dy:(rnd()-.5)*w*.12,r:w*(.16+rnd()*.14)}))}});
+  // pioggia o neve
+  const tot=s.pioggia?Math.round(Math.min(380,40+s.pioggia*70)*(W/(900*CIELO.dpr))):0;
+  CIELO.part=Array.from({length:tot},()=>({x:rnd()*W,y:rnd()*H,l:(s.neve?2+rnd()*2.2:9+rnd()*10)*CIELO.dpr,v:(s.neve?.5+rnd()*.7:7+rnd()*5)*CIELO.dpr,o:rnd()*6.28}));
+  CIELO.prossimoLampo=performance.now()+2500+Math.random()*4000;
+}
+function disegnaCielo(ts){
+  const c=CIELO.ctx,s=CIELO.st,W=CIELO.cv.width,H=CIELO.cv.height,dpr=CIELO.dpr;
+  const[top,bas]=coloriCielo(s.sole,s.nubi,s.pioggia>0);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(bas));c.fillStyle=g;c.fillRect(0,0,W,H);
+  const t=ts/1000;
+  // stelle che brillano
+  for(const p of CIELO.stelle){c.globalAlpha=.45+.4*Math.sin(t*1.3+p.f);c.fillStyle='#fff';c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1;
+  // sole o luna: a sinistra al mattino, a destra la sera
+  const ora=new Date(),fr=(ora.getHours()+ora.getMinutes()/60-6)/12,vis=Math.max(0,1-s.nubi/95);
+  if(s.sole>-3&&vis>.05){const x=W*(.56+.36*Math.min(1,Math.max(0,fr))),y=H*(.34-Math.min(25,Math.max(0,s.sole))/25*.2),r=22*dpr;
+    const gl=c.createRadialGradient(x,y,r*.4,x,y,r*4);gl.addColorStop(0,`rgba(255,240,190,${.55*vis})`);gl.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=gl;c.fillRect(x-r*4,y-r*4,r*8,r*8);
+    c.globalAlpha=vis;c.fillStyle=s.sole<6?'#ffd08a':'#fff6d8';c.beginPath();c.arc(x,y,r,0,6.283);c.fill();c.globalAlpha=1}
+  else if(s.sole<=-3&&vis>.05){const x=W*.82,y=H*.16,r=16*dpr,L=s.luna;
+    c.globalAlpha=vis;const gl=c.createRadialGradient(x,y,r,x,y,r*3.5);gl.addColorStop(0,'rgba(230,235,255,.25)');gl.addColorStop(1,'rgba(230,235,255,0)');c.fillStyle=gl;c.fillRect(x-r*4,y-r*4,r*8,r*8);
+    c.fillStyle='rgba(255,255,255,.12)';c.beginPath();c.arc(x,y,r,0,6.283);c.fill();
+    // parte illuminata
+    c.fillStyle='#f3ecd0';c.beginPath();const dest=L.fase<.5,k=Math.cos(L.fase*2*Math.PI);
+    c.arc(x,y,r,-Math.PI/2,Math.PI/2,!dest);c.ellipse(x,y,Math.abs(k)*r,r,0,Math.PI/2,-Math.PI/2,(k>0)===dest);c.fill();c.globalAlpha=1}
+  // nuvole che scorrono con il vento
+  const verso=Math.sin((s.dir+180)*Math.PI/180)>=0?1:-1,vel=(.15+Math.min(40,s.vento)/40)*dpr*verso;
+  for(const n of CIELO.nuv){n.x+=vel*n.v;if(n.x-n.w>W)n.x=-n.w;if(n.x+n.w<0)n.x=W+n.w;
+    const col=n.scuro?(s.sole>0?'110,120,135':'40,46,58'):(s.sole>0?'255,255,255':'120,130,150');
+    for(const b of n.sbuffi){const gx=n.x+b.dx,gy=n.y+b.dy,gr=c.createRadialGradient(gx,gy,0,gx,gy,b.r);gr.addColorStop(0,`rgba(${col},${n.a})`);gr.addColorStop(.6,`rgba(${col},${n.a*.6})`);gr.addColorStop(1,`rgba(${col},0)`);c.fillStyle=gr;c.beginPath();c.arc(gx,gy,b.r,0,6.283);c.fill()}}
+  // lampi
+  if(s.temporale&&ts>CIELO.prossimoLampo){CIELO.flash=1;CIELO.prossimoLampo=ts+3000+Math.random()*6000}
+  if(CIELO.flash>0){c.fillStyle=`rgba(235,240,255,${CIELO.flash*.55})`;c.fillRect(0,0,W,H);CIELO.flash=Math.max(0,CIELO.flash-.07)}
+  // pioggia (righe inclinate dal vento) o neve (fiocchi che ondeggiano)
+  const inc=Math.min(.45,s.vento/60)*verso;
+  if(s.neve){c.fillStyle='rgba(255,255,255,.9)';for(const p of CIELO.part){p.y+=p.v;p.x+=Math.sin(t+p.o)*.6*dpr+inc*p.v;if(p.y>H){p.y=-5;p.x=Math.random()*W}if(p.x>W)p.x=0;if(p.x<0)p.x=W;c.beginPath();c.arc(p.x,p.y,p.l,0,6.283);c.fill()}}
+  else if(CIELO.part.length){c.strokeStyle='rgba(220,232,245,.55)';c.lineWidth=1.1*dpr;c.beginPath();
+    for(const p of CIELO.part){p.y+=p.v;p.x+=inc*p.v;if(p.y>H){p.y=-p.l;p.x=Math.random()*W}if(p.x>W)p.x-=W;if(p.x<0)p.x+=W;c.moveTo(p.x,p.y);c.lineTo(p.x-inc*p.l,p.y-p.l)}c.stroke()}
+  // nebbia: fasce chiare in basso che scivolano piano
+  if(s.nebbia){for(let i=0;i<3;i++){const y=H*(.55+i*.13),off=Math.sin(t*.15+i)*40*dpr,gr=c.createLinearGradient(0,y-30*dpr,0,y+30*dpr);gr.addColorStop(0,'rgba(220,226,232,0)');gr.addColorStop(.5,'rgba(220,226,232,.45)');gr.addColorStop(1,'rgba(220,226,232,0)');c.fillStyle=gr;c.fillRect(off-50*dpr,y-30*dpr,W+100*dpr,60*dpr)}}
+}
+function initCielo(){
+  const cv=$('h-cielo');if(!cv)return;
+  if('IntersectionObserver'in window)new IntersectionObserver(E=>{CIELO.vis=E[0].isIntersecting}).observe(cv);
+  let tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(CIELO.st){dimensionaCielo();preparaCielo();if(matchMedia('(prefers-reduced-motion: reduce)').matches)disegnaCielo(0)}},150)});
+}
+
+// =====================================================================
+// Home: disegno della città, cielo, tessere che portano alle altre pagine
+// =====================================================================
+let SKY_KEY='';
+function aggiornaEroe(){
+  const l=S.loc;if(!l)return;const cel=celleModello(S.mod),q=cel[0]?._quota||null;
+  const k=[l.nome,l.comune,l.sigla,l.costa,q?.med>650?'m':q?.med>180?'c':'p'].join('|');
+  if(k!==SKY_KEY){SKY_KEY=k;$('h-skyline').innerHTML=svgSkyline(l,q)}
+  avviaCielo();renderTessere();
+}
+const icoT={
+  radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/><circle cx="16" cy="9" r="1.2" fill="currentColor"/>',
+  fuori:'<circle cx="14" cy="4.5" r="2"/><path d="M7 10l4-3 3 2 2 4 3 1M14 9l-2 5 3 3-1 5M12 14l-3 3H5"/>',
+  vesti:'<path d="M9 3l-5 3-2 13 3 .5 1.5-9V21h11V10.5L19 19.5l3-.5-2-13-5-3M9 3c.8 2 1.8 2.5 3 2.5S14.2 5 15 3"/>',
+  allerte:'<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>',
+  mare:'<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 3v7M12 3l5 6h-5"/>',
+  tavola:'<path d="M3 12h18M5 12a7 7 0 0 0 14 0M8 8c0-2 2-2 2-4M12 8c0-2 2-2 2-4"/>'};
+const tessera=(href,ico,tit,testo,col='')=>`<a class="tessera" href="${href}"${col?` style="--tc:${col}"`:''}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icoT[ico]}</svg><span class="t-tit">${tit}</span><span class="t-txt">${testo}</span><span class="t-va" aria-hidden="true">›</span></a>`;
+function renderTessere(){
+  const el=$('h-tessere');if(!el||!S.loc)return;const cel=celleModello(S.mod);if(!cel.length){el.innerHTML='';return}
+  const T=[];
+  // la miglior attività di oggi (o di domani, se oggi è tardi)
+  try{let best=null;
+    for(const d of[0,1]){for(const a of ATTIVITA){if(a.mare&&(!S.loc.costa||!mareOk()))continue;const R=oreAttivita(a,d,cel),b=fasciaMigliore(R,a.dur);if(b&&(!best||b.sc>best.sc))best={...b,a,d}}if(best&&best.sc>=60)break}
+    if(best){const t0=best.W[0].t,t1=addH(best.W.at(-1).t,1);T.push(tessera('#attivita','fuori','Fuori casa',`${best.a.nome} ${best.d?'domani ':''}${hh(t0)}–${hh(t1)}: ${best.sc}/100`,VOTI[votoDa(best.sc)][1]))}}catch(e){console.error(e)}
+  // come vestirsi nelle prossime ore
+  try{const ora=new Date();ora.setMinutes(0,0,0);const V=[0,1,2].map(o=>oraAtt(cel,addH(ora,o))).filter(v=>Number.isFinite(v.temp));
+    if(V.length){const ta=med(V.map(percepita)),cp=capoPer(ta,V);T.push(tessera('#attivita','vesti','Come vestirsi',cp.breve))}}catch(e){console.error(e)}
+  // allerte
+  if(ALLERTE?.giorni){const lv=[0,1].map(r=>{const Z=ALLERTE.giorni[r];return Z?.length?Math.max(-1,...[0,1,2].map(j=>maxRoma(Z,j)).filter(v=>v!=null)):-1});
+    const top=Math.max(...lv),quando=lv[0]===top?'oggi':'domani';
+    T.push(tessera('#allerte','allerte','Allerte',top>=1?`${NOMI_LIV[top]} ${quando}`:'Nessuna allerta oggi e domani',top>=1?['#2e9d5b','#e0b400','#ff8a00','#e53935'][top]:'#2e9d5b'))}
+  else T.push(tessera('#allerte','allerte','Allerte','Bollettino della Protezione Civile'));
+  // mare
+  if(S.loc.costa&&mareOk()){const hs=mareA(new Date(new Date().setMinutes(0,0,0))),sst=mareA(new Date(new Date().setMinutes(0,0,0)),'sst');
+    if(Number.isFinite(hs)){const D=DOUGLAS.find(x=>hs<=x[2])||DOUGLAS.at(-1);T.push(tessera('#dettagli','mare','Mare',`${D[3]}, onde ${fmt(hs,1)} m${Number.isFinite(sst)?` · acqua ${fmt(sst,0)}°`:''}`))}}
+  // a tavola
+  if(typeof piattoDelGiorno==='function'){try{const p=piattoDelGiorno(0);if(p)T.push(tessera('#attivita','tavola','A tavola',esc(p.nome)))}catch(e){console.error(e)}}
+  el.innerHTML=T.join('');
+}
+// ---------- spiegazioni lunghe: chiuse dietro un tasto "Come leggerlo" ----------
+function comprimiNote(){
+  document.querySelectorAll('#contenuto p.nota').forEach(p=>{
+    if(p.closest('.att.off'))return;
+    const lungo=p.textContent.trim().length>110,prima=p.previousElementSibling,ha=prima?.classList?.contains('info-btn');
+    if(lungo&&!ha){const b=document.createElement('button');b.type='button';b.className='info-btn';b.textContent='Come leggerlo';b.setAttribute('aria-expanded','false');
+      p.before(b);p.classList.add('chiusa');b.addEventListener('click',()=>{const chiusa=p.classList.toggle('chiusa');b.setAttribute('aria-expanded',String(!chiusa))})}
+    else if(!lungo&&ha){prima.remove();p.classList.remove('chiusa')}
+  });
+}
+{let att=0;new MutationObserver(()=>{if(att)return;att=requestAnimationFrame(()=>{att=0;comprimiNote()})}).observe($('contenuto'),{childList:true,subtree:true,characterData:true});comprimiNote()}
 
 // ---------- spaghi ensemble: tutte le simulazioni di un modello per il punto centrale ----------
 const SP_MODELLI=[
@@ -2363,21 +3063,32 @@ function caricaAllerte(){
   ALLERTE_P.then(renderAllerte).catch(e=>{ALLERTE_P=null;$('al-info').textContent='Allerte non disponibili ('+e.message+').'});
   return ALLERTE_P;
 }
+const RISCHI_BREVI=['Frane e allagamenti','Temporali','Piene dei fiumi'];
+const icoRischio=['<path d="M3 20h18M5 20l5-9 3 4 2-3 4 8"/><path d="M9 7c1-1 2 0 3-1"/>','<path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A3.5 3.5 0 0 1 17 15z"/><path d="M12 15l-2 4h3l-2 4"/>','<path d="M3 9c2 0 2-1.5 4-1.5S9 9 11 9s2-1.5 4-1.5S17 9 19 9M3 14c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M3 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/>'];
+const tessLiv=(j,l)=>`<div class="al-t al-${l==null?'x':l}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icoRischio[j]}</svg><span class="al-tn">${RISCHI_BREVI[j]}</span><b>${l==null?'n.d.':l===0?'Nessuna':NOMI_LIV[l].replace('Allerta ','')}</b></div>`;
 const maxRoma=(Z,j)=>{const ls=(Z||[]).map(z=>z.liv[j]).filter(v=>v!=null);return ls.length?Math.max(...ls):null};
 function renderAllerte(A){
   if(!A)return;const dB=A.dataBol,rel=diffGiorni(dB),nome=nomeComune(S.loc);
-  $('al-tit').textContent=`Allerte meteo in vigore a ${nome}`;
+  $('al-tit').textContent=`Allerte meteo a ${nome}`;
   $('al-regione').textContent=S.loc.regione?` (${S.loc.regione})`:'';
   $('al-info').textContent=`${A.nome}, Dipartimento della Protezione Civile.`+(rel<0?` Il bollettino di oggi non è ancora uscito (di solito entro le 16): per oggi valgono le valutazioni emesse ${rel===-1?'ieri':'il '+dB.toLocaleDateString('it-IT')}.`:'');
   const card=r=>{const Z=A.giorni[r];
-    if(!Z)return`<div class="al-card"><h3>${esc(nome)}, ${NOME_REL(r).toLowerCase()}</h3><p class="nota" style="margin:0">Il bollettino per ${r===1?'domani':'questo giorno'} non è ancora uscito: di solito viene pubblicato entro le 16.</p></div>`;
-    if(!Z.length)return`<div class="al-card"><h3>${esc(nome)}, ${NOME_REL(r).toLowerCase()}</h3><p class="nota" style="margin:0">Non trovo la zona di allerta di questo comune nel bollettino.</p></div>`;
-    return`<div class="al-card"><h3>${esc(nome)}, ${NOME_REL(r).toLowerCase()}</h3><div class="al-chips">${RISCHI.map((x,j)=>chipLiv(x[1],maxRoma(Z,j))).join('')}</div><p class="nota" style="margin:8px 0 0">Zona di allerta: ${esc(Z.map(z=>z.zona).join(', '))}</p></div>`};
+    if(!Z)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><p class="nota" style="margin:0">Il bollettino per ${r===1?'domani':'questo giorno'} non è ancora uscito: di solito viene pubblicato entro le 16.</p></div>`;
+    if(!Z.length)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><p class="nota" style="margin:0">Non trovo la zona di allerta di questo comune nel bollettino.</p></div>`;
+    return`<div class="al-card"><h3>${NOME_REL(r)}</h3><div class="al-tess">${RISCHI.map((x,j)=>tessLiv(j,maxRoma(Z,j))).join('')}</div><p class="al-zona">Zona di allerta: ${esc(Z.map(z=>z.zona).join(', '))}</p></div>`};
+  // fascia in alto: il livello più alto tra oggi e domani, in una frase
+  const lv=[0,1].map(r=>{const Z=A.giorni[r];return Z?.length?[0,1,2].map(j=>maxRoma(Z,j)):null});
+  let top=0,fr='Nessuna allerta oggi e domani';
+  for(const r of[0,1]){if(!lv[r])continue;lv[r].forEach((l,j)=>{if(l>top){top=l}})}
+  if(top>=1){const parti=[];for(const r of[0,1]){if(!lv[r])continue;const R2=lv[r].map((l,j)=>l===top?RISCHI_BREVI[j].toLowerCase():null).filter(Boolean);if(R2.length)parti.push(`${r?'domani':'oggi'} per ${R2.join(' e ')}`)}
+    fr=`${NOMI_LIV[top]} ${parti.join(', ')}`}
+  else if(!lv[0]&&!lv[1])fr='Bollettino non ancora disponibile';
+  $('al-fascia').className='al-fascia al-'+top;$('al-fascia').innerHTML=`<strong>${esc(fr)}</strong>`;
   $('al-roma').innerHTML=card(0)+card(1);
   $('al-tab').innerHTML='';
   const V=A.vig;let h='';
   if(V){const rels=Object.keys(V.giorni).map(Number).sort();
-    h=`<h2 style="margin-top:26px">Vigilanza meteorologica</h2><p class="nota">${esc(V.nome||'')}, Dipartimento della Protezione Civile${diffGiorni(V.data)<0?' (quello di oggi esce di solito nel primo pomeriggio)':''}. Piogge previste nella zona di vigilanza del comune e fenomeni segnalati entro circa 75 km. Non è un'allerta.</p><div class="vig-giorni">`+
+    h=`<p class="nota">${esc(V.nome||'')}, Dipartimento della Protezione Civile${diffGiorni(V.data)<0?' (quello di oggi esce di solito nel primo pomeriggio)':''}. Piogge previste nella zona di vigilanza del comune e fenomeni segnalati entro circa 75 km. Non è un'allerta.</p><div class="vig-giorni">`+
       rels.map(r=>{const G=V.giorni[r],q=G.quant;
         const fen=G.fen.length?`<ul class="vig-fen">${G.fen.map(id=>`<li><img src="https://raw.githubusercontent.com/${DPC_VIG}/master/files/iconFenomeni/${id}.png" alt="" width="26" height="26" loading="lazy">${esc(FENOMENI[id])}</li>`).join('')}</ul>`:'<p class="vig-nulla">Nessun altro fenomeno di rilievo segnalato nei dintorni.</p>';
         return`<div class="vig-giorno"><h3>${NOME_REL(r)}</h3>${q?`<p class="vig-q"><i class="sw" style="background:${QUANT_COL[q.id]||'#eee'}"></i>Piogge previste: <b>${esc(String(q.testo||'').toLowerCase())}</b></p><p class="nota" style="margin:0 0 6px">${esc(q.zona||'')}</p>`:''}${fen}</div>`}).join('')+'</div>';
@@ -2387,6 +3098,7 @@ function renderAllerte(A){
   $('al-vig').innerHTML=h;
   bannerAllerte(A);
   const mx=Math.max(-1,...[0,1,2].map(j=>maxRoma(A.giorni[0],j)).filter(v=>v!=null));
+  try{renderTessere()}catch(e){}
   $('tab-all').innerHTML=`Allerte${mx>=0?`<span class="pallino" style="background:${COL_LIV[mx]}" title="Oggi: ${NOMI_LIV[mx]}"></span>`:''}`;
 }
 function bannerAllerte(A){
@@ -2600,7 +3312,7 @@ async function caricaRadarPercorso(){
 }
 function renderRadarHome(){
   const box=$('h-radar');if(!radarFresco(RAD)){box.hidden=true;return}
-  box.hidden=false;
+  try{renderTessere()}catch(e){}
   const[lat,lon]=puntoSelezione(),lead=Array.from({length:13},(_,k)=>k*5),N=lead.map(L=>RAD.moto||L===0?radarIn(RAD,lat,lon,L,2):NaN);
   const ora=N[0],arr=N.findIndex(v=>v>=.3),fine=N.findIndex(v=>v<.3);
   let f;
@@ -2608,8 +3320,9 @@ function renderRadarHome(){
   else if(arr>0)f=`Precipitazioni in arrivo tra circa ${lead[arr]} minuti, ${intensRad(Math.max(...N.filter(Number.isFinite)))}${forseNeve()}.`;
   else{const v=pioggiaVicina(RAD,lat,lon);f=v?`Nessuna precipitazione in arrivo nella prossima ora. Le più vicine sono a circa ${Math.round(v.km/5)*5} km verso ${dir8(v.dir)}.`:'Il radar non vede precipitazioni nel raggio di 75 km.'}
   const lv=lampiVicini(RAD,lat,lon,30);if(lv.length)f+=` ${lv.length===1?'Un fulmine':lv.length+' fulmini'} entro 30 km negli ultimi 30 minuti.`;
+  box.hidden=false;box.classList.toggle('asciutto',!N.some(v=>v>=.3));
   $('h-radar-frase').textContent=f;$('h-radar-ora').textContent=`Radar delle ${hm(new Date(RAD.t))}`;
-  $('h-radar-barre').innerHTML=N.some(v=>v>=.3)?N.map((v,k)=>{const h=Number.isFinite(v)?(v<.3?4:10+Math.min(v,10)/10*50):0,c=coloreRad(v)||'#dfe5eb';return`<div class="rb" title="${k?'+'+lead[k]+' min':'adesso'}: ${Number.isFinite(v)?fmt(v)+' mm/h':'n.d.'}"><span class="b" style="height:${h.toFixed(0)}px;background:${c}"></span><span class="l">${k===0?'ora':k%3===0?'+'+lead[k]:''}</span></div>`}).join(''):'';
+  $('h-radar-barre').innerHTML=N.map((v,k)=>{const h=Number.isFinite(v)?(v<.3?4:10+Math.min(v,10)/10*50):0,c=coloreRad(v)||'#dfe5eb';return`<div class="rb" title="${k?'+'+lead[k]+' min':'adesso'}: ${Number.isFinite(v)?fmt(v)+' mm/h':'n.d.'}"><span class="b" style="height:${h.toFixed(0)}px;background:${c}"></span><span class="l">${k===0?'ora':k%3===0?'+'+lead[k]:''}</span></div>`}).join('');
   if(S.fraseModello){const nt=elevazioneSole(new Date())<-.833,ico=c=>{$('h-ora').innerHTML=`${iconaMeteo(c,nt,64)}<div><span class="gradi">${fmt(S.oraTemp,0)}°</span><small>${esc(descrMeteo(c))}</small></div>`};
     if(S.oraHTML==null)S.oraHTML=$('h-ora').innerHTML;
     if(ora>=.3&&!S.modelloPiove){const nv=S.oraTemp<=1.5;$('h-frase').textContent=`${nv?'Neve':'Pioggia'} in corso, secondo il radar.`;ico(nv?(ora>=2.5?73:71):(ora>=4?65:ora>=1?63:61))}
@@ -2700,7 +3413,7 @@ function vista(){
 }
 addEventListener('hashchange',vista);
 $('modello').addEventListener('change',async e=>{S.mod=e.target.value;await aggiornaRun(S.mod);tutto();caricaMappa()});
-initMappa();initSpaghi();initAttivita();
+initMappa();initSpaghi();initAttivita();initCielo();
 $('g3-prev').addEventListener('click',()=>{S.g3--;tabella3h()});$('g3-next').addEventListener('click',()=>{S.g3++;tabella3h()});
 $('leg-pioggia').innerHTML=CLASSI.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+`<span><i class="sw" style="background:${COL_NEVE}"></i>neve (cm indicati sopra la barra)</span><span><i class="sw" style="background:${COL_MISTA}"></i>pioggia mista a neve</span>`+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone del comune</span>';
 $('leg-saette').innerHTML=[[1,'temporali possibili'],[2,'temporali forti'],[3,'temporali molto forti']].map(([n,t])=>`<span><svg width="${n*9+2}" height="16" viewBox="-1 -1 ${n*9+2} 16" aria-hidden="true">${saettaSvg(n)}</svg>${t}</span>`).join('');
