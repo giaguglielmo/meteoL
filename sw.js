@@ -1,7 +1,7 @@
 // MeteoL: tiene in memoria la pagina, le icone e le librerie, così l'app si apre subito.
 // I dati meteo, le allerte e il radar non passano dalla memoria: arrivano sempre aggiornati dalla rete.
-const CACHE='meteol-2026-12-19-2';
-const BASE=["./", "index.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "icone/favicon-32.png", "comuni.min.json"];
+const CACHE='meteol-2026-12-22';
+const BASE=["./", "index.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "icone/favicon-32.png", "comuni.min.json", "zone/indice.json"];
 const LIBRERIE=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(K=>Promise.all(K.filter(k=>k.startsWith('meteol-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
