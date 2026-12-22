@@ -370,6 +370,27 @@ details[open]>summary{margin-bottom:10px}
 .t-corto{display:none}
 @media (max-width:480px){.t-lungo{display:none}.t-corto{display:inline}nav.tabs a{padding-left:7px;padding-right:7px}}
 
+.att-punti{font-size:14px;font-weight:600;color:var(--mute);margin-left:6px;white-space:nowrap}
+/* come vestirsi */
+#att-vestiti{margin-bottom:14px}
+.att.vest{border-top-color:var(--blu)}
+.vest-griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.vest-mom{background:#f5f7fa;border-radius:10px;padding:12px 12px 10px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.vest-mom.vuoto{justify-content:center;color:var(--mute)}
+.vest-mom h3{margin:0 0 4px;font-size:16px}
+.vest-fig{width:64px;height:74px;color:var(--blu);margin:2px 0}
+.vest-t{margin:0;font-size:30px;font-weight:700;line-height:1.1;color:var(--ink)}
+.vest-t small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.vest-capo{margin:6px 0 0;font-weight:600;font-size:15px;line-height:1.3}
+.vest-acc{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13.5px;text-align:left;width:100%}
+.vest-acc li{display:flex;gap:7px;align-items:flex-start;line-height:1.3}
+.vest-acc svg{width:20px;height:20px;flex:none;color:var(--blu2)}
+.vest-tip{margin:10px 0 0;font-size:15px;background:#eef4fb;border-left:4px solid var(--blu2);border-radius:6px;padding:7px 10px}
+.vest-nota{margin:8px 0 0}
+@media (max-width:560px){.vest-griglia{gap:6px}.vest-mom{padding:9px 6px}.vest-fig{width:46px;height:54px}.vest-t{font-size:24px}.vest-capo{font-size:13.5px}.vest-acc{font-size:12.5px}.vest-acc svg{width:16px;height:16px}}
+.att-nastro .c{cursor:pointer}.att-nastro .c.sel{outline:2px solid #0b2a55;outline-offset:1px}
+.att-ora{margin:4px 0 0;font-size:13.5px;color:var(--ink);min-height:1em}.att-ora:empty{display:none}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -621,6 +642,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <p class="att-dove" id="att-dove"></p>
   <div class="segs" id="att-giorni" role="group" aria-label="Giorno"></div>
   <div class="att-leg" aria-hidden="true"><span><i style="background:#1f8a4c"></i>ottimo</span><span><i style="background:#7cb342"></i>buono</span><span><i style="background:#e9a23b"></i>così così</span><span><i style="background:#c9473d"></i>sconsigliato</span><span><i style="background:#e7ebf0"></i>non adatto o passato</span></div>
+  <div id="att-vestiti"></div>
   <div class="att-griglia" id="att-schede"></div>
   <p class="nota" id="att-nota"></p>
 </section>
@@ -1679,85 +1701,103 @@ async function caricaExtraAtt(){
 function oraAtt(cel,t){
   const v=valOra(cel,t),k0=keyOf(t),k1=keyOf(addH(t,1));
   const at=(k,f)=>med(cel.map(h=>{const i=h?._tm?.get(k);return i==null?NaN:(h[f]?.[i]??NaN)}));
-  v.cloud=at(k0,'cloud_cover');v.dew=at(k0,'dew_point_2m');
+  v.cloud=at(k0,'cloud_cover');v.dew=at(k0,'dew_point_2m');v.sd=at(k0,'snow_depth');
   const A=S.att?.h;
   if(A){const i=A._tm.get(k0),j=A._tm.get(k1),g=(f,x)=>x==null?NaN:(A[f]?.[x]??NaN);
-    v.uv=g('uv_index',i);v.app=g('apparent_temperature',i);v.cl=g('cloud_cover_low',i);v.cm=g('cloud_cover_mid',i);v.ch=g('cloud_cover_high',i);v.vis=g('visibility',i);v.rh=g('relative_humidity_2m',i);v.et0=g('et0_fao_evapotranspiration',j)}
+    v.uv=g('uv_index',i);v.cl=g('cloud_cover_low',i);v.cm=g('cloud_cover_mid',i);v.ch=g('cloud_cover_high',i);v.vis=g('visibility',i);v.et0=g('et0_fao_evapotranspiration',j)}
+  v.rh=umidita(v.temp,v.dew);
+  v.app=percepitaDa(v.temp,v.rh,v.sp);
+  // pioggia caduta nelle 6 ore prima: serve per il ghiaccio
+  let p6=0;for(let k=1;k<=6;k++){const r=valOra(cel,addH(t,-k)).rain;if(Number.isFinite(r))p6+=r}v.p6=p6;
   v.sole=elevazioneSole(addH(t,.5));
   if(mareOk()){v.hs=mareA(t);v.sst=mareA(t,'sst')}
   return v;
 }
+// umidità relativa da temperatura e punto di rugiada
+function umidita(t,td){if(!Number.isFinite(t)||!Number.isFinite(td))return NaN;const e=x=>Math.exp(17.625*x/(243.04+x));return Math.min(100,100*e(td)/e(t))}
+// temperatura percepita (Steadman, come la "apparent temperature"): conta l'umidità con il caldo e il vento con il freddo
+function percepitaDa(t,rh,kmh){if(!Number.isFinite(t))return NaN;const e=(Number.isFinite(rh)?rh:70)/100*6.105*Math.exp(17.27*t/(237.7+t)),ws=(Number.isFinite(kmh)?kmh:0)/3.6;return t+.33*e-.7*ws-4}
 const percepita=v=>Number.isFinite(v.app)?v.app:v.temp;
 const temporale=v=>v.code>=95||v.tp>=40;
-// ogni regola: [condizione, gravità 1–3, motivo]
-function valuta(v,regole){let x=0;const M=[];for(const[c,s,m]of regole)if(c){if(s>x)x=s;if(m&&!M.some(z=>z[1]===m))M.push([s,m])}return{v:x,m:M}}
+const nebbiaOra=v=>v.code===45||v.code===48||(Number.isFinite(v.dew)&&v.temp-v.dew<=.5&&v.sp<8&&!(v.rain>=.1));
+const ghiaccioOra=v=>v.temp<=1&&(v.p6>=.2||v.rain>=.1||(Number.isFinite(v.dew)&&v.temp-v.dew<=1));
+// ---------- punteggio da 0 a 100 ----------
+// si parte da 100 e ogni grandezza toglie punti in modo graduale, in base a quanto si allontana dall'ideale
+class Punti{
+  constructor(){this.p=[];this.cap=100}
+  togli(x,label){if(Number.isFinite(x)&&x>0)this.p.push([x,label]);return this}
+  fuori(x,lo,hi,kLo,kHi,lSotto,lSopra){if(!Number.isFinite(x))return this;if(x<lo)this.togli((lo-x)*kLo,lSotto);else if(x>hi)this.togli((x-hi)*kHi,lSopra);return this}
+  oltre(x,lim,k,label,max=100){if(Number.isFinite(x)&&x>lim)this.togli(Math.min(max,(x-lim)*k),label);return this}
+  se(c,x,label){if(c)this.togli(x,label);return this}
+  tetto(c,max,label){if(c&&max<this.cap){this.cap=max;this.p.push([100-max,label])}return this}
+  fine(){const tot=this.p.reduce((a,x)=>a+x[0],0);return{s:Math.round(Math.max(0,Math.min(this.cap,100-tot))),m:this.p}}
+}
+const pioggiaP=(p,v,k,max,label='pioggia')=>p.togli(Math.min(max,(v.rain>=.1?v.rain:0)*k),v.rain>=1?label+' forte':v.rain>=.3?label:'qualche goccia').oltre(v.rain<.2?v.pp:0,30,.3,'rovesci possibili',20);
+const votoDa=s=>s>=80?0:s>=60?1:s>=40?2:3;
 const ATTIVITA=[
   {id:'corsa',nome:'Corsa',dur:1,da:6,a:22,
-   ora:v=>{const ta=percepita(v);return valuta(v,[
-     [temporale(v),3,'temporali'],[v.rain>=2,3,'pioggia forte'],[v.rain>=.5&&v.rain<2,2,'pioggia'],[v.rain>=.2&&v.rain<.5,1,'qualche goccia'],[v.rain<.2&&v.pp>=50,1,'rovesci possibili'],
-     [ta>=30,3,'troppo caldo'],[ta>=26&&ta<30,2,'caldo'],[ta>=22&&ta<26,1,'tiepido'],
-     [v.temp<=-3,2,'freddo intenso'],[v.temp>-3&&v.temp<=0,1,'gelo, attenzione al ghiaccio'],
-     [v.gust>=60,3,'raffiche forti'],[v.gust>=45&&v.gust<60,2,'raffiche'],[v.sp>=30&&v.gust<45,1,'vento'],
-     [v.uv>=8,2,'sole molto forte'],[v.uv>=6&&v.uv<8,1,'sole forte'],
-     [v.sole<-6,1,'buio'],[v.dew>=20,1,'afa']])},
-   come:(B,O)=>{const t=med(B.map(v=>percepita(v)));const L=[];
+   ora:v=>{const p=new Punti(),ta=percepita(v);
+     p.fuori(ta,10,24,3,4,'freddo','caldo');pioggiaP(p,v,40,60);
+     p.oltre(v.sp,20,.8,'vento').oltre(v.gust,30,1.2,'raffiche').oltre(v.uv,4,4,'sole forte').oltre(v.dew,16,3,'afa');
+     p.se(v.sole<-6,15,'buio').se(v.sole>=-6&&v.sole<0,5,'crepuscolo').se(v.temp<=0,10,'gelo').se(ghiaccioOra(v),25,'ghiaccio').se(v.sd>=.01,30,'neve a terra').se(nebbiaOra(v),10,'nebbia');
+     return p.tetto(temporale(v),10,'temporali').fine()},
+   come:(B)=>{const t=med(B.map(v=>percepita(v)));const L=[];
      if(t<=5)L.push('Calzamaglia, maglia termica, guanti e cappello.');else if(t<=12)L.push('Maglia tecnica a maniche lunghe, eventualmente antivento.');else if(t<=20)L.push('Maglietta e pantaloncini.');else L.push('Vestiti leggeri, porta acqua e corri piano.');
      if(B.some(v=>v.sole<-6))L.push('È buio: indossa qualcosa di catarifrangente o una luce.');
      if(B.some(v=>v.uv>=6))L.push('Crema solare e cappellino.');return L}},
   {id:'bici',nome:'Ciclismo',dur:3,da:7,a:19,
-   ora:v=>valuta(v,[
-     [temporale(v),3,'temporali'],[v.rain>=1,3,'pioggia'],[v.rain>=.2&&v.rain<1,2,'strade bagnate'],[v.rain<.2&&v.pp>=50,1,'rovesci possibili'],
-     [v.gust>=55,3,'raffiche forti'],[v.gust>=40&&v.gust<55,2,'raffiche'],[v.sp>=25&&v.gust<40,1,'vento sostenuto'],
-     [v.temp<=2,3,'rischio ghiaccio'],[v.temp>2&&v.temp<=6,1,'freddo'],[v.temp>=33,3,'troppo caldo'],[v.temp>=29&&v.temp<33,2,'caldo'],
-     [v.sole<-3,2,'buio'],[v.uv>=8,1,'sole molto forte']]),
+   ora:v=>{const p=new Punti();
+     p.fuori(v.temp,14,24,3,4,'freddo','caldo');pioggiaP(p,v,60,70,'strade bagnate');
+     p.oltre(v.sp,12,1.5,'vento').oltre(v.gust,25,1.5,'raffiche').oltre(v.uv,6,3,'sole forte');
+     p.se(v.sole<-3,40,'buio').se(nebbiaOra(v),30,'nebbia');
+     return p.tetto(v.temp<=2,20,'rischio ghiaccio').tetto(ghiaccioOra(v)||v.sd>=.01,10,'ghiaccio o neve sulla strada').tetto(temporale(v),10,'temporali').fine()},
    come:(B)=>{const L=[],sp=med(B.map(v=>v.sp)),d=dirVett(B.map(v=>v.dir),B.map(v=>v.sp)),t=med(B.map(v=>v.temp));
      if(sp>=10&&Number.isFinite(d))L.push(`Vento da ${dir8(d)} intorno a ${fmt(sp,0)} km/h: parti controvento, così al ritorno ti spinge.`);
      if(t<=8)L.push('Guanti, copriscarpe e giacca antivento: in discesa si sente molto più freddo.');else if(t<=15)L.push('Manicotti e gilet antivento.');else if(t>=26)L.push('Due borracce e uscita al mattino presto.');
      if(B.some(v=>v.sole<-3))L.push('Luci anteriori e posteriori obbligatorie.');return L}},
   {id:'calcio',nome:'Calcio',dur:2,da:9,a:23,
-   ora:v=>valuta(v,[
-     [temporale(v),3,'temporali'],[v.rain>=3,3,'pioggia forte, campo pesante'],[v.rain>=.5&&v.rain<3,2,'pioggia'],[v.rain>=.2&&v.rain<.5,1,'qualche goccia'],
-     [v.gust>=55,3,'raffiche forti'],[v.gust>=40&&v.gust<55,2,'raffiche'],[v.sp>=30&&v.gust<40,1,'vento'],
-     [v.temp>=32,3,'troppo caldo'],[v.temp>=28&&v.temp<32,2,'caldo'],[v.temp<=0,2,'campo gelato'],[v.temp>0&&v.temp<=4,1,'freddo'],
-     [v.uv>=8&&v.sole>0,1,'sole molto forte']]),
+   ora:v=>{const p=new Punti();
+     p.fuori(v.temp,12,24,2.5,4,'freddo','caldo').se(v.temp<=0,30,'campo gelato');pioggiaP(p,v,25,60);
+     p.oltre(v.sp,20,.8,'vento').oltre(v.gust,35,1.2,'raffiche').oltre(v.sole>0?v.uv:0,6,3,'sole forte');
+     p.se(nebbiaOra(v),35,'nebbia').se(ghiaccioOra(v),40,'ghiaccio');
+     return p.tetto(v.sd>=.01,15,'neve sul campo').tetto(temporale(v),10,'temporali').fine()},
    come:(B)=>{const L=[],t=med(B.map(v=>v.temp));
      if(B.some(v=>v.sole<-3))L.push('Si gioca con il buio: serve un campo illuminato.');
      if(t<=8)L.push('Riscaldamento lungo: con il freddo i muscoli si stirano più facilmente.');if(t>=26)L.push('Pause per bere ogni 20 minuti.');
      if(B.some(v=>v.rain>=.2))L.push('Scarpe con tacchetti per il campo bagnato.');return L}},
   {id:'nuoto',nome:'Nuoto in mare',dur:1,da:9,a:18,mare:true,
-   ora:v=>{if(v.sole<5)return{v:null,m:[]};return valuta(v,[
-     [temporale(v),3,'temporali: fuori dall\'acqua'],[v.hs>=1.25,3,'mare agitato'],[v.hs>=.75&&v.hs<1.25,2,'mare mosso'],[v.hs>=.5&&v.hs<.75,1,'mare poco mosso'],
-     [v.sst<16,3,'acqua fredda'],[v.sst>=16&&v.sst<19,2,'acqua fresca'],[v.sst>=19&&v.sst<21,1,'acqua un po\' fresca'],
-     [v.temp<18,2,'aria fresca'],[v.temp>=18&&v.temp<22,1,'aria non calda'],
-     [v.gust>=40,2,'vento forte'],[v.sp>=25&&v.gust<40,1,'vento'],[v.rain>=.5,2,'pioggia'],[v.uv>=8,1,'sole molto forte']])},
+   ora:v=>{if(v.sole<5)return null;const p=new Punti();
+     p.fuori(v.sst,24,99,6,0,'acqua fredda').fuori(v.temp,26,34,4,1,'aria fresca','molto caldo');
+     p.oltre(v.hs,.3,60,'mare mosso').oltre(v.gust,30,1.5,'vento');pioggiaP(p,v,30,60);p.oltre(v.uv,7,3,'sole molto forte');
+     return p.tetto(temporale(v),10,'temporali: fuori dall\'acqua').fine()},
    come:(B)=>{const L=[],w=med(B.map(v=>v.sst)),h=med(B.map(v=>v.hs));
      if(Number.isFinite(w))L.push(`Acqua intorno a ${fmt(w,0)} °C${w<19?': muta o bagno breve, e non entrare da solo':''}.`);
      if(Number.isFinite(h))L.push(`Onde intorno a ${fmt(h,1)} m${h>=.75?': resta vicino a riva, attenzione alle correnti di ritorno':''}.`);
      if(B.some(v=>v.uv>=6))L.push('Crema solare resistente all\'acqua.');return L}},
   {id:'vela',nome:'Vela',dur:4,da:8,a:18,mare:true,
-   ora:v=>{if(v.sole<0)return{v:null,m:[]};const kn=v.sp/1.852;return valuta(v,[
-     [temporale(v),3,'temporali'],[v.gust>=46,3,'raffiche troppo forti'],[v.sp>=40,3,'vento troppo forte'],[v.sp>=30&&v.sp<40,2,'vento forte, solo per esperti'],
-     [v.sp<6,2,'poca aria'],[v.sp>=6&&v.sp<10,1,'brezza leggera'],
-     [v.hs>=2,3,'mare grosso'],[v.hs>=1.25&&v.hs<2,2,'mare agitato'],[v.rain>=1,1,'pioggia'],[v.temp<8,1,'freddo']])},
+   ora:v=>{if(v.sole<0)return null;const p=new Punti();
+     p.fuori(v.sp,18,33,2.5,3,'poco vento','vento forte').oltre(v.gust,52,3,'raffiche forti').oltre(v.hs,1.5,30,'mare formato');
+     p.fuori(v.temp,12,99,2,0,'freddo');p.togli(Math.min(40,(v.rain>=.1?v.rain:0)*15),'pioggia');
+     return p.tetto(v.sp<7,15,'bonaccia: non si va').tetto(temporale(v),10,'temporali').fine()},
    come:(B)=>{const L=[],sp=med(B.map(v=>v.sp)),g=Math.max(...B.map(v=>v.gust).filter(Number.isFinite)),d=dirVett(B.map(v=>v.dir),B.map(v=>v.sp));
      if(Number.isFinite(sp))L.push(`Vento ${fmt(sp/1.852,0)} nodi${Number.isFinite(d)?' da '+dir8(d):''}, raffiche fino a ${fmt(g/1.852,0)} nodi.`);
-     if(g>=35)L.push('Prendi una mano di terzaroli prima di uscire.');
+     if(g/1.852>=22)L.push('Prendi una mano di terzaroli prima di uscire.');
      const t=med(B.map(v=>v.temp));if(t<=14)L.push('Cerata e strato termico: in mare il vento raffredda molto.');return L}},
   {id:'orto',nome:'Giardinaggio',dur:2,da:8,a:18,
-   ora:v=>{if(v.sole<0)return{v:null,m:[]};return valuta(v,[
-     [temporale(v),3,'temporali'],[v.rain>=.5,3,'pioggia'],[v.rain>=.2&&v.rain<.5,2,'qualche goccia'],[v.rain<.2&&v.pp>=50,1,'rovesci possibili'],
-     [v.gust>=45,2,'raffiche'],[v.temp<=1,2,'gelo'],[v.temp>1&&v.temp<=5,1,'freddo'],[v.temp>=32,2,'troppo caldo'],[v.uv>=8,1,'sole molto forte']])},
+   ora:v=>{if(v.sole<0)return null;const p=new Punti();
+     p.fuori(v.temp,12,24,3,3,'freddo','caldo');pioggiaP(p,v,60,70);
+     p.oltre(v.gust,30,1,'raffiche').oltre(v.uv,6,3,'sole forte');
+     return p.tetto(v.temp<=1,30,'gelo').tetto(temporale(v),10,'temporali').fine()},
    come:null},
   {id:'stelle',nome:'Osservazioni astronomiche',dur:2,da:17,a:30,notte:true,
-   ora:v=>{if(v.sole>-12)return{v:null,m:[]};
+   ora:v=>{if(v.sole>-12)return null;const p=new Punti();
      const nubi=Number.isFinite(v.cl)?Math.max(v.cl,v.cm,v.ch*.7):v.cloud;
-     return valuta(v,[
-     [v.rain>=.1,3,'pioggia'],[nubi>50,3,'cielo nuvoloso'],[nubi>25&&nubi<=50,2,'nubi sparse'],[nubi>10&&nubi<=25,1,'qualche nube'],
-     [v.rain<.1&&v.pp>=50,2,'rovesci possibili'],
-     [v.gust>=40,2,'vento: immagine instabile'],[v.sp>=25&&v.gust<40,1,'vento'],
-     [v.rh>=90||(Number.isFinite(v.dew)&&v.temp-v.dew<=1.5),1,'umidità: ottiche appannate'],
-     [v.vis<10000,1,'foschia'],[v.sole>-18,1,'cielo non ancora del tutto buio'],
-     [v.luna>5&&v.luce>.5,1,'Luna alta e luminosa']])},
+     p.togli(nubi*1.1,nubi>50?'cielo nuvoloso':nubi>20?'nubi sparse':'qualche nube').oltre(v.rain<.1?v.pp:0,30,.3,'rovesci possibili',20);
+     p.oltre(v.rh,80,1.5,'umidità: ottiche appannate').togli(Number.isFinite(v.vis)?Math.max(0,20-v.vis/1000)*1.5:0,'foschia');
+     p.oltre(v.sp,15,1,'vento').oltre(v.gust,25,1.5,'raffiche: immagine instabile');
+     p.togli(v.sole>-18?(v.sole+18)/6*15:0,'cielo non ancora del tutto buio');
+     p.togli(v.luna>0?25*v.luce*Math.min(1,v.luna/30):0,'Luna in cielo');
+     return p.tetto(v.rain>=.1,5,'pioggia').tetto(temporale(v),5,'temporali').fine()},
    come:null},
 ];
 // ---------- calcolo per un giorno ----------
@@ -1767,14 +1807,15 @@ function oreAttivita(a,d,cel){
     if(t<ora){R.push({t,pass:true});continue}
     const v=oraAtt(cel,t);if(!Number.isFinite(v.temp)){R.push({t,nd:true});continue}
     if(a.notte){const mid=addH(t,.5);v.luna=altLuna(mid);v.luce=faseLuna(mid).luce}
-    const r=a.ora(v);R.push({t,val:v,v:r.v,m:r.m})}
+    const r=a.ora(v);R.push(r?{t,val:v,s:r.s,v:votoDa(r.s),m:r.m}:{t,val:v,s:null,v:null})}
   return R;
 }
+// fascia migliore: 60% media delle ore + 40% ora peggiore; a parità, la più vicina al centro della giornata utile
 function fasciaMigliore(R,dur){
-  let best=null;
-  for(let i=0;i+dur<=R.length;i++){const W=R.slice(i,i+dur);if(W.some(x=>x.v==null||x.pass||x.nd))continue;
-    const mx=Math.max(...W.map(x=>x.v)),sm=W.reduce((a,x)=>a+x.v,0);
-    if(!best||mx<best.mx||(mx===best.mx&&sm<best.sm))best={i,mx,sm,W}}
+  let best=null;const c=(R.length-dur)/2;
+  for(let i=0;i+dur<=R.length;i++){const W=R.slice(i,i+dur);if(W.some(x=>x.s==null))continue;
+    const S_=W.map(x=>x.s),sc=Math.round(.6*S_.reduce((a,b)=>a+b,0)/S_.length+.4*Math.min(...S_));
+    if(!best||sc>best.sc||(sc===best.sc&&Math.abs(i-c)<Math.abs(best.i-c)))best={i,sc,W}}
   return best;
 }
 const icoAtt={
@@ -1789,12 +1830,12 @@ const svgAtt=id=>`<svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fi
 function nastro(R,best){
   const n=R.length;
   return`<div class="att-nastro" style="grid-template-columns:repeat(${n},1fr)">`+R.map((x,k)=>{
-    const col=x.pass||x.nd||x.v==null?'#e7ebf0':VOTI[x.v][1],inB=best&&k>=best.i&&k<best.i+best.W.length;
-    const tit=x.pass?'ora passata':x.nd?'dati non disponibili':x.v==null?'non adatto':`${hh(x.t)}: ${VOTI[x.v][0].toLowerCase()}${x.m?.length?' ('+x.m.map(z=>z[1]).join(', ')+')':''}`;
-    return`<span class="c${inB?' best':''}${inB&&k===best.i?' bi':''}${inB&&k===best.i+best.W.length-1?' bf':''}" style="background:${col}" title="${esc(tit)}"></span>`}).join('')+
+    const col=x.s==null?'#e7ebf0':VOTI[x.v][1],inB=best&&k>=best.i&&k<best.i+best.W.length;
+    const tit=x.pass?'ora passata':x.nd?'dati non disponibili':x.s==null?'non adatto':`${hh(x.t)}: ${x.s}/100${x.m?.filter(z=>z[0]>=5).length?' · '+x.m.filter(z=>z[0]>=5).sort((a,b)=>b[0]-a[0]).slice(0,3).map(z=>z[1]).join(', '):''}`;
+    return`<span class="c${inB?' best':''}" role="button" tabindex="0" style="background:${col}" title="${esc(tit)}" aria-label="${esc(tit)}"></span>`}).join('')+
     `</div><div class="att-ore" style="grid-template-columns:repeat(${n},1fr)">`+R.map((x,k)=>`<span>${k%3===0?hh(x.t):''}</span>`).join('')+'</div>';
 }
-function motiviTesto(W){const C=new Map();W.forEach(x=>(x.m||[]).forEach(([s,m])=>C.set(m,Math.max(C.get(m)||0,s))));return[...C].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function motiviTesto(W){const C=new Map();W.forEach(x=>(x.m||[]).forEach(([p,m])=>C.set(m,Math.max(C.get(m)||0,p))));return[...C].filter(x=>x[1]>=5).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 // ---------- annaffiare: bilancio tra evaporazione e pioggia ----------
 function consiglioAcqua(cel,d){
   const A=S.att?.h,g0=giorno(d);
@@ -1816,28 +1857,30 @@ function renderAttivita(){
   $('att-dove').textContent=S.loc?nomeLuogo():'';
   $('att-giorni').innerHTML=[0,1,2].map(d=>{const g=giorno(d),n=d===0?'Oggi':d===1?'Domani':cap(GG[g.getDay()])+' '+g.getDate();return`<button type="button" class="seg${d===ATT.g?' on':''}" data-g="${d}" aria-pressed="${d===ATT.g}">${n}</button>`}).join('');
   if(!cel.length){box.innerHTML=`<p class="nota">${S.caricato?'Previsione non disponibile in questo momento.':'Carico le previsioni…'}</p>`;return}
+  try{renderVestiti(cel)}catch(e){console.error(e)}
   const costa=!!S.loc?.costa,H=[];
   for(const a of ATTIVITA){
     if(a.mare&&!costa){H.push(`<article class="att off">${svgAtt(a.id)}<div><h2>${a.nome}</h2><p class="nota">Quest'area non è sul mare.</p></div></article>`);continue}
     if(a.mare&&!mareOk()){H.push(`<article class="att off">${svgAtt(a.id)}<div><h2>${a.nome}</h2><p class="nota">${ONDA?.errore?'Dati del mare non disponibili.':'Carico i dati del mare…'}</p></div></article>`);continue}
     const R=oreAttivita(a,ATT.g,cel);
-    if(R.every(x=>x.pass||x.nd||x.v==null)){H.push(`<article class="att off">${svgAtt(a.id)}<div><h2>${a.nome}</h2><p class="nota">${R.every(x=>x.pass)?'Per oggi le ore utili sono passate.':R.some(x=>x.nd)?'Previsione non ancora disponibile per queste ore.':'Nessuna ora adatta.'}</p></div></article>`);continue}
-    const best=fasciaMigliore(R,a.dur),voto=best?best.mx:3;
+    if(R.every(x=>x.s==null)){H.push(`<article class="att off">${svgAtt(a.id)}<div><h2>${a.nome}</h2><p class="nota">${R.every(x=>x.pass)?'Per oggi le ore utili sono passate.':R.some(x=>x.nd)?'Previsione non ancora disponibile per queste ore.':'Nessuna ora adatta.'}</p></div></article>`);continue}
+    const best=fasciaMigliore(R,a.dur),voto=best?votoDa(best.sc):3;
     let quando,come=[],extra='';
-    if(best){const t0=best.W[0].t,t1=addH(best.W.at(-1).t,1);quando=voto>=3?`Sconsigliato${ATT.g===0?' oggi':''}`:`Meglio <b>${hh(t0)}–${hh(t1)}</b>`;
-      const mot=motiviTesto(best.W);if(mot.length&&voto>0)come.push(cap(mot.slice(0,3).join(', '))+'.');
+    if(best){const t0=best.W[0].t,t1=addH(best.W.at(-1).t,1);
+      quando=voto>=3?`Sconsigliato${ATT.g===0?' oggi':''} <span class="att-punti">al massimo ${best.sc}/100</span>`:`Meglio <b>${hh(t0)}–${hh(t1)}</b> <span class="att-punti">${best.sc}/100</span>`;
+      const mot=motiviTesto(best.W);if(mot.length&&best.sc<90)come.push(cap(mot.slice(0,3).join(', '))+'.');
       if(voto<3&&a.come)come.push(...a.come(best.W.map(x=>x.val)));
-      if(voto>=3){const tutti=motiviTesto(R.filter(x=>x.v!=null));if(tutti.length)come=[cap(tutti.slice(0,3).join(', '))+' per tutto il periodo utile.']}}
+      if(voto>=3){const tutti=motiviTesto(R.filter(x=>x.s!=null));if(tutti.length)come=[cap(tutti.slice(0,3).join(', '))+' in tutte le ore utili.']}}
     else quando='Sconsigliato';
     if(a.id==='orto'){const w=consiglioAcqua(cel,ATT.g);extra=`<div class="att-acqua"><b>Innaffiare?</b> ${esc(w.testo)}${w.voto>=2?` Meglio al mattino presto o dopo il tramonto${w.gelo?', non di sera se gela':''}.`:''}</div>${w.gelo?`<div class="att-gelo">Notte con temperatura fino a ${fmt(w.tmin,0)}°: copri le piante delicate e i vasi.</div>`:''}`}
     if(a.id==='stelle'){const g0=giorno(ATT.g),mid=new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),23),F=faseLuna(mid);
       const su=Array.from({length:13},(_,k)=>addH(new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),18),k)).filter(t=>altLuna(t)>0);
       extra=`<div class="att-luna">${lunaSvg(F.fase)}<span>${cap(nomeFase(F.fase))}, illuminata al ${Math.round(F.luce*100)}%${su.length?`; in cielo tra le ${hh(su[0])} e le ${hh(addH(su.at(-1),1))}`:'; non sorge in serata'}.${F.luce>.6?' Buona per osservare la Luna e i pianeti, meno per galassie e nebulose.':F.luce<.25?' Cielo scuro: ideale per galassie e nebulose.':''}</span></div>`}
     H.push(`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt(a.id)}<h2>${a.nome}</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
-<p class="att-quando">${quando}</p>${nastro(R,voto<3?best:null)}${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
+<p class="att-quando">${quando}</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
   }
   box.innerHTML=H.filter(x=>!x.startsWith('<article class="att off"')).concat(H.filter(x=>x.startsWith('<article class="att off"'))).join('');
-  $('att-nota').textContent=`Valutazione ora per ora dalla previsione ${nomeMod(S.mod)}${celleModello(S.mod)[0]?._n?' elaborata da MeteoL':''}${S.att?.h?'; indice UV, nubi per quota, visibilità, evapotraspirazione e pioggia dei giorni scorsi da Open-Meteo':S.att?.errore?'; dati aggiuntivi (UV, nubi per quota, evapotraspirazione) non disponibili':''}${costa?'; mare dal modello marino di Open-Meteo':''}. Il riquadro evidenziato è la fascia migliore.`;
+  $('att-nota').textContent=`Valutazione ora per ora dalla previsione ${nomeMod(S.mod)}${celleModello(S.mod)[0]?._n?' elaborata da MeteoL':''}${S.att?.h?'; indice UV, nubi per quota, visibilità, evapotraspirazione e pioggia dei giorni scorsi da Open-Meteo':S.att?.errore?'; dati aggiuntivi (UV, nubi per quota, evapotraspirazione) non disponibili':''}${costa?'; mare dal modello marino di Open-Meteo':''}. Ogni ora ha un punteggio da 0 a 100 (80 ottimo, 60 buono, 40 così così); la fascia sottolineata è la migliore. Tocca una casella per il punteggio di quell'ora.`;
 }
 function lunaSvg(f){
   // parte illuminata: f 0 nuova, .5 piena; crescente illuminata a destra
@@ -1846,7 +1889,50 @@ function lunaSvg(f){
   return`<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#283750"/><path d="${p}" fill="#f4e7b0"/></svg>`;
 }
 function initAttivita(){
+  // toccando una casella si legge il punteggio di quell'ora (sul telefono il "title" non si vede)
+  $('att-schede').addEventListener('click',e=>{const c=e.target.closest('.att-nastro .c');if(!c)return;const card=c.closest('.att');
+    card.querySelectorAll('.att-nastro .c.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');card.querySelector('.att-ora').textContent=c.getAttribute('aria-label')});
   $('att-giorni').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;ATT.g=+b.dataset.g;renderAttivita()});
+}
+// ---------- come vestirsi: mattina, pomeriggio, sera ----------
+const MOMENTI=[['Mattina',7,10],['Pomeriggio',13,17],['Sera',19,23]];
+const CAPI=[[27,'Maglietta e pantaloni corti','maglietta'],[22,'Maglietta','maglietta'],[18,'Maglietta e felpa leggera','felpa'],[14,'Maglione leggero o giacca leggera','felpa'],
+  [9,'Giacca di mezza stagione','giacca'],[4,'Cappotto o piumino leggero','cappotto'],[0,'Piumino, sciarpa e guanti','piumino'],[-99,'Piumino pesante, cappello e guanti','piumino']];
+const figCapo={
+  maglietta:'<path d="M22 12l8-4 12 7-5 9-5-3v27H16V21l-5 3-5-9 12-7z"/><path d="M18 8c1.5 3 4 4.5 6 4.5S28.5 11 30 8"/>',
+  felpa:'<path d="M18 8l-11 6-3 25 6 1 3-18v29h22V22l3 18 6-1-3-25-11-6"/><path d="M18 8c1.5 4 4 5 6 5s4.5-1 6-5M13 46h22"/>',
+  giacca:'<path d="M18 7l-11 6-3 27 6 1 3-19v29h22V22l3 19 6-1-3-27-11-6"/><path d="M18 7l6 9 6-9M24 16v30M19 33h-3M32 33h-3"/>',
+  cappotto:'<path d="M18 6l-11 6-3 29 6 1 3-20v32h22V22l3 20 6-1-3-29-11-6"/><path d="M18 6l6 10 6-10M24 16v38M27 24h2M27 32h2M27 40h2"/>',
+  piumino:'<path d="M17 7c0-4 14-4 14 0l12 6-3 28-6 1-2-19v31H16V23l-2 19-6-1-3-28z"/><path d="M14 22h20M14 30h20M14 38h20M14 46h20M24 12v40"/>'};
+const svgCapo=k=>`<svg class="vest-fig" viewBox="0 0 48 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${figCapo[k]}</svg>`;
+const icoAcc={
+  ombrello:'<path d="M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 0 4 0M12 3v0"/>',
+  impermeabile:'<path d="M8 4c0-2 8-2 8 0l4 4-1 12H5L4 8zM8 4c1 3 7 3 8 0M12 8v12"/>',
+  scarpe:'<path d="M3 17V9h6l2 4 8 2c2 .5 2 2 2 2v1H3zM3 15h18"/>',
+  occhiali:'<circle cx="7" cy="13" r="3.5"/><circle cx="17" cy="13" r="3.5"/><path d="M10.5 13h3M3.5 12 2 8M20.5 12 22 8"/>',
+  crema:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  ghiaccio:'<path d="M12 2v20M3 7l18 10M21 7 3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>'};
+const chipAcc=(k,t)=>`<li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icoAcc[k]}</svg>${t}</li>`;
+function renderVestiti(cel){
+  const el=$('att-vestiti');if(!el)return;
+  const g0=giorno(ATT.g),ora=new Date();ora.setMinutes(0,0,0);const C=[],tutte=[];
+  for(const[nome,da,a]of MOMENTI){
+    const V=[];for(let h=da;h<a;h++){const t=new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),h);if(t<ora&&ATT.g===0)continue;const v=oraAtt(cel,t);if(Number.isFinite(v.temp))V.push(v)}
+    if(!V.length){C.push(`<div class="vest-mom vuoto"><h3>${nome}</h3><p class="nota">${ATT.g===0?'Già passata':'Dati non disponibili'}</p></div>`);continue}
+    const ta=med(V.map(percepita)),pioggia=V.reduce((s,v)=>s+(v.rain>=.1?v.rain:0),0),pp=Math.max(0,...V.map(v=>v.pp).filter(Number.isFinite)),gust=Math.max(0,...V.map(v=>v.gust).filter(Number.isFinite));
+    const neve=V.some(v=>v.fase==='neve'||v.fase==='mista'),nubi=med(V.map(v=>v.cloud)),uv=Math.max(0,...V.map(v=>v.uv).filter(Number.isFinite)),giorno_=V.some(v=>v.sole>10);
+    tutte.push(ta);
+    const capo=CAPI.find(c=>ta>=c[0]),A=[];
+    if(pioggia>=.2||pp>=40)A.push(gust>=40?chipAcc('impermeabile','Impermeabile con cappuccio: troppo vento per l\'ombrello'):chipAcc('ombrello',pioggia>=.2?'Ombrello':`Ombrello, per sicurezza (${Math.round(pp/10)*10}%)`));
+    if(pioggia>=2||neve||V.some(v=>v.sd>=.01))A.push(chipAcc('scarpe',neve?'Scarpe impermeabili con suola che non scivola':'Scarpe impermeabili'));
+    else if(V.some(ghiaccioOra))A.push(chipAcc('ghiaccio','Suole antiscivolo: possibile ghiaccio'));
+    if(giorno_&&nubi<40)A.push(chipAcc('occhiali','Occhiali da sole'));
+    if(uv>=3)A.push(chipAcc('crema',`Crema solare (indice UV ${fmt(uv,0)})`));
+    C.push(`<div class="vest-mom"><h3>${nome}</h3>${svgCapo(capo[2])}<p class="vest-t">${fmt(ta,0)}°<small>percepiti</small></p><p class="vest-capo">${capo[1]}</p>${A.length?`<ul class="vest-acc">${A.join('')}</ul>`:''}</div>`);
+  }
+  let tip='';
+  if(tutte.length>1){const d=Math.max(...tutte)-Math.min(...tutte);if(d>=8)tip=`Vestiti a strati: durante la giornata la temperatura percepita cambia di circa ${fmt(d,0)} gradi.`}
+  el.innerHTML=`<article class="att vest"><div class="att-testa"><svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a4 4 0 1 1 4-4c0 2-4 3-4 6l18 13c2 1.5 1 4-1 4H5c-2 0-3-2.5-1-4l18-13"/></svg><h2>Come vestirsi</h2></div><div class="vest-griglia">${C.join('')}</div>${tip?`<p class="vest-tip">${tip}</p>`:''}<p class="nota vest-nota">Temperatura percepita: tiene conto del vento quando fa freddo e dell'umidità quando fa caldo.</p></article>`;
 }
 
 // ---------- spaghi ensemble: tutte le simulazioni di un modello per il punto centrale ----------
