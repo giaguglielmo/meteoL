@@ -44,7 +44,7 @@ def scarica(url, dest=None, tentativi=4):
     for k in range(tentativi):
         try:
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=300) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 if dest:
                     with open(dest + '.tmp', 'wb') as f:
                         while True:
@@ -383,30 +383,84 @@ def scrivi(dest, M, aree, ris, quote, nmed):
         with open(os.path.join(base, 'mappa', g + '.json'), 'w') as f:
             json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'time': tempi, 'campi': ['t', 'p', 'c', 'v', 'd', 'g'], 'aree': v}, f, separators=(',', ':'))
 
-def quote_aree(cache, aree, M, A):
-    """Quota min/mediana/max dei punti di calcolo, dall'API altimetrica di Open-Meteo (una volta sola)."""
-    f = os.path.join(cache, f'quote_{M["modello"]}_{len(M["lat"])}.json')
+DEM = 'https://copernicus-dem-90m.s3.amazonaws.com'
+def nome_dem(la, lo):
+    n = f"Copernicus_DSM_COG_30_{'N' if la >= 0 else 'S'}{abs(la):02d}_00_{'E' if lo >= 0 else 'W'}{abs(lo):03d}_00_DEM"
+    return f'{DEM}/{n}/{n}.tif'
+
+def quote_dem(cache, aree, impr, passo=3, locale=None):
+    """Quota min/mediana/max di ogni area dal Copernicus DEM GLO-90 (pixel dentro il confine).
+    Si calcola una volta sola e si conserva nella cache. passo=3: un pixel ogni 3 (circa 270 m)."""
+    f = os.path.join(cache, f'quote_dem_{impr}.json')
     if os.path.exists(f):
         Q = json.load(open(f))
         if len(Q) == len(aree): return Q
-    lat, lon = M['lat'], M['lon']
-    usati = sorted(set(int(j) for ia in A for j in ia))
-    el = {}
-    for k in range(0, len(usati), 100):
-        blocco = usati[k:k + 100]
-        try:
-            u = ('https://api.open-meteo.com/v1/elevation?latitude=' + ','.join(f'{lat[j]:.4f}' for j in blocco)
-                 + '&longitude=' + ','.join(f'{lon[j]:.4f}' for j in blocco))
-            E = json.loads(scarica(u))['elevation']
-            el.update(zip(blocco, E))
+    import tifffile
+    from shapely.geometry import Polygon, MultiPolygon
+    from shapely import contains_xy, prepare
+    cart = os.path.join(cache, 'dem'); os.makedirs(cart, exist_ok=True)
+    riquadri = set()
+    for a in aree:
+        for p in a['poly']:
+            xs = [x for x, y in p[0]]; ys = [y for x, y in p[0]]
+            for la in range(math.floor(min(ys)), math.floor(max(ys)) + 1):
+                for lo in range(math.floor(min(xs)), math.floor(max(xs)) + 1): riquadri.add((la, lo))
+    def prendi(t):
+        p = os.path.join(cart, f'{t[0]}_{t[1]}.tif')
+        if os.path.exists(p): return t, p
+        if locale:   # prova: riquadri finti in una cartella
+            q = os.path.join(locale, f'{t[0]}_{t[1]}.tif')
+            return t, (q if os.path.exists(q) else None)
+        try: return t, scarica(nome_dem(*t), p)
         except Exception as e:
-            log('  quote non disponibili:', e); return [None] * len(aree)
-        time.sleep(0.2)
+            log('  DEM assente', t, str(e)[:60]); return t, None      # riquadri di solo mare non esistono
+    t0 = time.time()
+    with ThreadPoolExecutor(8) as ex: file = dict(ex.map(prendi, sorted(riquadri)))
+    log(f'  DEM: {sum(1 for v in file.values() if v)} riquadri in {time.time()-t0:.0f} s')
+    griglie = {}
+    def griglia(t):
+        if t not in griglie:
+            p = file.get(t)
+            if not p: griglie[t] = None
+            else:
+                z = tifffile.imread(p).astype(np.float32)
+                ny, nx = z.shape
+                z = z[::passo, ::passo]
+                lats = t[0] + 1 - (np.arange(0, ny, passo) + 0.5) / ny
+                lons = t[1] + (np.arange(0, nx, passo) + 0.5) / nx
+                griglie[t] = (z, lats, lons)
+        return griglie[t]
     Q = []
-    for ia in A:
-        z = [el[int(j)] for j in ia if int(j) in el]
-        Q.append({'min': round(min(z)), 'med': round(float(np.median(z))), 'max': round(max(z))} if z else None)
+    for a in aree:
+        zs = []
+        polys = []
+        for p in a['poly']:
+            try:
+                g = Polygon(p[0], p[1:])
+                polys.append(g if g.is_valid else g.buffer(0))
+            except Exception: pass
+        if not polys: Q.append(None); continue
+        g = MultiPolygon([q for p in polys for q in (p.geoms if hasattr(p, 'geoms') else [p])]); prepare(g)
+        x0, y0, x1, y1 = g.bounds
+        for la in range(math.floor(y0), math.floor(y1) + 1):
+            for lo in range(math.floor(x0), math.floor(x1) + 1):
+                G = griglia((la, lo))
+                if G is None: continue
+                z, lats, lons = G
+                ri = np.where((lats >= y0) & (lats <= y1))[0]; ci = np.where((lons >= x0) & (lons <= x1))[0]
+                if not len(ri) or not len(ci): continue
+                LO, LA = np.meshgrid(lons[ci], lats[ri])
+                dentro = contains_xy(g, LO.ravel(), LA.ravel())
+                v = z[np.ix_(ri, ci)].ravel()[dentro]
+                zs.append(v[v > -100])
+        z = np.concatenate(zs) if zs else np.zeros(0)
+        if not len(z):   # area più piccola di un pixel campionato: il pixel più vicino al centro
+            c = g.representative_point(); G = griglia((math.floor(c.y), math.floor(c.x)))
+            if G is not None:
+                zz, lats, lons = G; z = np.array([zz[np.abs(lats - c.y).argmin(), np.abs(lons - c.x).argmin()]])
+        Q.append({'min': int(round(float(z.min()))), 'med': int(round(float(np.median(z)))), 'max': int(round(float(z.max())))} if len(z) else None)
     json.dump(Q, open(f, 'w'))
+    if not locale: import shutil; shutil.rmtree(cart, ignore_errors=True)       # i riquadri non servono più
     return Q
 
 # ---------------------------------------------------------------- principale
@@ -441,6 +495,16 @@ def main():
     impr = impronta_aree(a.sito)
     log('aree', len(aree))
     f_extra = os.path.join(a.cache, f'extra_eu_{impr}.npz')
+    # quote TINITALY (10 m), calcolate una volta e salvate nel repo; in mancanza, Copernicus DEM a 90 m
+    fq = os.path.join(a.sito, 'pipeline', 'quote.json')
+    quote = None
+    if os.path.exists(fq):
+        QQ = json.load(open(fq)); quote = [QQ['aree'].get(x['id']) for x in aree]
+        log('quote da', QQ.get('fonte'), '·', sum(1 for q in quote if q), 'aree')
+    if quote is None or sum(1 for q in quote if q) < 0.9 * len(aree):
+      try: quote = quote_dem(a.cache, aree, impr, locale=os.path.join(a.prova, 'dem') if a.prova else None)
+      except Exception as e:
+        log('  quote non disponibili:', e); quote = quote or [None] * len(aree)
     adesso = lambda: dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
 
     # ICON-EU: se c'è un run nuovo, oppure se manca il riassunto che serve a ICON-2I
@@ -451,8 +515,7 @@ def main():
         log('ICON-EU letto in %.0f s' % (time.time() - t0))
         Aeu, Neu = appartenenze_in_cache(a.cache, impr, 'iconeu', aree, Meu)
         ris_eu = calcola(Meu, aree, Aeu, Neu)
-        q = quote_aree(a.cache, aree, Meu, Aeu) if not a.prova else [None] * len(aree)
-        scrivi(dest, Meu, aree, ris_eu, q, [len(x) for x in Aeu])
+        scrivi(dest, Meu, aree, ris_eu, quote, [len(x) for x in Aeu])
         # riassunto per ICON-2I: raffiche, zero termico, CAPE e temporali, ora per ora
         tempi = np.array([(reu + dt.timedelta(hours=h)).timestamp() for h in Meu['ore']])
         K = ('wind_gusts_10m', 'freezing_level_height', 'cape', 'thunderstorm_probability')
@@ -486,8 +549,7 @@ def main():
         for i2 in range(len(aree)):
             extra.append({kk: np.where(ok, ZX[i2, k2, jj], np.nan) for k2, kk in enumerate(K)})
         ris2 = calcola(M2, aree, A2, N2, extra)
-        q2 = quote_aree(a.cache, aree, M2, A2) if not a.prova else [None] * len(aree)
-        scrivi(dest, M2, aree, ris2, q2, [len(x) for x in A2])
+        scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2])
         stato['icon2i'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
     log('fatto:', stato)
