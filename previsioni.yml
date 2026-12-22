@@ -1,0 +1,89 @@
+# Aggiorna le previsioni di MeteoL e pubblica il sito.
+# Ogni ora controlla se ICON-2I (ItaliaMeteo) o ICON-EU (DWD) hanno un run nuovo: se sì, lo elabora
+# per tutti i comuni, municipi e quartieri e ripubblica. A ogni modifica del sito ripubblica subito.
+name: Previsioni e sito
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      forza:
+        description: 'Rielabora anche se i run non sono cambiati'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: previsioni
+  cancel-in-progress: false
+
+jobs:
+  previsioni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Installa le librerie
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Recupera i risultati precedenti
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: previsioni-${{ github.run_id }}
+          restore-keys: previsioni-
+
+      - name: Elabora i modelli
+        id: elabora
+        continue-on-error: true     # se una fonte non risponde, il sito si pubblica lo stesso con i dati precedenti
+        run: python pipeline/previsioni.py --sito . --cache cache ${{ inputs.forza && '--forza' || '' }}
+
+      - name: Controlla se c'è qualcosa da pubblicare
+        id: novita
+        run: |
+          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "pubblica=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "pubblica=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Salva i risultati per la prossima volta
+        if: ${{ steps.elabora.outcome == 'success' && hashFiles('cache/NIENTE_DI_NUOVO') == '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: previsioni-${{ github.run_id }}
+
+      - name: Prepara il sito
+        if: steps.novita.outputs.pubblica == 'si'
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js comuni.min.json icone zone regioni _site/
+          if [ -d cache/dati ]; then cp -r cache/dati _site/dati; fi
+          du -sh _site
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.novita.outputs.pubblica == 'si'
+        with:
+          path: _site
+
+      - id: pubblica
+        if: steps.novita.outputs.pubblica == 'si'
+        uses: actions/deploy-pages@v4

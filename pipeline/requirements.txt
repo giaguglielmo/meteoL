@@ -1,0 +1,3 @@
+numpy>=2.0
+eccodes>=2.38
+shapely>=2.0
