@@ -782,8 +782,12 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 
 <footer class="piede">
   <p>Previsioni automatiche da modelli numerici: possono cambiare e non sostituiscono i bollettini ufficiali. Per le allerte fanno fede i documenti della Protezione Civile regionale.</p>
+  <details class="fonti"><summary>Note legali</summary>
+  <p>MeteoL fornisce previsioni automatiche, calcolate da modelli numerici senza revisione di un meteorologo: possono contenere errori e cambiare da un aggiornamento all'altro. Non sostituiscono i bollettini e le allerte ufficiali della Protezione Civile e delle Regioni, che fanno sempre fede. Le informazioni sono fornite così come sono, senza garanzie: chi le usa per decisioni che riguardano la sicurezza di persone o beni lo fa sotto la propria responsabilità. In caso di pericolo segui le indicazioni delle autorità.</p>
+  <p>Il sito non usa cookie di profilazione. Alcune preferenze (ultimo luogo cercato, percorso) restano salvate solo nel tuo browser.</p>
+  </details>
   <details class="fonti"><summary>Fonti dei dati</summary>
-  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli, ensemble e previsioni per un indirizzo: Open-Meteo.com (ECMWF IFS e AIFS, NOAA GFS e GEFS, ICON-EPS DWD). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis. Modello del terreno: Copernicus DEM. Giorni oltre le 72 ore: ECMWF IFS (dati aperti, CC BY 4.0).</p>
+  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli, ensemble e previsioni per un indirizzo: Open-Meteo.com (ECMWF IFS e AIFS, NOAA GFS e GEFS, ICON-EPS DWD). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis. Modello del terreno: Copernicus DEM. Giorni oltre le 72 ore: ECMWF IFS (dati aperti, CC BY 4.0). Clima della temperatura a 850 hPa: rianalisi NCEP/NCAR, NOAA PSL. Mappe: OpenFreeMap © OpenMapTiles, dati © OpenStreetMap.</p>
   </details>
 </footer>
 </main>
@@ -1061,14 +1065,7 @@ function grafici(){
 // sfondo delle mappe: grigio chiaro Esri (senza chiave) con i nomi in un livello sopra i colori; se non risponde, OpenStreetMap
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
 const ATTR_BASE='Mappa © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-function sfondoMappa(map,extra=''){
-  if(!map.getPane('nomi')){const p=map.createPane('nomi');p.style.zIndex=450;p.style.pointerEvents='none'}
-  const base=L.tileLayer(ESRI+'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:ATTR_BASE+extra}).addTo(map);
-  const nomi=L.tileLayer(ESRI+'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,pane:'nomi'}).addTo(map);
-  let errori=0;
-  base.on('tileerror',()=>{if(++errori===6){base.remove();nomi.remove();L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'+extra}).addTo(map).bringToBack()}});
-  return base;
-}
+
 
 function oraTesto(t){if(!t)return'ora non disponibile';return new Date(t.replace(' ','T')).toLocaleString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
 
@@ -1812,7 +1809,7 @@ async function meteoPercorso(P){
     const H=await Promise.all(manca.map(i=>pubblicatoId(m,A[i].id)));
     manca.forEach((i,k)=>{if(H[k])out[i]=H[k]});
   }
-  // tappe fuori dall'Italia o dati non aggiornati: Open-Meteo, solo per quelle
+  // tappe con dati non aggiornati (o sul bordo dei confini): per ora Open-Meteo come ripiego, solo per quelle
   const resto=P.map((_,i)=>i).filter(i=>!out[i]);
   if(resto.length){
     const Q=resto.map(i=>P[i]);
@@ -1831,6 +1828,30 @@ function rigaFonte(){
   let t=`${nomeMod(S.mod)}${run?' · corsa '+run:''} · ${d.pub?'elaborato da MeteoL':'dati Open-Meteo'}`;
   if(l.punto&&l.area&&d.pub)t+=` · previsione ${l.area.tipo==='comune'?'del comune di':l.area.tipo==='municipio'?'del':'di'} ${l.area.nome}, che contiene il punto`;
   el.textContent=t;
+}
+
+// sfondo delle mappe: OpenFreeMap (dati OpenStreetMap, uso commerciale ammesso), disegnato con MapLibre;
+// se la libreria non si carica, ripiego sulle mappe di OpenStreetMap per un uso leggero
+const ML_JS='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js',ML_CSS='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css',ML_LEAF='https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js';
+const ATTR_OFM='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Dati da <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+let ML_PRONTO=null;
+function caricaMapLibre(){
+  if(ML_PRONTO)return ML_PRONTO;
+  const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const l=document.createElement('link');l.rel='stylesheet';l.href=ML_CSS;document.head.appendChild(l);
+  ML_PRONTO=js(ML_JS).then(()=>js(ML_LEAF)).then(()=>{if(!L.maplibreGL)throw new Error('plugin')});
+  return ML_PRONTO;
+}
+function sfondoMappa(map,extra=''){
+  const ripiego=()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'+extra}).addTo(map).bringToBack();
+  caricaMapLibre().then(()=>{
+    const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:ATTR_OFM+extra,interactive:false}).addTo(map);
+    const c=gl.getContainer?.();if(c)c.style.zIndex=150;
+    map.attributionControl?.addAttribution(ATTR_OFM+extra);
+    // se lo stile non arriva entro qualche secondo, si passa al ripiego
+    let ok=false;const m=gl.getMaplibreMap?.();if(m){m.once('load',()=>{ok=true});setTimeout(()=>{if(!ok){map.removeLayer(gl);map.attributionControl?.removeAttribution(ATTR_OFM+extra);ripiego()}},9000)}
+  }).catch(()=>ripiego());
+  return null;
 }
 
 // =====================================================================
@@ -2139,13 +2160,14 @@ function calcBucato(cel,d){
     const p=new Punti(),nubi=med(V.map(v=>v.cloud)),rh=med(V.map(v=>v.rh)),sp=med(V.map(v=>v.sp)),gust=Math.max(0,...V.map(v=>v.gust).filter(Number.isFinite));
     p.togli(nubi*.45,nubi>70?'cielo coperto':nubi>35?'poco sole':'qualche nube');
     p.oltre(rh,60,.9,'aria umida');
-    p.se(sp<3,8,'aria ferma').oltre(sp,30,1.5,'vento forte').se(gust>=50,25,'raffiche forti: usa più mollette');
+    p.se(sp<3,8,'aria ferma').oltre(sp,22,1.5,'vento sostenuto: usa più mollette');
     p.fuori(med(V.map(v=>v.temp)),8,99,2.5,0,'freddo');
-    p.se(ore>6,(ore-6)*5,`ci mette circa ${Math.round(ore)} ore`);
+    p.se(ore>6,(ore-6)*5,'asciuga lentamente');
     const fine=addH(t,ore),tramonto=sole(t).tram;
-    p.se(tramonto&&fine>addH(tramonto,1),20,'non asciuga prima di sera');
+    p.se(tramonto&&fine>addH(tramonto,1),20,'rischia di restare umido');
     const piove=V0.slice(0,n+1).find(v=>v.rain>=.1||v.pp>=60);
-    const r=p.tetto(V0.slice(0,n+1).some(v=>v.temp<=0),15,'gelo: i panni ghiacciano').tetto(!!piove,10,piove?`pioggia ${dalle(piove.t)}`:'').fine();
+    // con vento forte i panni volano via: meglio non stendere
+    const r=p.tetto(gust>=50||sp>=35,15,'vento troppo forte: i panni volano').tetto(V0.slice(0,n+1).some(v=>v.temp<=0),15,'gelo: i panni ghiacciano').tetto(!!piove,10,piove?`pioggia ${dalle(piove.t)}`:'').fine();
     R.push({t,s:r.s,v:votoDa(r.s),m:r.m,fine,ore});
   }
   return{R,best:R.filter(x=>x.s!=null).reduce((b,x)=>!b||x.s>b.s?x:b,null)};
@@ -2154,7 +2176,7 @@ function cardBucato(cel,d){
   const{R,best}=calcBucato(cel,d);
   if(!best)return`<article class="att off">${svgAtt('bucato')}<div><h2>Bucato steso fuori</h2><p class="nota">${R.every(x=>x.pass)?'Per oggi è tardi per stendere.':'Previsione non ancora disponibile.'}</p></div></article>`;
   const voto=votoDa(best.s),mot=motiviTesto([best]);
-  const quando=best.s>=40?`Stendi <b>alle ${hh(best.t)}</b>, asciutto verso le ${hh(new Date(Math.ceil(best.fine/36e5)*36e5))} <span class="att-punti">${best.s}/100</span>`:`Meglio stendere in casa <span class="att-punti">al massimo ${best.s}/100</span>`;
+  const quando=best.s>=40?`Orario migliore per stendere: <b>alle ${hh(best.t)}</b> <span class="att-punti">${best.s}/100</span>`:`Meglio stendere in casa <span class="att-punti">al massimo ${best.s}/100</span>`;
   return`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt('bucato')}<h2>Bucato steso fuori</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
 <p class="att-quando">${quando}</p><p class="att-sotto">Ogni casella è l'ora in cui stendi</p>${nastro(R,null)}<p class="att-ora" aria-live="polite"></p>${mot.length&&best.s<90?`<ul class="att-come"><li>${esc(cap(mot.slice(0,2).join(', ')))}.</li></ul>`:''}</article>`;
 }
@@ -2775,8 +2797,10 @@ async function renderSpaghi(){
   let j;try{j=await spCarica(SP.mod)}catch(e){svg.innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento.`;return}
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
+  // T850: clima 1991-2020 dello stesso periodo (media e fascia normale tra 10° e 90° percentile)
+  let CL=null;if(SP.var==='temperature_850hPa'){const C=await climaT850();if(info[0]!==SP.mod||vv[0]!==SP.var)return;if(C)CL=T.map(t=>climaIn(C,LOC.lat,LOC.lon,t))}
   const W=svg.clientWidth||900,H=+svg.getAttribute('height')||340,m={l:46,r:12,t:12,b:40},w=W-m.l-m.r,h=H-m.t-m.b;
-  const tutti=M.flatMap(x=>x.y).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
+  const tutti=M.flatMap(x=>x.y).concat(CL?CL.flatMap(c=>[c.p10,c.p90]):[]).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
   if(SP.var==='precipitation'||SP.var==='wind_speed_10m')y0=0;
   const pad=(y1-y0)*.06||1;y1+=pad;if(y0!==0)y0-=pad;
   const passo=[.5,1,2,5,10,20,25,50,100,200].find(s=>(y1-y0)/s<=8)||500;
@@ -2788,6 +2812,10 @@ async function renderSpaghi(){
   const g0=new Date(T[0]);g0.setHours(24,0,0,0);
   for(let t=g0.getTime();t<=T.at(-1);t+=864e5){const d=new Date(t),x=X(t);s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+h}" stroke="#d5dbe3" stroke-dasharray="${d.getDay()===1?'':'3 3'}"/>`;
     const xm=Math.min(X(t+432e5),W-m.r-10);if(t+432e5<=T.at(-1)+6*36e5)s+=`<text x="${xm}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="#33404f">${GG[d.getDay()].slice(0,3)}</text><text x="${xm}" y="${H-m.b+30}" text-anchor="middle" font-size="11" fill="#5b6675">${d.getDate()}</text>`}
+  // clima: fascia grigia e linea tratteggiata, sotto tutto il resto
+  if(CL){const ok=CL.every(c=>Number.isFinite(c.media));if(ok){
+    s+=`<polygon points="${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p90).toFixed(1)}`).join(' ')} ${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p10).toFixed(1)}`).reverse().join(' ')}" fill="#8a96a3" fill-opacity=".18"/>`;
+    s+=`<path d="${T.map((t,i)=>(i?'L':'M')+X(t).toFixed(1)+','+Y(CL[i].media).toFixed(1)).join('')}" fill="none" stroke="#6b7785" stroke-width="1.6" stroke-dasharray="6 4"/>`}}
   // fascia 10–90% e linea mediana
   const q=k=>T.map((_,i)=>spQuantile(M.map(x=>x.y[i]),k));
   const q10=q(.1),q90=q(.9),q50=q(.5);
@@ -2802,9 +2830,9 @@ async function renderSpaghi(){
   s+=`<text x="${m.l}" y="${m.t-2}" font-size="11" fill="#5b6675">${vv[2]}</text>`;
   s+=`<g id="sp-cur"></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1};$('sp-tip').hidden=true;
+  SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL};$('sp-tip').hidden=true;
   const fine=new Date(T.at(-1));
-  nota.textContent=`${info[2]}. Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.`;
+  nota.textContent=`${info[2]}. Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In grigio il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
 // lettura dei valori: linea verticale e riquadro con mediana, fascia, controllo, estremi
 function spLeggi(ev){
@@ -2828,7 +2856,7 @@ function spLeggi(ev){
 <span><i style="background:#0b2a55"></i>Mediana <b>${f(L.q50[i])} ${u}</b></span>
 <span><i style="background:#2f7fd1;opacity:.5"></i>8 su 10 tra ${f(L.q10[i])} e ${f(L.q90[i])} ${u}</span>
 ${L.ctrl&&Number.isFinite(L.ctrl.y[i])?`<span><i style="background:#e8541e"></i>Controllo ${f(L.ctrl.y[i])} ${u}</span>`:''}
-<span class="estr">Estremi ${f(mn)} … ${f(mx)} ${u} · ${vals.length} simulazioni</span>${sopra.length?`<span class="estr">${sopra.join(' · ')}</span>`:''}`;
+<span class="estr">Estremi ${f(mn)} … ${f(mx)} ${u} · ${vals.length} simulazioni</span>${L.CL&&Number.isFinite(L.CL[i]?.media)?`<span class="estr">Clima: media ${f(L.CL[i].media)} ${u}, normale tra ${f(L.CL[i].p10)} e ${f(L.CL[i].p90)}${Number.isFinite(L.q50[i])?` · ${anomalia(L.q50[i],L.CL[i])}`:''}</span>`:''}${sopra.length?`<span class="estr">${sopra.join(' · ')}</span>`:''}`;
   tip.hidden=false;
   const px=xi/sx,w=tip.offsetWidth,wr=r.width;
   tip.style.left=Math.max(0,Math.min(wr-w,px+(px>wr/2?-w-14:14)))+'px';
@@ -2842,6 +2870,20 @@ function initSpaghi(){
   $('sp-mod').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;SP.mod=b.dataset.m;renderSpaghi()});
   $('sp-var').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;SP.var=b.dataset.v;renderSpaghi()});
 }
+
+// ---------- clima T850 (pubblicato da GitHub una volta sola) ----------
+let CLIMA850=null;
+function climaT850(){if(!CLIMA850)CLIMA850=fetch('clima_t850.json').then(r=>r.ok?r.json():null).catch(()=>null);return CLIMA850}
+function climaIn(C,lat,lon,t){
+  const d=new Date(t),y=d.getFullYear(),bis=y%4===0&&(y%100!==0||y%400===0);let g=Math.floor((Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,1))/864e5);if(bis&&g>=59)g--;g=Math.min(364,Math.max(0,g));
+  // tra un giorno e l'altro si passa con gradualità (i valori sono riferiti a metà giornata)
+  const gf=g+(d.getHours()+d.getMinutes()/60)/24-.5,ga=((Math.floor(gf)%365)+365)%365,gb=(ga+1)%365,wg=gf-Math.floor(gf);
+  const la=C.lat,lo=C.lon,fi=(v,A)=>{const desc=A[0]>A[1];for(let k=0;k<A.length-1;k++){const a=A[k],b=A[k+1];if(desc?(v<=a&&v>=b):(v>=a&&v<=b))return[k,(v-a)/(b-a)]}return v>(desc?A[0]:A.at(-1))===desc?[0,0]:[A.length-2,1]};
+  const[i,fy]=fi(lat,la),[j,fx]=fi(lon,lo);
+  const bil=M=>{const b=G=>(G[i][j]*(1-fx)+G[i][j+1]*fx)*(1-fy)+(G[i+1][j]*(1-fx)+G[i+1][j+1]*fx)*fy;return(b(M[ga])*(1-wg)+b(M[gb])*wg)/10};
+  return{media:bil(C.media),p10:bil(C.p10),p90:bil(C.p90)};
+}
+function anomalia(v,c){const d=v-c.media;if(v>c.p90)return`molto sopra la media (+${fmt(d,1)}°)`;if(v<c.p10)return`molto sotto la media (${fmt(d,1)}°)`;return Math.abs(d)<1?'nella media':d>0?`sopra la media (+${fmt(d,1)}°)`:`sotto la media (${fmt(d,1)}°)`}
 
 // ================= MeteoL: impostazioni =================
 let LOC={lat:41.89,lon:12.49};
@@ -2882,7 +2924,7 @@ async function scaricaArea(model,vars,P,base=API){
   return L.map(x=>{const h=x.hourly;if(h){h._tm=timeMap(h);h._elev=x.elevation}return h}).filter(Boolean);
 }
 // ---------- previsioni già elaborate e pubblicate sul sito (GitHub Actions) ----------
-const DIR_MOD={italia_meteo_arpae_icon_2i:'icon2i',icon_eu:'iconeu',ecmwf_ifs:'ecmwf'};
+const DIR_MOD={italia_meteo_arpae_icon_2i:'icon2i',icon_eu:'iconeu',ecmwf_ifs:'ecmwf',gfs:'gfs'};
 const slugId=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function idArea(loc){
   if(loc.zona)return loc.tipoZona==='quartiere'?`q-${slugId(loc.comune)}-${slugId(loc.cod)}`:`z-${slugId(loc.comune)}-${slugId(loc.zid)}`;
@@ -2937,7 +2979,11 @@ async function caricaDettagli(){
   const loc=S.loc,g=S.gen;if(!loc)return;
   if(S.dettGen!==g){S.dettGen=g;
   const C=[[+loc.lat.toFixed(3),+loc.lon.toFixed(3)]];
-  for(const m of['ecmwf_ifs025','gfs_seamless']){try{const cel=await scaricaArea(m,'precipitation,temperature_2m,wind_gusts_10m',C);if(g!==S.gen){S.dettGen=null;return};S.confronto[m]=cel}catch(e){}}
+  // confronto tra modelli: prima i dati elaborati da MeteoL (ECMWF e GFS), Open-Meteo solo come ripiego
+  const id=idArea(loc);
+  for(const[m,pub]of[['ecmwf_ifs025','ecmwf_ifs'],['gfs_seamless','gfs']]){try{const h=await pubblicatoId(pub,id);if(g!==S.gen){S.dettGen=null;return}
+    if(h){S.confronto[m]=[h];continue}
+    const cel=await scaricaArea(m,'precipitation,temperature_2m,wind_gusts_10m',C);if(g!==S.gen){S.dettGen=null;return};S.confronto[m]=cel}catch(e){}}
   try{const E={p:[],g:[],nomi:[]};
     for(const[m,nome]of[['icon_eu','ICON-EU'],['ecmwf_ifs025','ECMWF']]){try{const[h]=await scaricaArea(m,'precipitation,wind_gusts_10m',C,ENS);E.membri=E.membri||[];E.membri.push(h);E.nomi.push(nome)}catch(e){}}
     if(g!==S.gen){S.dettGen=null;return};S.ens=E}catch(e){}
@@ -3261,6 +3307,9 @@ async function calcolaPercorso(e){
     if(!RT.da)RT.da=await geocodifica($('rt-da').value);
     if(!RT.a)RT.a=await geocodifica($('rt-a').value);
     if(!RT.da||!RT.a){st.textContent=`Non trovo ${!RT.da?'la partenza':"l'arrivo"}. Scrivi un indirizzo più preciso e sceglilo dall'elenco.`;return}
+    // il percorso usa le previsioni di MeteoL, che coprono solo l'Italia
+    const[cDa,cA]=await Promise.all([comuneDelPunto(+RT.da.lat,+RT.da.lon),comuneDelPunto(+RT.a.lat,+RT.a.lon)]);
+    if(!cDa||!cA){st.textContent=`${!cDa?'La partenza':"L'arrivo"} è fuori dall'Italia: il percorso è disponibile solo tra località italiane.`;return}
     const mezzo=document.querySelector('input[name=rt-mezzo]:checked').value;
     st.textContent='Calcolo i percorsi…';
     const r=await fetch(`https://routing.openstreetmap.de/${PROFILI[mezzo]}/route/v1/driving/${RT.da.lon},${RT.da.lat};${RT.a.lon},${RT.a.lat}?overview=full&geometries=geojson&alternatives=3&steps=true`);
