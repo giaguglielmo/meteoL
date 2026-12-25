@@ -1,6 +1,6 @@
 # Aggiorna le previsioni di MeteoL e pubblica il sito.
 # Ogni ora controlla se ICON-2I (ItaliaMeteo) o ICON-EU (DWD) hanno un run nuovo: se sì, lo elabora
-# per tutti i comuni, municipi e quartieri e ripubblica. A ogni modifica del sito ripubblica subito.
+# per tutti i comuni, municipi e quartieri e ripubblica. A ogni modifica del sito ripubblica subito, senza rielaborare.
 name: Previsioni e sito
 
 on:
@@ -53,6 +53,8 @@ jobs:
 
       - name: Elabora i modelli
         id: elabora
+        # quando si carica un file del sito si ripubblica subito con i dati già pronti: i modelli li elabora il giro orario
+        if: github.event_name != 'push'
         continue-on-error: true     # se una fonte non risponde, il sito si pubblica lo stesso con i dati precedenti
         run: python pipeline/previsioni.py --sito . --cache cache ${{ inputs.forza && '--forza' || '' }}
 
@@ -78,6 +80,7 @@ jobs:
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js comuni.min.json icone zone regioni _site/
           if [ -d cache/dati ]; then cp -r cache/dati _site/dati; fi
+          if [ -f pipeline/clima_t850.json ]; then cp pipeline/clima_t850.json _site/; fi
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v3

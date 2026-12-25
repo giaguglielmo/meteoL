@@ -1,0 +1,30 @@
+# Calcola una volta sola il clima della temperatura a 850 hPa (1991-2020) e lo salva nel repository.
+# Si avvia a mano: Actions → "Clima T850 (una volta)" → Run workflow.
+name: Clima T850 (una volta)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clima:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installa le librerie
+        run: pip install numpy netCDF4
+      - name: Scarica 30 anni di rianalisi e calcola il clima
+        run: python pipeline/clima_t850.py
+      - name: Salva il risultato nel repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pipeline/clima_t850.json
+          git commit -m "Clima T850 1991-2020 (NCEP/NCAR, NOAA PSL)"
+          git push
