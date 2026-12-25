@@ -10,7 +10,7 @@ Uso: python pipeline/clima_t850.py [--cartella DIR] [--prova DIR_CON_FILE_air.YY
 import argparse, json, os, time, urllib.request
 import numpy as np
 
-URL = 'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Dailies/pressure/air.{y}.nc'
+URL = 'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.dailyavgs/pressure/air.{y}.nc'
 ANNI = range(1991, 2021)
 LAT = (35.0, 47.5)
 LON = (5.0, 20.0)
