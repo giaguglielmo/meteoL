@@ -396,7 +396,9 @@ details[open]>summary{margin-bottom:10px}
 .eroe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
 .eroe-linea{position:absolute;left:0;right:0;bottom:0;z-index:-1;color:rgba(255,255,255,.9);pointer-events:none}
 .eroe-linea svg{display:block;width:100%;height:clamp(150px,22.4vw,250px)}
-.eroe-testo{position:relative;padding:18px 22px 0;text-shadow:0 1px 10px rgba(0,20,50,.35)}
+.eroe-testo{position:relative;padding:18px 22px 0;text-shadow:0 1px 2px rgba(0,15,40,.45),0 2px 16px rgba(0,15,40,.5)}
+/* velo scuro dietro il testo: resta leggibile anche con nuvole bianche */
+.eroe-velo{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,22,48,.42) 0%,rgba(8,22,48,.26) 38%,rgba(8,22,48,0) 68%)}
 .eroe .dove{color:rgba(255,255,255,.88);font-size:15px;margin:0 0 2px}
 .eroe .ora-adesso{display:flex;align-items:baseline;gap:12px}
 .eroe .ora-adesso svg{display:none}
@@ -479,6 +481,22 @@ p.nota.chiusa{display:none}
 .tav-alt{margin:8px 0 0;font-size:14px;color:var(--mute)}.tav-alt b{color:var(--ink);font-weight:600}
 .att-sotto{margin:4px 0 0;font-size:12.5px;color:var(--mute)}
 
+/* mappa: barra del tempo sopra la mappa */
+.mappa-box{position:relative;margin-top:8px}
+.mappa-box #mappa{margin-top:0}
+.mappa-barra{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:500;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 2px 10px #0002;max-width:calc(100% - 20px)}
+.mappa-barra .freccia{width:40px;height:40px;min-height:0;border-radius:50%;border:0;background:var(--blu);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer}
+.mappa-barra .freccia:disabled{background:#c5cdd6;cursor:default}
+.mappa-barra .freccia:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
+#map-time-lab{font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){#map-time-lab{font-size:13.5px;padding:0 4px}.mappa-barra .freccia{width:36px;height:36px}}
+
+/* auguri */
+.festa{display:flex;align-items:center;gap:10px;margin:12px 0 -2px;padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,#fff8e6,#fdf1f1);border:1px solid #efd9a8;color:#7a4a00;font-weight:600;font-size:15.5px}
+.festa svg{width:22px;height:22px;flex:none;color:#c8901a}
+.festa span{flex:1}
+.festa-x{background:none;border:0;min-height:0;padding:0 4px;font-size:22px;line-height:1;color:#7a4a00;cursor:pointer;box-shadow:none}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -536,8 +554,10 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 <!-- ===================== PREVISIONI ===================== -->
 <div id="v-home">
   <div id="banner-allerta"></div>
+  <div class="festa" id="h-festa" hidden></div>
   <section class="eroe" aria-live="polite">
     <canvas id="h-cielo" aria-hidden="true"></canvas>
+    <div class="eroe-velo" aria-hidden="true"></div>
     <div class="eroe-linea" id="h-skyline"></div>
     <div class="eroe-testo">
       <p class="dove" id="h-dove"></p>
@@ -660,15 +680,18 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 <section class="blocco">
   <h2 id="mappa-tit">Mappa</h2>
   <div class="ctrl">
-    <label>Mostra<select id="map-layer"><option value="weather">Tempo</option><option value="rain">Precipitazioni cumulate</option><option value="temp">Temperatura</option><option value="wind">Vento medio</option><option value="gust">Raffiche</option></select></label>
+    <label>Mostra<select id="map-layer"><option value="weather">Tempo</option><option value="rain">Precipitazioni cumulate</option><option value="temp">Temperatura</option><option value="wind">Vento medio</option><option value="gust">Raffiche (ora per ora)</option><option value="gustmax">Raffica più forte in un intervallo</option></select></label>
     <label id="rain-dur-wrap" hidden>Durata<select id="rain-dur"><option value="1">1 ora</option><option value="3">3 ore</option><option value="6" selected>6 ore</option><option value="12">12 ore</option><option value="24">24 ore</option><option value="48">48 ore</option><option value="72">72 ore</option></select></label>
     <label id="rain-hours-wrap" hidden>Intervallo<select id="rain-hours"><option value="">Carico…</option></select></label>
     <label id="map-time-wrap">Ora<select id="map-time"><option>Carico…</option></select></label>
-    <div class="time-nav" aria-label="Scorri nel tempo"><button type="button" class="sec freccia" id="map-time-prev" title="Indietro" aria-label="Indietro">‹</button><button type="button" class="sec freccia" id="map-time-next" title="Avanti" aria-label="Avanti">›</button></div>
   </div>
-  <p class="nota" id="map-range-note"></p>
+  <!-- data e frecce sopra la mappa: restano sempre a portata di dito, anche con una legenda lunga -->
+  <div class="mappa-box">
+    <div class="mappa-barra" aria-label="Scorri nel tempo"><button type="button" class="freccia" id="map-time-prev" title="Indietro" aria-label="Indietro">‹</button><span id="map-time-lab" aria-live="polite"></span><button type="button" class="freccia" id="map-time-next" title="Avanti" aria-label="Avanti">›</button></div>
+    <div id="mappa"></div>
+  </div>
   <div class="leg" id="leg-mappa"></div>
-  <div id="mappa"></div>
+  <p class="nota" id="map-range-note"></p>
   <div id="muni-info" class="muni-info" aria-live="polite"></div>
   <p class="nota">Ogni area mostra la mediana di alcuni punti del modello scelto (nelle province un punto per comune). Tocca un'area per vederne i valori e aprirne la previsione.</p>
   <details class="espandi"><summary>Dati tecnici per blocco di 3 ore</summary>
@@ -1244,12 +1267,37 @@ function fraseHome(O){
   // il modello non bagna l'area, ma l'intorno sì: lo si dice invece di promettere asciutto
   const pmax=Math.max(0,...W.map(r=>r.pp).filter(Number.isFinite)),tmax=Math.max(0,...W.map(r=>r.tp).filter(Number.isFinite));
   if(pmax>=30){const k=W.findIndex(r=>r.pp>=30);return`Probabilmente asciutto, ma ${tmax>=30?'temporali':'rovesci'} possibili nei dintorni ${dalle(W[k].t)} (probabilità fino al ${Math.round(pmax/10)*10}%).`}
-  const j=O.findIndex((r,k)=>k>=12&&bagna(r));
-  // la neve si nomina solo se fa abbastanza freddo da renderla possibile
-  const freddo=O.slice(0,36).some(r=>r.temp<=2||r.fase==='neve'||r.fase==='mista');
-  if(j<0)return`Niente ${freddo?'pioggia né neve':'pioggia'} nelle prossime ${O.length>=36?36:O.length} ore.`;
-  const run=O.slice(j,j+6).filter(bagna);
-  return`Asciutto nelle prossime 12 ore. ${cap(nomePrec(run).replace(/ (debole|moderata|forte)$/,''))} possibile ${dalle(O[j].t)}.`;
+  return fraseAsciutto(O);
+}
+// momento della giornata, in parole: "nel pomeriggio", "domani mattina"
+function momento(t){
+  const h=t.getHours(),oggi=new Date();oggi.setHours(0,0,0,0);const g=Math.round((new Date(t).setHours(0,0,0,0)-oggi)/864e5);
+  const f=h<6?'notte':h<12?'mattina':h<18?'pomeriggio':'sera';
+  if(g<=0)return{notte:'nella notte',mattina:'in mattinata',pomeriggio:'nel pomeriggio',sera:'in serata'}[f];
+  if(g===1)return h<6?'nella notte':`domani ${f}`;
+  return`${GG[t.getDay()]} ${f}`;
+}
+// tempo asciutto: si racconta il cielo e come cambia, non solo "niente pioggia"
+function fraseAsciutto(O){
+  const cl=r=>r.code===45||r.code===48?4:r.code>=3?3:r.code===2?2:r.code===1?1:0;
+  const notte=elevazioneSole(new Date())<-.833,ora=O.slice(0,3),dopo=O.slice(6,15);
+  const c0=Math.round(med(ora.map(cl))),c1=dopo.length?Math.round(med(dopo.map(cl))):c0;
+  const cielo=[notte?'Cielo sereno':'Sole e cielo sereno','Poco nuvoloso','Nuvolosità variabile','Cielo coperto','Nebbia'][c0];
+  let f1=cielo;
+  if(c0===4&&c1<4){const k=O.findIndex(r=>cl(r)<4);f1+=k>0?`, in dissolvimento ${momento(O[k].t)}`:''}
+  else if(c1-c0>=2){const k=O.findIndex((r,i)=>i>=3&&cl(r)>=c0+2);f1+=k>0?`, nubi in aumento ${momento(O[k].t)}`:', nubi in aumento'}
+  else if(c0-c1>=2&&c0<4){const k=O.findIndex((r,i)=>i>=3&&cl(r)<=c0-2);f1+=k>0?`, schiarite ${momento(O[k].t)}`:', poi schiarite'}
+  f1+='.';
+  // seconda frase: pioggia più avanti, oppure una nota su temperatura o vento
+  const bagna=r=>r.rain>=.2,j=O.findIndex((r,k)=>k>=12&&bagna(r));
+  if(j>=0){const run=O.slice(j,j+6).filter(bagna),cosa=nomePrec(run).replace(/ (debole|moderata|forte)$/,'');return`${f1} Peggioramento ${momento(O[j].t)}, con ${cosa}.`}
+  const notteMin=Math.min(...O.slice(0,18).filter(r=>r.t.getHours()<8||r.t.getHours()>=21).map(r=>r.temp).filter(Number.isFinite));
+  if(notteMin<=0)return`${f1} Gelate nella notte, fino a ${fmt(notteMin,0)}°.`;
+  const gmax=Math.max(0,...O.slice(0,12).map(r=>r.gust).filter(Number.isFinite));
+  if(gmax>=50)return`${f1} Vento forte, raffiche fino a ${fmt(gmax,0)} km/h.`;
+  const oggi=O.slice(0,24),dom=O.slice(24,36);
+  if(dom.length>=6){const d=Math.max(...dom.map(r=>r.temp))-Math.max(...oggi.slice(0,12).map(r=>r.temp));if(d<=-4)return`${f1} Domani più freddo.`;if(d>=4)return`${f1} Domani più caldo.`}
+  return`${f1} Niente pioggia in vista.`;
 }
 function renderHome(){
   const cel=celleModello(S.mod);
@@ -1559,6 +1607,7 @@ async function caricaMappa(){
 // ---- tempi della mappa (stessa logica di MeteoRoma) ----
 function mapTimes(){return AM.dati?.T||[]}
 function mapValidIndices(){const T=mapTimes(),init=runEff(S.mod).ts*1000;return T.map((t,i)=>({i,ts:new Date(t).getTime()})).filter(x=>Number.isFinite(x.ts)&&x.ts>=init-6e4).map(x=>x.i)}
+const FINESTRA=l=>l==='rain'||l==='gustmax';
 function selectedRainWindow(){const r=($('rain-hours').value||'').split(':').map(Number);if(r.length!==2||!r.every(Number.isFinite))return{start:0,end:0,duration:0};return{start:r[0],end:r[1],duration:r[1]-r[0]}}
 function idxAdesso(T,valid){const now=Date.now();return valid.reduce((b,i)=>Math.abs(new Date(T[i]).getTime()-now)<Math.abs(new Date(T[b]).getTime()-now)?i:b,valid[0])}
 function aggiornaFinestrePioggia(keep){
@@ -1579,13 +1628,18 @@ function aggiornaOreMappa(){
   aggiornaFinestrePioggia(true);
 }
 function valoreArea(i,layer,ti,w){
-  const D=AM.dati,cel=D.cel.filter((_,k)=>D.A[k]===i),T=D.T,time=layer==='rain'?T[w.end]:T[ti];
+  const D=AM.dati,cel=D.cel.filter((_,k)=>D.A[k]===i),T=D.T,time=FINESTRA(layer)?T[w.end]:T[ti];
   if(!cel.length)return{value:NaN,label:'n.d.'};
   const at=k=>cel.map(h=>h?.[k]?.[ti]).filter(Number.isFinite);
   const dir=()=>dirVett(cel.map(h=>h?.wind_direction_10m?.[ti]),cel.map(h=>h?.wind_speed_10m?.[ti]));
   if(layer==='rain'){if(!w.duration)return{value:NaN,label:'n.d.'};
     const v=med(cel.map(h=>{let z=0,c=0;for(let q=w.start+1;q<=w.end;q++){const x=h?.precipitation?.[q];if(Number.isFinite(x)){z+=x;c++}}return c===w.duration?z:NaN}).filter(Number.isFinite));
     return{value:v,label:`${fmt(v)} mm`}}
+  // raffica più forte nell'intervallo scelto, con la provenienza in quel momento
+  if(layer==='gustmax'){if(!w.duration)return{value:NaN,label:'n.d.'};
+    let best=-1,qb=w.end;const v=med(cel.map(h=>{let m=-Infinity;for(let q=w.start+1;q<=w.end;q++){const x=h?.wind_gusts_10m?.[q];if(Number.isFinite(x)&&x>m){m=x;if(m>best){best=m;qb=q}}}return Number.isFinite(m)?m:NaN}).filter(Number.isFinite));
+    const d=dirVett(cel.map(h=>h?.wind_direction_10m?.[qb]),cel.map(h=>h?.wind_speed_10m?.[qb]));
+    return{value:v,gust:v,dir:d,quando:T[qb],label:`${fmt(v,0)} km/h`}}
   if(layer==='temp'){const v=med(at('temperature_2m'));return{value:v,label:`${fmt(v,0)}°`}}
   if(layer==='wind'||layer==='gust'){const sp=med(at('wind_speed_10m')),gu=med(at('wind_gusts_10m'));return{value:sp,gust:gu,dir:dir(),label:`${fmt(layer==='gust'?gu:sp,0)} km/h`}}
   const temp=med(at('temperature_2m'));
@@ -1594,7 +1648,7 @@ function valoreArea(i,layer,ti,w){
 function legendaMappa(){
   const l=$('map-layer').value;
   if(l==='temp'){$('leg-mappa').innerHTML='<div class="temp-scale"><span>−10 °C</span><div class="temp-gradient"></div><span>45 °C</span></div>';return}
-  if(l==='wind'||l==='gust'){$('leg-mappa').innerHTML=`<span><b>${l==='wind'?'Vento medio a 10 m':'Raffica massima oraria'}</b> · colore e simbolo secondo la scala Beaufort; l'asta del simbolo punta verso la provenienza</span>`+legendaBft();return}
+  if(l==='wind'||l==='gust'||l==='gustmax'){$('leg-mappa').innerHTML=`<span><b>${l==='wind'?'Vento medio a 10 m':l==='gust'?'Raffica massima oraria':'Raffica più forte nell\'intervallo'}</b> · colore e simbolo secondo la scala Beaufort; l'asta del simbolo punta verso la provenienza</span>`+legendaBft();return}
   if(l==='rain'){const C=[['0–1','#f4f4f4'],['1–5','#8cc8f2'],['5–10','#4a9ee6'],['10–20','#1f63c4'],['20–30','#f5e33b'],['30–50','#f5a623'],['50–75','#e8541e'],['75–100','#c01d2e'],['>100','#7b1fa2']];$('leg-mappa').innerHTML=C.map(c=>`<span><i class="sw" style="background:${c[1]};outline:1px solid #ccc"></i>${c[0]} mm</span>`).join('')+'<span>acqua equivalente: per la neve 1 mm ≈ 1 cm</span>';return}
   $('leg-mappa').innerHTML='<span>Icona: tempo previsto, con la luna nelle ore di buio. Simbolo Beaufort: raffiche (forza e provenienza). Numero: temperatura a 2 m.</span>';
 }
@@ -1605,19 +1659,19 @@ function gMappa(){
   if(AM.inq!==ctx.chiave){AM.map.invalidateSize();AM.map.fitBounds(B,{padding:[8,8]});AM.inq=ctx.chiave}
   if(AM.strato)AM.strato.remove();AM.strato=L.layerGroup().addTo(AM.map);
   legendaMappa();
-  const layer=$('map-layer').value,w=selectedRainWindow(),ti=+$('map-time').value,isRain=layer==='rain';
+  const layer=$('map-layer').value,w=selectedRainWindow(),ti=+$('map-time').value,isRain=FINESTRA(layer);
   AM.val=ctx.aree.map((a,i)=>valoreArea(i,layer,isRain?w.end:ti,w));
   ctx.aree.forEach((a,i)=>{
-    const v=AM.val[i],sel=a.id===AM.sel,fill=coloreLayer(layer==='gust'?v.gust:v.value,layer);
+    const v=AM.val[i],sel=a.id===AM.sel,fill=coloreLayer(layer==='gust'?v.gust:v.value,layer==='gustmax'?'gust':layer);
     const pg=L.polygon(a.poly.map(p=>p.map(r=>r.map(q=>[q[1],q[0]]))),{color:sel?'#111':'#666',weight:sel?3:ctx.tipo==='provincia'?.6:1,fillColor:fill,fillOpacity:layer==='weather'?.35:.7}).addTo(AM.strato);
-    let tip=`${a.nome} · ${v.label}`;if(layer==='wind'||layer==='gust'){const f=beaufortForce(layer==='gust'?v.gust:v.value);tip+=` · Beaufort ${f} · da ${dir16(v.dir)}`}
+    let tip=`${a.nome} · ${v.label}`;if(layer==='wind'||layer==='gust'||layer==='gustmax'){const f=beaufortForce(layer==='wind'?v.value:v.gust);tip+=` · Beaufort ${f} · da ${dir16(v.dir)}${v.quando?' · '+oraTesto(v.quando):''}`}
     pg.bindTooltip(tip,{sticky:true});pg.on('click',()=>{AM.sel=a.id;infoArea(i);gMappa()});
   });
   if(ctx.cont)L.polygon(ctx.cont.map(p=>p.map(r=>r.map(q=>[q[1],q[0]]))),{color:'#000',weight:2.5,dashArray:'5 4',fill:false,interactive:false}).addTo(AM.strato);
   if(S.loc.punto)L.circleMarker([S.loc.lat,S.loc.lon],{pane:'punto',radius:7,color:'#000',weight:2,fillColor:'#000',fillOpacity:1}).addTo(AM.strato).bindTooltip(S.loc.nome);
   $('rain-dur-wrap').hidden=!isRain;$('rain-hours-wrap').hidden=!isRain;$('map-time-wrap').hidden=isRain;
   const T=mapTimes();
-  $('map-range-note').textContent=isRain?(w.duration?`Precipitazione cumulata in ${w.duration} ore: ${oraTesto(T[w.start])} → ${oraTesto(T[w.end])}.`:'Scegli durata e intervallo.'):`Valori orari · ${nomeMod(S.mod)} · ${oraTesto(T[ti])}.`;
+  $('map-range-note').textContent=isRain?(w.duration?`${layer==='rain'?'Precipitazione cumulata':'Raffica più forte'} in ${w.duration} ore: ${oraTesto(T[w.start])} → ${oraTesto(T[w.end])}.`:'Scegli durata e intervallo.'):`Valori orari · ${nomeMod(S.mod)} · ${oraTesto(T[ti])}.`;
   gEtichette();
   const iSel=ctx.aree.findIndex(a=>a.id===AM.sel);infoArea(iSel);
 }
@@ -1632,7 +1686,7 @@ function gEtichette(){
     let top='';
     if(layer==='weather')top=`<span class="wx">${iconaMeteo(v.code,v.notte,20)}</span>${simboloBeaufortSvg(v.gust,v.dir,22,'Raffica')}`;
     else if(layer==='wind')top=simboloBeaufortSvg(v.value,v.dir,22,'Vento medio');
-    else if(layer==='gust')top=simboloBeaufortSvg(v.gust,v.dir,22,'Raffica');
+    else if(layer==='gust'||layer==='gustmax')top=simboloBeaufortSvg(v.gust,v.dir,22,'Raffica');
     const ll=L.latLng(a.ancora),p=AM.map.latLngToContainerPoint(ll),W=(top?58:44)+(zone?0:0),H=top?44:22;
     const r={x:p.x-W/2,y:p.y-H/2,w:W,h:H};
     if(!zone&&!sel&&box.some(b=>r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h))continue;
@@ -1672,12 +1726,19 @@ async function apriArea(a){
   else{const c=COMUNI?.find(x=>x.n===norm(a.nome)&&x.sigla===ctx.chiave.slice(2));if(c)apriComuneElenco(c)}
   location.hash='#previsioni';scrollTo({top:0,behavior:'smooth'});
 }
-function spostaOrario(d){const el=$('map-layer').value==='rain'?$('rain-hours'):$('map-time');const n=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+d));if(el.options.length)el.selectedIndex=n;gMappa()}
+function spostaOrario(d){const el=FINESTRA($('map-layer').value)?$('rain-hours'):$('map-time');const n=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+d));if(el.options.length)el.selectedIndex=n;gMappa();barraMappa()}
+function barraMappa(){
+  const el=FINESTRA($('map-layer').value)?$('rain-hours'):$('map-time'),o=el.options[el.selectedIndex];
+  $('map-time-lab').textContent=o?o.textContent:'';
+  $('map-time-prev').disabled=!o||el.selectedIndex<=0;$('map-time-next').disabled=!o||el.selectedIndex>=el.options.length-1;
+}
 function initMappa(){
   $('map-layer').addEventListener('change',gMappa);
   $('rain-dur').addEventListener('change',()=>{aggiornaFinestrePioggia(false);gMappa()});
   $('rain-hours').addEventListener('change',gMappa);$('map-time').addEventListener('change',gMappa);
   $('map-time-prev').addEventListener('click',()=>spostaOrario(-1));$('map-time-next').addEventListener('click',()=>spostaOrario(1));
+  for(const id of['map-layer','rain-dur','rain-hours','map-time'])$(id).addEventListener('change',()=>setTimeout(barraMappa));
+  for(const id of['rain-hours','map-time'])new MutationObserver(barraMappa).observe($(id),{childList:true});
 }
 
 const REG_BB={"abruzzo":[13.019,41.682,14.783,42.895],"basilicata":[15.335,39.895,16.867,41.14],"calabria":[15.63,37.916,17.207,40.144],"campania":[13.762,39.991,15.806,41.507],"emilia-romagna":[9.198,43.732,12.754,45.139],"friuli-venezia-giulia":[12.321,45.581,13.919,46.647],"lazio":[11.45,40.785,14.028,42.838],"liguria":[7.495,43.777,10.07,44.676],"lombardia":[8.498,44.68,11.427,46.635],"marche":[12.185,42.687,13.916,43.97],"molise":[13.941,41.364,15.161,42.07],"piemonte":[6.627,44.061,9.214,46.464],"puglia":[14.934,39.791,18.52,42.226],"sardegna":[8.133,38.859,9.828,41.313],"sicilia":[11.927,35.494,15.652,38.818],"toscana":[9.687,42.238,12.371,44.473],"trentino-alto-adige-sudtirol":[10.386,45.673,12.478,47.091],"umbria":[11.892,42.364,13.264,43.617],"valle-d-aosta-vallee-d-aoste":[6.802,45.467,7.94,45.987],"veneto":[10.624,44.793,13.102,46.68]};
@@ -1976,7 +2037,7 @@ function renderAttivita(){
     const best=fasciaMigliore(R,a.dur),voto=best?votoDa(best.sc):3;
     let quando,come=[],extra='';
     if(best){const t0=best.W[0].t,t1=addH(best.W.at(-1).t,1);
-      quando=voto>=3?`Sconsigliato${ATT.g===0?' oggi':''} <span class="att-punti">al massimo ${best.sc}/100</span>`:`Meglio <b>${hh(t0)}–${hh(t1)}</b> <span class="att-punti">${best.sc}/100</span>`;
+      quando=voto>=3?`Sconsigliato${ATT.g===0?' oggi':''} <span class="att-punti">al massimo ${best.sc}/100</span>`:`Orario migliore: <b>${dalleAlle(t0,t1)}</b> <span class="att-punti">${best.sc}/100</span>`;
       const mot=motiviTesto(best.W);if(mot.length&&best.sc<90)come.push(cap(mot.slice(0,3).join(', '))+'.');
       if(voto<3&&a.come)come.push(...a.come(best.W.map(x=>x.val)));
       if(voto>=3){const tutti=motiviTesto(R.filter(x=>x.s!=null));if(tutti.length)come=[cap(tutti.slice(0,3).join(', '))+' in tutte le ore utili.']}}
@@ -1986,7 +2047,7 @@ function renderAttivita(){
       const su=Array.from({length:13},(_,k)=>addH(new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),18),k)).filter(t=>altLuna(t)>0);
       extra=`<div class="att-luna">${lunaSvg(F.fase)}<span>${cap(nomeFase(F.fase))}, illuminata al ${Math.round(F.luce*100)}%${su.length?`; in cielo tra le ${hh(su[0])} e le ${hh(addH(su.at(-1),1))}`:'; non sorge in serata'}.${F.luce>.6?' Buona per osservare la Luna e i pianeti, meno per galassie e nebulose.':F.luce<.25?' Cielo scuro: ideale per galassie e nebulose.':''}</span></div>`}
     H.push(`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt(a.id)}<h2>${a.nome}</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
-<p class="att-quando">${quando}</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
+<p class="att-quando">${quando}</p><p class="att-sotto">Punteggio ora per ora</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
   }
   try{H.splice(H.findIndex(x=>x.includes('Giardinaggio'))+1||H.length,0,cardBucato(cel,ATT.g))}catch(e){console.error(e)}
   let tv='';try{tv=cardPiatto(ATT.g)}catch(e){console.error(e)}
@@ -2061,38 +2122,45 @@ function renderVestiti(cel){
   if(tutte.length>1){const d=Math.max(...tutte)-Math.min(...tutte);if(d>=8)tip=`Vestiti a strati: durante la giornata la temperatura percepita cambia di circa ${fmt(d,0)} gradi.`}
   el.innerHTML=`<article class="att vest"><div class="att-testa"><svg class="att-ico" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a4 4 0 1 1 4-4c0 2-4 3-4 6l18 13c2 1.5 1 4-1 4H5c-2 0-3-2.5-1-4l18-13"/></svg><h2>Come vestirsi</h2></div><div class="vest-griglia">${C.join('')}</div>${tip?`<p class="vest-tip">${tip}</p>`:''}<p class="nota vest-nota">Temperatura percepita: conta il vento quando fa freddo, l'umidità quando fa caldo e il sole di giorno.</p></article>`;
 }
-// ---------- bucato steso fuori: quanto ci mette ad asciugare ----------
-// velocità di asciugatura ∝ deficit di vapore × vento × sole; servono circa 15 "unità" per un carico normale
-const ASCIUGA=15;
-function velocitaAsciugatura(v){
-  if(v.rain>=.1)return-99;
-  const es=t=>.6108*Math.exp(17.27*t/(t+237.3)),vpd=Math.max(0,es(v.temp)-es(Math.min(v.dew,v.temp)));
-  const vento=.5+Math.min(30,v.sp||0)*.05,sole=v.sole>5?1+1.2*(1-(Number.isFinite(v.cloud)?v.cloud:50)/100)*Math.min(1,v.sole/30):.8;
-  return vpd*vento*sole*1.6;
+// ---------- bucato steso fuori ----------
+// conta soprattutto il sole; poi poca umidità, un po' di vento (non troppo) e mai gelo né pioggia
+function stimaOreAsciugatura(V){
+  const rh=med(V.map(v=>v.rh)),nubi=med(V.map(v=>v.cloud)),sp=med(V.map(v=>v.sp)),t=med(V.map(v=>v.temp)),sole=med(V.map(v=>Math.max(0,v.sole)));
+  let h=3+Math.max(0,rh-40)/15+nubi/35-Math.min(sp,25)/12-Math.max(0,t-15)/8-Math.min(sole,40)/40;
+  return Math.max(1.5,Math.min(10,h));
 }
-function cardBucato(cel,d){
+function calcBucato(cel,d){
   const g0=giorno(d),ora=new Date();ora.setMinutes(0,0,0);const R=[];
   for(let h=7;h<=16;h++){const t=new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),h);
     if(t<ora){R.push({t,s:null,pass:true});continue}
-    let acc=0,k=0,fine=null,pioggia=null,gust=0;
-    for(;k<14;k++){const tt=addH(t,k);if(tt.getHours()>=21||tt.getDate()!==t.getDate())break;const v=oraAtt(cel,tt);if(!Number.isFinite(v.temp)){k=-1;break}
-      gust=Math.max(gust,v.gust||0);const r=velocitaAsciugatura(v);if(r<0){pioggia=tt;break}acc+=r;if(acc>=ASCIUGA){fine=addH(tt,1);break}}
-    if(k<0){R.push({t,s:null,nd:true});continue}
-    let s,m=[];
-    if(pioggia){s=8;m.push([90,`piove alle ${hh(pioggia)}`])}
-    else if(!fine){s=Math.round(Math.min(45,acc/ASCIUGA*45));m.push([60,`entro sera asciuga circa al ${Math.round(Math.min(.99,acc/ASCIUGA)*100)}%`])}
-    else{const durata=(fine-t)/36e5;s=Math.round(Math.max(55,100-Math.max(0,durata-3)*6));if(durata>3)m.push([(durata-3)*6,`ci mette ${Math.round(durata)} ore`])}
-    if(gust>=50){s=Math.max(0,s-25);m.push([25,'raffiche forti: usa più mollette'])}
-    R.push({t,s,v:votoDa(s),m,fine,val:{}});
+    const V0=[0,1,2,3,4,5].map(k=>oraAtt(cel,addH(t,k))).filter(v=>Number.isFinite(v.temp));
+    if(V0.length<3){R.push({t,s:null,nd:true});continue}
+    const ore=stimaOreAsciugatura(V0.slice(0,4)),n=Math.ceil(ore),V=V0.slice(0,Math.min(V0.length,n));
+    const p=new Punti(),nubi=med(V.map(v=>v.cloud)),rh=med(V.map(v=>v.rh)),sp=med(V.map(v=>v.sp)),gust=Math.max(0,...V.map(v=>v.gust).filter(Number.isFinite));
+    p.togli(nubi*.45,nubi>70?'cielo coperto':nubi>35?'poco sole':'qualche nube');
+    p.oltre(rh,60,.9,'aria umida');
+    p.se(sp<3,8,'aria ferma').oltre(sp,30,1.5,'vento forte').se(gust>=50,25,'raffiche forti: usa più mollette');
+    p.fuori(med(V.map(v=>v.temp)),8,99,2.5,0,'freddo');
+    p.se(ore>6,(ore-6)*5,`ci mette circa ${Math.round(ore)} ore`);
+    const fine=addH(t,ore),tramonto=sole(t).tram;
+    p.se(tramonto&&fine>addH(tramonto,1),20,'non asciuga prima di sera');
+    const piove=V0.slice(0,n+1).find(v=>v.rain>=.1||v.pp>=60);
+    const r=p.tetto(V0.slice(0,n+1).some(v=>v.temp<=0),15,'gelo: i panni ghiacciano').tetto(!!piove,10,piove?`pioggia ${dalle(piove.t)}`:'').fine();
+    R.push({t,s:r.s,v:votoDa(r.s),m:r.m,fine,ore});
   }
-  const best=R.filter(x=>x.s!=null).reduce((b,x)=>!b||x.s>b.s?x:b,null);
+  return{R,best:R.filter(x=>x.s!=null).reduce((b,x)=>!b||x.s>b.s?x:b,null)};
+}
+function cardBucato(cel,d){
+  const{R,best}=calcBucato(cel,d);
   if(!best)return`<article class="att off">${svgAtt('bucato')}<div><h2>Bucato steso fuori</h2><p class="nota">${R.every(x=>x.pass)?'Per oggi è tardi per stendere.':'Previsione non ancora disponibile.'}</p></div></article>`;
   const voto=votoDa(best.s),mot=motiviTesto([best]);
-  const quando=best.fine&&best.s>=40?`Stendi alle <b>${hh(best.t)}</b>, asciutto verso le ${hh(best.fine)} <span class="att-punti">${best.s}/100</span>`:`Meglio stendere in casa <span class="att-punti">al massimo ${best.s}/100</span>`;
-  const stri=nastro(R.map(x=>x.pass?{...x,s:null}:x),null).replace(/·[^"]*"/g,m=>m);
+  const quando=best.s>=40?`Stendi <b>alle ${hh(best.t)}</b>, asciutto verso le ${hh(new Date(Math.ceil(best.fine/36e5)*36e5))} <span class="att-punti">${best.s}/100</span>`:`Meglio stendere in casa <span class="att-punti">al massimo ${best.s}/100</span>`;
   return`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt('bucato')}<h2>Bucato steso fuori</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
-<p class="att-quando">${quando}</p>${stri}<p class="att-ora" aria-live="polite"></p>${mot.length&&best.s<90?`<ul class="att-come"><li>${esc(cap(mot.slice(0,2).join(', ')))}.</li></ul>`:''}<p class="att-sotto">La barra indica l'ora in cui stendi.</p></article>`;
+<p class="att-quando">${quando}</p><p class="att-sotto">Ogni casella è l'ora in cui stendi</p>${nastro(R,null)}<p class="att-ora" aria-live="polite"></p>${mot.length&&best.s<90?`<ul class="att-come"><li>${esc(cap(mot.slice(0,2).join(', ')))}.</li></ul>`:''}</article>`;
 }
+
+// "dalle 14 alle 16", "dalle 8 alle 9"
+function dalleAlle(a,b){const h=x=>x.getHours(),da=h(a)===1?"dall'una":h(a)===0?'da mezzanotte':`dalle ${h(a)}`,al=h(b)===1?"all'una":h(b)===0?'a mezzanotte':`alle ${h(b)}`;return`${da} ${al}`}
 
 // =====================================================================
 // A tavola: piatto del giorno secondo il tempo, la stagione e la regione
@@ -2538,7 +2606,7 @@ function preparaCielo(){
   CIELO.stelle=s.sole<-8&&s.nubi<70?Array.from({length:Math.round(90*(1-s.nubi/100))},()=>({x:rnd()*W,y:rnd()*H*.7,r:(rnd()*1.1+.3)*CIELO.dpr,f:rnd()*6.28})):[];
   // nuvole: gruppi di sbuffi, tanti quanti la copertura
   const n=Math.round(s.nubi/100*9)+(s.pioggia?2:0),scuro=s.pioggia||s.temporale;
-  CIELO.nuv=Array.from({length:n},(_,i)=>{const w=(120+rnd()*180)*CIELO.dpr;return{x:rnd()*W,y:(10+rnd()*H*.38),w,h:w*.32,a:(s.sole>0?.55:.35)+rnd()*.25,v:.6+rnd()*.8,scuro,sbuffi:Array.from({length:6},()=>({dx:(rnd()-.5)*w*.8,dy:(rnd()-.5)*w*.12,r:w*(.16+rnd()*.14)}))}});
+  CIELO.nuv=Array.from({length:n},(_,i)=>{const w=(120+rnd()*180)*CIELO.dpr;return{x:rnd()*W,y:(10+rnd()*H*.38),w,h:w*.32,a:(s.sole>0?.45:.32)+rnd()*.2,v:.6+rnd()*.8,scuro,sbuffi:Array.from({length:6},()=>({dx:(rnd()-.5)*w*.8,dy:(rnd()-.5)*w*.12,r:w*(.16+rnd()*.14)}))}});
   // pioggia o neve
   const tot=s.pioggia?Math.round(Math.min(380,40+s.pioggia*70)*(W/(900*CIELO.dpr))):0;
   CIELO.part=Array.from({length:tot},()=>({x:rnd()*W,y:rnd()*H,l:(s.neve?2+rnd()*2.2:9+rnd()*10)*CIELO.dpr,v:(s.neve?.5+rnd()*.7:7+rnd()*5)*CIELO.dpr,o:rnd()*6.28}));
@@ -2591,7 +2659,7 @@ function aggiornaEroe(){
   const l=S.loc;if(!l)return;const cel=celleModello(S.mod),q=cel[0]?._quota||null;
   const k=[l.nome,l.comune,l.sigla,l.costa,q?.med>650?'m':q?.med>180?'c':'p'].join('|');
   if(k!==SKY_KEY){SKY_KEY=k;$('h-skyline').innerHTML=svgSkyline(l,q)}
-  avviaCielo();renderTessere();
+  avviaCielo();renderTessere();renderFesta();
 }
 const icoT={
   radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/><circle cx="16" cy="9" r="1.2" fill="currentColor"/>',
@@ -2604,10 +2672,16 @@ const tessera=(href,ico,tit,testo,col='')=>`<a class="tessera" href="${href}"${c
 function renderTessere(){
   const el=$('h-tessere');if(!el||!S.loc)return;const cel=celleModello(S.mod);if(!cel.length){el.innerHTML='';return}
   const T=[];
-  // la miglior attività di oggi (o di domani, se oggi è tardi)
-  try{let best=null;
-    for(const d of[0,1]){for(const a of ATTIVITA){if(a.mare&&(!S.loc.costa||!mareOk()))continue;const R=oreAttivita(a,d,cel),b=fasciaMigliore(R,a.dur);if(b&&(!best||b.sc>best.sc))best={...b,a,d}}if(best&&best.sc>=60)break}
-    if(best){const t0=best.W[0].t,t1=addH(best.W.at(-1).t,1);T.push(tessera('#attivita','fuori','Fuori casa',`${best.a.nome} ${best.d?'domani ':''}${hh(t0)}–${hh(t1)}: ${best.sc}/100`,VOTI[votoDa(best.sc)][1]))}}catch(e){console.error(e)}
+  // sintesi varia delle attività: uno sport con il suo orario, il bucato, e le stelle o l'orto
+  try{const P=[];let dd=0;
+    const prova=d=>{const B=[];for(const a of ATTIVITA){if(['orto','stelle'].includes(a.id)||(a.mare&&(!S.loc.costa||!mareOk())))continue;const b=fasciaMigliore(oreAttivita(a,d,cel),a.dur);if(b)B.push({...b,a})}return B.sort((x,y)=>y.sc-x.sc)};
+    let B=prova(0);if(!B.length||B[0].sc<50){const B1=prova(1);if(B1.length&&(!B.length||B1[0].sc>B[0].sc)){B=B1;dd=1}}
+    if(B.length){const x=B[0];P.push(`${x.a.nome} ${dd?'domani ':''}${dalleAlle(x.W[0].t,addH(x.W.at(-1).t,1))}`)}
+    const bu=calcBucato(cel,dd).best;if(bu)P.push(bu.s>=60?`bucato: stendi alle ${hh(bu.t)}`:bu.s>=40?'bucato: si asciuga a fatica':'bucato meglio in casa');
+    const st=ATTIVITA.find(a=>a.id==='stelle'),bs=fasciaMigliore(oreAttivita(st,dd,cel),st.dur);
+    if(bs)P.push(bs.sc>=70?`stelle ${dd?'domani sera':'stasera'} dalle ${hh(bs.W[0].t)}`:bs.sc>=45?'stelle: cielo così così':'stelle: cielo coperto');
+    const top=B.length?B[0].sc:50;
+    if(P.length)T.push(tessera('#attivita','fuori',dd?'Domani fuori casa':'Oggi fuori casa',esc(cap(P.join(' · '))),VOTI[votoDa(top)][1]))}catch(e){console.error(e)}
   // come vestirsi nelle prossime ore
   try{const ora=new Date();ora.setMinutes(0,0,0);const V=[0,1,2].map(o=>oraAtt(cel,addH(ora,o))).filter(v=>Number.isFinite(v.temp));
     if(V.length){const ta=med(V.map(percepita)),cp=capoPer(ta,V);T.push(tessera('#attivita','vesti','Come vestirsi',cp.breve))}}catch(e){console.error(e)}
@@ -2634,6 +2708,31 @@ function comprimiNote(){
   });
 }
 {let att=0;new MutationObserver(()=>{if(att)return;att=requestAnimationFrame(()=>{att=0;comprimiNote()})}).observe($('contenuto'),{childList:true,subtree:true,characterData:true});comprimiNote()}
+// ---------- auguri nelle festività italiane (e per i patroni delle città principali) ----------
+function pasqua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mese=Math.floor((h+l-7*m+114)/31),gg=(h+l-7*m+114)%31+1;return new Date(y,mese-1,gg)}
+const FESTE={'1-1':'Buon anno!','6-1':'Buona Epifania','25-4':'Buona Festa della Liberazione','1-5':'Buona Festa dei Lavoratori','2-6':'Buona Festa della Repubblica','15-8':'Buon Ferragosto',
+  '4-10':'Buona festa di San Francesco, patrono d\'Italia','1-11':'Buona festa di Ognissanti','8-12':'Buona festa dell\'Immacolata','24-12':'Buona vigilia di Natale','25-12':'Buon Natale','26-12':'Buon Santo Stefano','31-12':'Buon San Silvestro e felice anno nuovo'};
+const PATRONI={'Roma|RM':['29-6','Buona festa dei Santi Pietro e Paolo, patroni di Roma'],'Milano|MI':['7-12','Buona festa di Sant\'Ambrogio, patrono di Milano'],'Torino|TO':['24-6','Buona festa di San Giovanni, patrono di Torino'],
+  'Genova|GE':['24-6','Buona festa di San Giovanni, patrono di Genova'],'Firenze|FI':['24-6','Buona festa di San Giovanni, patrono di Firenze'],'Napoli|NA':['19-9','Buona festa di San Gennaro, patrono di Napoli'],
+  'Venezia|VE':['25-4','Buona festa di San Marco, patrono di Venezia, e buona Festa della Liberazione'],'Bologna|BO':['4-10','Buona festa di San Petronio, patrono di Bologna'],'Palermo|PA':['15-7','Buona festa di Santa Rosalia, patrona di Palermo'],
+  'Bari|BA':['6-12','Buona festa di San Nicola, patrono di Bari'],'Catania|CT':['5-2','Buona festa di Sant\'Agata, patrona di Catania'],'Cagliari|CA':['30-10','Buona festa di San Saturnino, patrono di Cagliari'],
+  'Trieste|TS':['3-11','Buona festa di San Giusto, patrono di Trieste'],'Verona|VR':['21-5','Buona festa di San Zeno, patrono di Verona'],'Pescara|PE':['10-10','Buona festa di San Cetteo, patrono di Pescara'],
+  'Matera|MT':['2-7','Buona festa della Madonna della Bruna, patrona di Matera'],'Perugia|PG':['29-1','Buona festa di Sant\'Ercolano, patrono di Perugia'],'Reggio di Calabria|RC':['23-4','Buona festa di San Giorgio, patrono di Reggio Calabria'],
+  'Aosta|AO':['7-9','Buona festa di San Grato, patrono di Aosta'],'Trento|TN':['26-6','Buona festa di San Vigilio, patrono di Trento']};
+function festaDiOggi(){
+  const d=new Date(),k=`${d.getDate()}-${d.getMonth()+1}`,l=S.loc,nome=l?(l.zona||l.punto?(l.comune||l.parent?.nome):l.nome):'',sg=l?(l.sigla||l.parent?.sigla):'';
+  const p=PATRONI[`${nome}|${sg}`];if(p&&p[0]===k)return p[1];
+  const P=pasqua(d.getFullYear()),stesso=(a,b)=>a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();
+  if(stesso(d,P))return'Buona Pasqua';if(stesso(d,new Date(P.getFullYear(),P.getMonth(),P.getDate()+1)))return'Buona Pasquetta';
+  return FESTE[k]||null;
+}
+function renderFesta(){
+  const el=$('h-festa');if(!el)return;const f=festaDiOggi(),chiave='meteol:festa:'+new Date().toDateString();
+  let chiusa=false;try{chiusa=localStorage.getItem(chiave)==='1'}catch(e){}
+  if(!f||chiusa){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.2 5.2 5.6.5-4.3 3.7 1.3 5.5L12 14l-4.8 2.9 1.3-5.5L4.2 7.7l5.6-.5z"/></svg><span>${esc(f)} da MeteoL</span><button type="button" class="festa-x" aria-label="Chiudi gli auguri">×</button>`;
+  el.querySelector('.festa-x').onclick=()=>{el.hidden=true;try{localStorage.setItem(chiave,'1')}catch(e){}};
+}
 
 // ---------- spaghi ensemble: tutte le simulazioni di un modello per il punto centrale ----------
 const SP_MODELLI=[
@@ -3401,8 +3500,11 @@ function radarPercorso(){
 
 // ---------- viste e avvio ----------
 const VISTE={previsioni:['v-home','tab-home'],attivita:['v-att','tab-att'],percorso:['v-route','tab-route'],allerte:['v-all','tab-all'],dettagli:['v-det','tab-det']};
+let VISTA_PREC=null;
 function vista(){
   let v=location.hash.slice(1);if(!VISTE[v])v='previsioni';
+  // cambiando scheda si riparte dall'inizio della pagina
+  if(VISTA_PREC&&VISTA_PREC!==v)scrollTo({top:0});VISTA_PREC=v;
   for(const[k,[sez,tab]]of Object.entries(VISTE)){$(sez).hidden=k!==v;$(tab).classList.toggle('on',k===v);if(k===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')}
   $('barra-luogo').hidden=v==='percorso';
   if(v==='allerte'){caricaAllerte();return}
