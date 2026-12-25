@@ -10,7 +10,7 @@ e scrive file JSON statici in dati/, letti dall'app al posto delle richieste a O
 
 uso: python3 previsioni.py --sito <cartella del sito> --cache <cartella di cache> [--prova <cartella con GRIB finti>]
 """
-import argparse, datetime as dt, gzip, hashlib, io, json, math, os, re, sys, time, unicodedata
+import argparse, re, datetime as dt, gzip, hashlib, io, json, math, os, re, sys, time, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 import numpy as np
@@ -18,7 +18,7 @@ import numpy as np
 ROMA = ZoneInfo('Europe/Rome')
 UA = {'User-Agent': 'MeteoL (github.com/giaguglielmo/meteoL) previsioni.py'}
 ITALIA = (35.2, 47.3, 6.2, 19.0)          # lat min, lat max, lon min, lon max
-RAGGIO = {'icon2i': 10.0, 'iconeu': 20.0, 'ecmwf': 30.0}  # km dell'intorno per pioggia e temporali
+RAGGIO = {'icon2i': 10.0, 'iconeu': 20.0, 'ecmwf': 30.0, 'gfs': 30.0}  # km dell'intorno per pioggia e temporali
 SOGLIA_P = 0.2                             # mm/h perché un punto "abbia pioggia"
 ORE = {'icon2i': 72, 'iconeu': 78}
 ORE_RAFFICHE_EU = list(range(81, 121, 3))      # ICON-EU oltre le 78 h: raffiche ogni 3 ore fino a 120 h
@@ -274,7 +274,7 @@ def carica_eu(cartella, run, rtag, prova=False):
 
 # ---------------------------------------------------------------- ECMWF IFS (dati aperti, 0,25°), giorni oltre le 72 ore
 ECM = 'https://data.ecmwf.int/forecasts'
-PASSI_ECM = list(range(48, 145, 3)) + list(range(150, 169, 6))
+PASSI_ECM = list(range(0, 145, 3)) + list(range(150, 169, 6))      # da 0: serve anche al confronto tra modelli
 PARAM_ECM = ['2t', '2d', '10u', '10v', 'tp', 'sf', 'tcc', 'mucape', 'sd']    # più la raffica: 10fg, 10fg3 o 10fg6 secondo il passo
 
 def scarica_pezzo(url, inizio, lunghezza, dest, tentativi=4):
@@ -408,6 +408,107 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
         r['thunderstorm_probability'] = np.where(temporale, 40.0, np.where(np.nan_to_num(cape) >= 400, 15.0, 0.0))
         r['weather_code'] = codice_tempo(r['precipitation'], fn, r['cloud_cover'], nebbia, temporale, np.nan_to_num(cape) >= 300).astype(float)
         out.append(r)
+    return out
+
+
+# ---------------------------------------------------------------- GFS (NOAA, pubblico dominio), per il confronto tra modelli
+GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
+PASSI_GFS = list(range(0, 169, 3))
+CAMPI_GFS = {'TMP:2 m above ground': 't2', 'APCP:surface': 'pr', 'GUST:surface': 'gu'}
+
+def ultimo_run_gfs(prova=None):
+    if prova:
+        P = json.load(open(os.path.join(prova, 'prova.json')))
+        return dt.datetime.fromisoformat(P['gfs']).replace(tzinfo=dt.timezone.utc) if 'gfs' in P else None
+    oggi = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    for k in range(0, 8):
+        run = (oggi - dt.timedelta(hours=6 * k)).replace(hour=(oggi - dt.timedelta(hours=6 * k)).hour // 6 * 6)
+        try:
+            scarica(f"{GFS}/gfs.{run:%Y%m%d}/{run:%H}/atmos/gfs.t{run:%H}z.pgrb2.0p25.f{PASSI_GFS[-1]:03d}.idx", tentativi=1)
+            return run
+        except Exception:
+            pass
+    raise RuntimeError('nessun run GFS completo')
+
+def carica_gfs(cartella, run, prova=None):
+    import eccodes
+    os.makedirs(cartella, exist_ok=True)
+    base = f"{GFS}/gfs.{run:%Y%m%d}/{run:%H}/atmos/gfs.t{run:%H}z.pgrb2.0p25"
+    lavori = []
+    for s_ in PASSI_GFS:
+        try:
+            idx = open(os.path.join(prova, 'gfs', f'f{s_:03d}.idx')).read() if prova else scarica(f'{base}.f{s_:03d}.idx').decode()
+            R = [r.split(':') for r in idx.strip().splitlines()]
+            for k, r in enumerate(R):
+                chiave = f'{r[3]}:{r[4]}'
+                if chiave in CAMPI_GFS:
+                    ini = int(r[1]); fine = int(R[k + 1][1]) if k + 1 < len(R) else None
+                    lavori.append((s_, CAMPI_GFS[chiave], ini, fine, r[5]))
+        except Exception as e:
+            log('  GFS: indice mancante', s_, e)
+    def prendi(x):
+        s_, nome, ini, fine, _ = x
+        p = os.path.join(cartella, f'{s_:03d}_{nome}.grib2')
+        if os.path.exists(p): return
+        try:
+            if prova:
+                with open(os.path.join(prova, 'gfs', f'f{s_:03d}.grib2'), 'rb') as f:
+                    f.seek(ini); open(p, 'wb').write(f.read((fine - ini) if fine else -1))
+            else:
+                if fine is None: raise IOError('ultimo campo del file senza lunghezza')
+                scarica_pezzo(f'{base}.f{s_:03d}', ini, fine - ini, p)
+        except Exception as e:
+            log('  GFS non scaricato', s_, nome, e)
+    with ThreadPoolExecutor(6) as ex: list(ex.map(prendi, lavori))
+    lat = lon = sel = None; V = {}; acc = {}
+    for s_, nome, _, _, desc in lavori:
+        p = os.path.join(cartella, f'{s_:03d}_{nome}.grib2')
+        if not os.path.exists(p): continue
+        with open(p, 'rb') as f:
+            h = eccodes.codes_grib_new_from_file(f)
+            try:
+                if lat is None:
+                    g = lambda k: eccodes.codes_get(h, k)
+                    ni, nj = g('Ni'), g('Nj'); di, dj = g('iDirectionIncrementInDegrees'), g('jDirectionIncrementInDegrees')
+                    la1, lo1 = g('latitudeOfFirstGridPointInDegrees'), g('longitudeOfFirstGridPointInDegrees')
+                    lats = la1 + (np.arange(nj) * dj if g('jScansPositively') else -np.arange(nj) * dj)
+                    lons = (lo1 + np.arange(ni) * di + 180) % 360 - 180
+                    LO, LA = np.meshgrid(lons, lats); LA, LO = LA.ravel(), LO.ravel()
+                    sel = np.where((LA >= ITALIA[0]) & (LA <= ITALIA[1]) & (LO >= ITALIA[2]) & (LO <= ITALIA[3]))[0]
+                    lat, lon = LA[sel].astype(np.float32), LO[sel].astype(np.float32)
+                val = eccodes.codes_get_values(h)[sel].astype(np.float32)
+            finally:
+                eccodes.codes_release(h)
+        if nome == 'pr':
+            # "0-6 hour acc fcst": cumulata da inizio intervallo, a blocchi di 6 ore
+            m = re.match(r'(\d+)-(\d+) hour acc', desc)
+            a0 = int(m.group(1)) if m else s_ - 3
+            acc[(a0, s_)] = val
+        else:
+            V.setdefault(nome, {})[s_] = val
+    if lat is None: raise RuntimeError('nessun campo GFS letto')
+    n = len(lat); passi = PASSI_GFS; ore = list(range(passi[0] + 1, passi[-1] + 1)); nan = np.full(n, np.nan, np.float32)
+    # pioggia per intervallo tra due passi successivi
+    inc = {}
+    for (a0, b), v in acc.items():
+        prec = max([x for x in passi if x < b], default=None)
+        if prec is None: continue
+        inc[b] = v if a0 == prec else (v - acc[(a0, prec)] if (a0, prec) in acc else nan)
+    def serie(nome): return np.stack([V.get(nome, {}).get(x, nan) for x in passi])
+    F = {}
+    for nome in ('t2', 'gu'):
+        X = serie(nome)
+        F[nome] = np.stack([X[k - 1] + (X[k] - X[k - 1]) * (h - passi[k - 1]) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
+    F['pr'] = np.stack([np.clip(inc.get(passi[k], nan), 0, None) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
+    log('  GFS: celle in Italia', n, '· campi', len(lavori))
+    return {'modello': 'gfs', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F}
+
+def calcola_gfs(M, aree, A):
+    F = M['F']; t2 = F['t2'] - 273.15; P = F['pr']; G = F['gu'] * 3.6; out = []
+    for i in range(len(aree)):
+        ia = A[i]
+        if len(ia) == 0: out.append(None); continue
+        out.append({'temperature_2m': np.median(t2[:, ia], 1), 'precipitation': np.median(P[:, ia], 1), 'wind_gusts_10m': np.median(G[:, ia], 1)})
     return out
 
 # ---------------------------------------------------------------- calcoli per area
@@ -629,9 +730,12 @@ def main():
     except Exception as e: log('  ECMWF non disponibile:', e); recm = None
     log('run disponibili: ICON-2I', r2i, '· ICON-EU', reu, '· ECMWF', recm)
     nuovoecm = recm is not None and (a.forza or stato.get('ecmwf', {}).get('run') != recm.strftime('%Y-%m-%dT%H:%MZ'))
+    try: rgfs = ultimo_run_gfs(a.prova)
+    except Exception as e: log('  GFS non disponibile:', e); rgfs = None
+    nuovogfs = rgfs is not None and (a.forza or stato.get('gfs', {}).get('run') != rgfs.strftime('%Y-%m-%dT%H:%MZ'))
     nuovo2i = a.forza or stato.get('icon2i', {}).get('run') != r2i.strftime('%Y-%m-%dT%H:%MZ')
     nuovoeu = a.forza or stato.get('iconeu', {}).get('run') != reu.strftime('%Y-%m-%dT%H:%MZ')
-    if not (nuovo2i or nuovoeu or nuovoecm):
+    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
 
@@ -737,6 +841,19 @@ def main():
             log('ECMWF scritto in %.0f s' % (time.time() - t0))
         except Exception as e:
             log('  ECMWF non elaborato:', e)
+    # GFS: solo per il confronto tra modelli (temperatura, precipitazione, raffiche)
+    if nuovogfs:
+        try:
+            t0 = time.time(); cart = os.path.join(a.cache, 'grib_gfs')
+            Mg = carica_gfs(cart, rgfs, a.prova)
+            import shutil; shutil.rmtree(cart, ignore_errors=True)
+            Ag, _ = appartenenze_in_cache(a.cache, impr, 'gfs', aree, Mg)
+            scrivi(dest, Mg, aree, calcola_gfs(Mg, aree, Ag), [None] * len(aree), [len(x) for x in Ag], mappe=False)
+            stato['gfs'] = {'run': rgfs.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
+            json.dump(stato, open(stato_f, 'w'))
+            log('GFS scritto in %.0f s' % (time.time() - t0))
+        except Exception as e:
+            log('  GFS non elaborato:', e)
     log('fatto:', stato)
 
 def appartenenze_in_cache(cache, impr, modello, aree, M):
