@@ -35,7 +35,10 @@ def estrai(mh, run, nome, prodotti, livelli, passi, cartella, log):
     """una estrazione completa: chiedi, aspetta, scarica, cancella. Restituisce il percorso del GRIB."""
     it = campi(mh, run)
     P = [p for p in it.get('product', []) if p.get('desc') in prodotti]
-    L = [l for l in it.get('level', []) if l.get('style') == 'GRIB2S' and l.get('level_type') == 150 and l.get('value') in livelli]
+    # i livelli interni compaiono come strati (livello N, N+1): il numero è il primo
+    L = [{kk: vv for kk, vv in l.items() if vv is not None} for l in it.get('level', [])
+         if (l.get('style') == 'GRIB2S' and l.get('level_type') == 150 and l.get('value') in livelli)
+         or (l.get('style') == 'GRIB2D' and l.get('l1') == 150 and l.get('value1') in livelli)]
     T = [t for t in it.get('timerange', []) if t.get('stat_type') == 254 and _ore(t) in passi]
     if not P or not L or not T: raise RuntimeError(f'livelli del modello non ancora disponibili ({nome})')
     corpo = {'request_name': f'meteol-{nome}-{run:%Y%m%d%H}', 'dataset_names': [DS],
