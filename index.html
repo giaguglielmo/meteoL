@@ -916,16 +916,7 @@ async function prendi(u,signal){
   if(text.length<4e5)try{localStorage.setItem(key,JSON.stringify({t:Date.now(),j}))}catch(e){try{for(const k of Object.keys(localStorage))if(/^meteo[lr]?:[0-9a-z]+$/.test(k)&&!/:(luogo|percorso)$/.test(k))localStorage.removeItem(k)}catch(e2){}}
   return j;
 }
-async function scarica(model,vars,P,unici=true){
-  // dal giorno prima: il run di partenza può essere di ieri sera
-  const start=iso(giorno(-1)),end=iso(giorno(3));
-  const u=`${API}?latitude=${P.map(p=>p[0]).join(',')}&longitude=${P.map(p=>p[1]).join(',')}&hourly=${vars}&models=${model}&timezone=Europe/Rome&start_date=${start}&end_date=${end}&cell_selection=nearest`;
-  const j=await prendi(u);
-  const L=Array.isArray(j)?j:[j],vis=new Set();
-  const hs=(unici?L.filter(p=>{const k=p.latitude+','+p.longitude;if(vis.has(k))return false;vis.add(k);return true}):L).map(p=>p.hourly);
-  hs.forEach(h=>{if(h)h._tm=timeMap(h)});
-  return hs;
-}
+
 // una sola richiesta per modello (mappa, grafici, tabella e preannuncio): Open-Meteo conta ogni punto come una chiamata
 
 // ---------- scala Beaufort 0–12: colore e simbolo ----------
@@ -1032,23 +1023,7 @@ function stimaRun(m){const[p,r]=RUN_PASSO[m]||[3,4],h=p*3600000;return Math.floo
 function runEff(m){const ts=S.runTs[m],age=Date.now()-ts*1000;return(Number.isFinite(ts)&&age<30*3600000&&age>-3600000)?{ts,stima:false}:{ts:stimaRun(m),stima:true}}
 function t0Mod(m){const d=new Date(runEff(m).ts*1000);d.setMinutes(0,0,0);return d}
 
-async function aggiornaRun(m=S.mod){
-  const slug=RUN_META[m];
-  if(m===S.mod)$('run-info').textContent=`${nomeMod(m)} · run in verifica…`;
-  try{
-    const u=`https://openmeteo.s3.amazonaws.com/data/${slug}/static/meta.json`;
-    const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('metadati non disponibili');
-    const j=await r.json(),run=formatRun(Number(j.last_run_initialisation_time));
-    if(!run)throw new Error('timestamp assente');
-    if(S.dati?.[m]?.pub)return;   // run già noto dai dati elaborati da MeteoL
-    S.runTs[m]=Number(j.last_run_initialisation_time);
-    const ef=runEff(m);S.runLabel[m]=ef.stima?`${formatRun(ef.ts)} (stimato: metadati fermi al ${run})`:run;
-    if(m===S.mod)$('run-info').textContent=`${nomeMod(m)} · run ${S.runLabel[m]} · orario UTC`;if(m===S.mod&&location.hash==='#preannuncio')gPreannuncio();
-  }catch(e){
-    S.runTs[m]=null;S.runLabel[m]=`${formatRun(stimaRun(m))} (stimato)`;
-    if(m===S.mod)$('run-info').textContent=`${nomeMod(m)} · run ${S.runLabel[m]} · orario UTC`;if(m===S.mod&&location.hash==='#preannuncio')gPreannuncio();
-  }
-}
+
 
 const VARS='precipitation,temperature_2m,wind_gusts_10m,wind_speed_10m,wind_direction_10m,snowfall';
 const IDX=',weather_code,cape,temperature_850hPa,dew_point_850hPa,temperature_700hPa,dew_point_700hPa,temperature_500hPa';
@@ -1650,17 +1625,9 @@ function puntiEcm(loc){
 }
 async function caricaEcmwf(loc,g){
   S.ecm=null;
-  // prima i dati elaborati da MeteoL; Open-Meteo solo se mancano o sono vecchi
-  const h=await pubblicatoId('ecmwf_ifs',idArea(loc));if(g!==S.gen)return;
-  if(h){S.ecm={cel:[h],pub:true};try{renderHome();tabella3h()}catch(e){console.error(e)}return}
-  const P=puntiEcm(loc),v='temperature_2m,precipitation,snowfall,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,dew_point_2m';
-  const q=`latitude=${P.map(p=>p[0]).join(',')}&longitude=${P.map(p=>p[1]).join(',')}&hourly=${v}&timezone=Europe/Rome&forecast_days=${GIORNI_MAX}&cell_selection=land`;
-  let j=null;
-  for(const m of['ecmwf_ifs','ecmwf_ifs025']){try{j=await prendi(`${API}?${q}&models=${m}`);if(!j.error)break}catch(e){j=null}}
-  if(g!==S.gen||!j||j.error)return;
-  const cel=(Array.isArray(j)?j:[j]).map(x=>{const h=x.hourly;if(h){h._tm=timeMap(h);h._elev=x.elevation}return h}).filter(Boolean);
-  S.ecm={cel,n:P.length};
-  try{renderHome();tabella3h()}catch(e){console.error(e)}
+  // ECMWF elaborato da MeteoL
+  const h=await pubblicatoId('ecmwf_ifs',idArea(loc));if(g!==S.gen||!h)return;
+  S.ecm={cel:[h],pub:true};try{renderHome();tabella3h()}catch(e){console.error(e)}
 }
 
 // =====================================================================
@@ -2000,15 +1967,10 @@ async function meteoPercorso(P){
     const H=await Promise.all(manca.map(i=>pubblicatoId(m,A[i].id)));
     manca.forEach((i,k)=>{if(H[k])out[i]=H[k]});
   }
-  // tappe con dati non aggiornati (o sul bordo dei confini): per ora Open-Meteo come ripiego, solo per quelle
-  const resto=P.map((_,i)=>i).filter(i=>!out[i]);
-  if(resto.length){
-    const Q=resto.map(i=>P[i]);
-    const q=`latitude=${Q.map(p=>p[0].toFixed(3)).join(',')}&longitude=${Q.map(p=>p[1].toFixed(3)).join(',')}&hourly=precipitation,snowfall,snow_depth,weather_code,temperature_2m,dew_point_2m,wind_gusts_10m,wind_speed_10m&timezone=Europe/Rome&forecast_days=3&cell_selection=nearest`;
-    let j;try{j=await prendi(`${API}?${q}&models=italia_meteo_arpae_icon_2i`)}catch(e){j=await prendi(`${API}?${q}&models=icon_eu`)}
-    (Array.isArray(j)?j:[j]).forEach((x,k)=>{const h=x.hourly;if(h)h._tm=timeMap(h);out[resto[k]]=h});
-  }
-  RT.fonteMeteo={meteol:P.length-resto.length,om:resto.length};
+  // tappe senza dati (fuori dai confini, in mare): si usa la tappa più vicina che li ha
+  const resto=P.map((_,i)=>i).filter(i=>!out[i]),ok=P.map((_,i)=>i).filter(i=>out[i]);
+  if(ok.length)resto.forEach(i=>{const k=ok.reduce((b,x)=>Math.abs(x-i)<Math.abs(b-i)?x:b,ok[0]);out[i]=out[k]});
+  RT.fonteMeteo={meteol:P.length-resto.length,vicine:resto.length};
   return out;
 }
 // ---------- riga "da dove arriva la previsione" nella pagina principale ----------
@@ -2048,8 +2010,8 @@ function sfondoMappa(map,extra=''){
 // =====================================================================
 // Attività: se si può fare, come, e la fascia oraria migliore
 // Base: previsione MeteoL dell'area (ICON-2I o ICON-EU elaborati);
-// in più, solo quando si apre la scheda: indice UV, evapotraspirazione,
-// nubi basse/medie/alte, visibilità e pioggia dei giorni passati (Open-Meteo);
+// in più: indice UV, evapotraspirazione, nubi basse/medie/alte e pioggia dei giorni passati,
+// tutti calcolati da MeteoL;
 // mare dal modello marino già caricato; Luna calcolata qui.
 // =====================================================================
 const VOTI=[['Ottimo','#1f8a4c'],['Buono','#7cb342'],['Così così','#e9a23b'],['Sconsigliato','#c9473d']];
@@ -2076,10 +2038,7 @@ async function caricaExtraAtt(){
   if(S.att?.gen===g)return S.att.pr;
   // MeteoL (ICON-2I con i campi Meteo-Hub): UV, nubi per quota ed evaporazione già pronte, e le ore passate
   const M=extraMeteoL();
-  if(M&&M._oreP>=60){S.att={gen:g,pr:Promise.resolve(),h:M,meteol:true};return S.att.pr}
-  const u=`${API}?latitude=${(+l.lat).toFixed(3)}&longitude=${(+l.lon).toFixed(3)}&hourly=uv_index,et0_fao_evapotranspiration,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,apparent_temperature,relative_humidity_2m,precipitation&timezone=Europe/Rome&past_days=3&forecast_days=4`;
-  const pr=prendi(u).then(j=>{if(g!==S.gen)return;if(j.error)throw new Error(j.reason);const h=j.hourly;h._tm=timeMap(h);S.att.h=h;if(!$('v-att').hidden)renderAttivita()}).catch(()=>{if(g===S.gen&&S.att)S.att.errore=true});
-  S.att={gen:g,pr};return pr;
+  S.att={gen:g,pr:Promise.resolve(),h:M,meteol:!!M,errore:!M};return S.att.pr;
 }
 function extraMeteoL(){
   const c=['italia_meteo_arpae_icon_2i',S.mod].map(m=>celleModello(m)[0]).find(h=>h?.uv_index);if(!c)return null;
@@ -2276,7 +2235,7 @@ function renderAttivita(){
   let tv='';try{tv=cardPiatto(ATT.g)}catch(e){console.error(e)}
   // in fondo: prima le attività non disponibili, per ultimo il piatto del giorno
   box.innerHTML=H.filter(x=>!x.startsWith('<article class="att off"')).concat(H.filter(x=>x.startsWith('<article class="att off"'))).join('')+tv;
-  $('att-nota').textContent=`Valutazione ora per ora dalla previsione ${nomeMod(S.mod)}${celleModello(S.mod)[0]?._n?' elaborata da MeteoL':''}${S.att?.meteol?'; indice UV, nubi per quota ed evapotraspirazione calcolati da MeteoL':S.att?.h&&extraMeteoL()?'; indice UV e nubi per quota da MeteoL; pioggia dei giorni scorsi ed evapotraspirazione da Open-Meteo':S.att?.h?'; indice UV, nubi per quota, visibilità, evapotraspirazione e pioggia dei giorni scorsi da Open-Meteo':S.att?.errore?'; dati aggiuntivi (UV, nubi per quota, evapotraspirazione) non disponibili':''}${costa?(ONDA?.fonte==='meteol'?'; mare dal modello WW3 di ItaliaMeteo':'; mare dal modello marino di Open-Meteo'):''}. Ogni ora ha un punteggio da 0 a 100 (80 ottimo, 60 buono, 40 così così); la fascia sottolineata è la migliore. Tocca una casella per il punteggio di quell'ora.`;
+  $('att-nota').textContent=`Valutazione ora per ora dalla previsione ${nomeMod(S.mod)}${celleModello(S.mod)[0]?._n?' elaborata da MeteoL':''}${S.att?.meteol?'; indice UV, nubi per quota ed evapotraspirazione calcolati da MeteoL':S.att?.errore?'; dati aggiuntivi (UV, nubi per quota, evapotraspirazione) non disponibili':''}${costa&&ONDA?.fonte==='meteol'?'; mare dal modello WW3 di ItaliaMeteo':''}. Ogni ora ha un punteggio da 0 a 100 (80 ottimo, 60 buono, 40 così così); la fascia sottolineata è la migliore. Tocca una casella per il punteggio di quell'ora.`;
 }
 function lunaSvg(f){
   // parte illuminata: f 0 nuova, .5 piena; crescente illuminata a destra
@@ -2998,7 +2957,7 @@ async function spMio(mod){
 async function spCarica(mod){
   const p=spPunto();if(!p)return null;const k=mod+'|'+p.join(',');
   if(SP.cache.has(k))return SP.cache.get(k);
-  if(SP_MIO[mod]){const pr=spMio(mod).catch(()=>null).then(j=>j||spOM(mod,p));SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr}
+  if(SP_MIO[mod]){const pr=spMio(mod).then(j=>{if(!j)throw new Error('dati non ancora pronti');return j});SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr}
   return spOM(mod,p,k);
 }
 function spOM(mod,p,k){
@@ -3357,11 +3316,8 @@ function nomeLuogo(){const l=S.loc;if(!l)return'';if(l.zona)return l.tipoZona===
 function puntoSelezione(){return[S.loc.lat,S.loc.lon]}
 
 // ---------- scaricamento dati per l'area ----------
-async function scaricaArea(model,vars,P,base=API){
-  const u=`${base}?latitude=${P.map(p=>p[0]).join(',')}&longitude=${P.map(p=>p[1]).join(',')}&hourly=${vars}&models=${model}&timezone=Europe/Rome&past_days=1&forecast_days=4&cell_selection=nearest`;
-  const j=await prendi(u),L=Array.isArray(j)?j:[j];
-  return L.map(x=>{const h=x.hourly;if(h){h._tm=timeMap(h);h._elev=x.elevation}return h}).filter(Boolean);
-}
+// tutte le previsioni vengono dai dati elaborati da MeteoL: nessun servizio esterno di ripiego
+async function scaricaArea(){throw new Error('previsione MeteoL non ancora pronta per quest\'area')}
 // ---------- previsioni già elaborate e pubblicate sul sito (GitHub Actions) ----------
 const DIR_MOD={italia_meteo_arpae_icon_2i:'icon2i',icon_eu:'iconeu',ecmwf_ifs:'ecmwf',gfs:'gfs'};
 const slugId=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -3418,13 +3374,13 @@ async function caricaDettagli(){
   const loc=S.loc,g=S.gen;if(!loc)return;
   if(S.dettGen!==g){S.dettGen=g;
   const C=[[+loc.lat.toFixed(3),+loc.lon.toFixed(3)]];
-  // confronto tra modelli: prima i dati elaborati da MeteoL (ECMWF e GFS), Open-Meteo solo come ripiego
+  // confronto tra modelli: ECMWF e GFS elaborati da MeteoL
   const id=idArea(loc);
   for(const[m,pub]of[['ecmwf_ifs025','ecmwf_ifs'],['gfs_seamless','gfs']]){try{const h=await pubblicatoId(pub,id);if(g!==S.gen){S.dettGen=null;return}
-    if(h){S.confronto[m]=[h];continue}
-    const cel=await scaricaArea(m,'precipitation,temperature_2m,wind_gusts_10m',C);if(g!==S.gen){S.dettGen=null;return};S.confronto[m]=cel}catch(e){}}
-  try{const E={p:[],g:[],nomi:[]};
-    for(const[m,nome]of[['icon_eu','ICON-EU'],['ecmwf_ifs025','ECMWF']]){try{const[h]=await scaricaArea(m,'precipitation,wind_gusts_10m',C,ENS);E.membri=E.membri||[];E.membri.push(h);E.nomi.push(nome)}catch(e){}}
+    if(h)S.confronto[m]=[h]}catch(e){}}
+  // probabilità: simulazioni d'insieme ECMWF ed ECMWF AI elaborate da MeteoL (le stesse degli spaghi)
+  try{const E={membri:[],nomi:[]};
+    for(const[m,nome]of[['ecmwf_ifs025','ECMWF'],['ecmwf_aifs025_ensemble','ECMWF AI']]){try{const j=await spMio(m);if(j){E.membri.push(j.hourly);E.nomi.push(nome)}}catch(e){}}
     if(g!==S.gen){S.dettGen=null;return};S.ens=E}catch(e){}
   }
   if(g!==S.gen)return;
@@ -3578,14 +3534,19 @@ function gModelli(){
 }
 function tEnsemble(){
   const E=S.ens,el=$('ens');if(!E||!E.membri?.length){el.innerHTML='<tr><td>Probabilità non ancora disponibili.</td></tr>';return}
-  const t0=t0Mod(S.mod),keys=chiaviT0(t0),P=[],G=[];
-  for(const h of E.membri){if(!h)continue;h._tm=h._tm||timeMap(h);for(const k of Object.keys(h)){if(/^precipitation(_member\d+)?$/.test(k))P.push(keys.map(key=>{const i=h._tm.get(key);return i==null?NaN:somma(h[k],i)}));if(/^wind_gusts_10m(_member\d+)?$/.test(k))G.push(keys.map(key=>{const i=h._tm.get(key);return i==null?NaN:massimo(h[k],i)}))}}
-  const righe=[['Pioggia ≥ 1 mm',P,1],['Pioggia ≥ 5 mm',P,5],['Pioggia ≥ 10 mm',P,10],['Pioggia ≥ 20 mm',P,20],['Raffiche ≥ 50 km/h',G,50],['Raffiche ≥ 75 km/h',G,75]];
-  const gruppi=[];keys.forEach((k,i)=>{const d=new Date(k);const lab=cap(GG[d.getDay()])+' '+d.getDate();if(!gruppi.length||gruppi.at(-1).lab!==lab)gruppi.push({lab,n:1});else gruppi.at(-1).n++});
-  el.innerHTML=`<tr><th></th>${gruppi.map(g=>`<th colspan="${g.n}" class="c">${g.lab}</th>`).join('')}</tr><tr><th>Soglia nelle 3 ore</th>${keys.map(k=>`<th class="c n">${k.slice(11,13)}</th>`).join('')}</tr>`+
-    righe.map(([t,M,s])=>`<tr><td>${t}</td>${keys.map((_,k)=>{const v=M.map(m=>m[k]).filter(Number.isFinite),pr=v.length?Math.round(100*v.filter(x=>x>=s).length/v.length):NaN;
-      return`<td class="c" style="background:rgba(${s>=50?'214,32,32':'31,63,120'},${(pr||0)/110});color:${pr>55?'#fff':'#1c2733'}">${Number.isFinite(pr)?pr:'–'}</td>`}).join('')}</tr>`).join('');
-  $('nota-ens').textContent=`Quante volte su 100 le ${P.length} simulazioni d'insieme (${E.nomi.join(' ed ')}) superano la soglia nelle 3 ore, nel punto centrale del comune. Le ore indicano l'inizio di ogni blocco.`;
+  // blocchi di 6 ore (00-06, 06-12, 12-18, 18-24 UTC) per tre giorni a partire da quello in corso; il valore a fine blocco è la pioggia delle 6 ore prima
+  const ora=Date.now(),fine=[];const T0=E.membri[0].time.map(t=>Date.parse(t));
+  T0.forEach(t=>{if(t>ora&&t<=ora+72*36e5)fine.push(t)});
+  const P=[],V=[];
+  for(const h of E.membri){const tm=new Map(h.time.map((t,i)=>[Date.parse(t),i]));
+    for(const k of Object.keys(h)){if(/^precipitation(_member\d+)?$/.test(k))P.push(fine.map(t=>{const i=tm.get(t);return i==null?NaN:h[k][i]}));
+      if(/^wind_speed_10m(_member\d+)?$/.test(k))V.push(fine.map(t=>{const i=tm.get(t),a=tm.get(t-6*36e5);return i==null?NaN:Math.max(h[k][i],a==null?-Infinity:h[k][a])}))}}
+  const righe=[['Pioggia ≥ 1 mm',P,1],['Pioggia ≥ 5 mm',P,5],['Pioggia ≥ 10 mm',P,10],['Pioggia ≥ 20 mm',P,20],['Vento medio ≥ 30 km/h',V,30],['Vento medio ≥ 50 km/h',V,50]];
+  const gruppi=[];fine.forEach(t=>{const d=new Date(t-6*36e5),lab=cap(GG[d.getDay()])+' '+d.getDate();if(!gruppi.length||gruppi.at(-1).lab!==lab)gruppi.push({lab,n:1});else gruppi.at(-1).n++});
+  el.innerHTML=`<tr><th></th>${gruppi.map(g=>`<th colspan="${g.n}" class="c">${g.lab}</th>`).join('')}</tr><tr><th>Soglia nelle 6 ore</th>${fine.map(t=>`<th class="c n">${hh(new Date(t-6*36e5))}</th>`).join('')}</tr>`+
+    righe.map(([t,M,s])=>`<tr><td>${t}</td>${fine.map((_,k)=>{const v=M.map(m=>m[k]).filter(Number.isFinite),pr=v.length?Math.round(100*v.filter(x=>x>=s).length/v.length):NaN;
+      return`<td class="c" style="background:rgba(${s>=30&&M===V?'214,32,32':'31,63,120'},${(pr||0)/110});color:${pr>55?'#fff':'#1c2733'}">${Number.isFinite(pr)?pr:'–'}</td>`}).join('')}</tr>`).join('');
+  $('nota-ens').textContent=`Quante volte su 100 le ${P.length} simulazioni d'insieme (${E.nomi.join(' ed ')}, dati aperti ECMWF elaborati da MeteoL) superano la soglia nelle 6 ore, nel punto di griglia più vicino. Le ore indicano l'inizio di ogni blocco; il vento è quello medio a 10 m all'inizio o alla fine del blocco.`;
 }
 function tTecnica(){
   const t0=t0Mod(S.mod),keys=chiaviT0(t0),i2=celleModello('italia_meteo_arpae_icon_2i'),eu=celleModello('icon_eu');if(!eu.length&&!i2.length)return;
@@ -4048,18 +4009,8 @@ async function caricaMare(loc,g){
     if(r.ok){const d=await r.json(),ts=Date.parse(d.run.replace('Z',':00Z'));
       if(Number.isFinite(ts)&&Date.now()-ts<40*3600e3){if(g!==S.gen)return;
         const h={time:d.time};ONDA={gen:g,time:d.time,_tm:timeMap(h),hs:d.hs.map(v=>v??NaN),dir:d.dir.map(v=>v??NaN),tp:d.tp.map(v=>v??NaN),sst:(d.sst||d.time.map(()=>null)).map(v=>v??NaN),km:Math.round(d.km),fonte:'meteol'};return}}}}catch(e){}
-  try{
-    const P=puntiMare(loc);
-    const u=`https://marine-api.open-meteo.com/v1/marine?latitude=${P.map(p=>p[0]).join(',')}&longitude=${P.map(p=>p[1]).join(',')}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature&cell_selection=sea&timezone=Europe/Rome&past_days=1&forecast_days=4`;
-    const raw=await prendi(u),L0=(Array.isArray(raw)?raw:[raw]).map((x,i)=>({x,d:x?.hourly?distM(P[i],[x.latitude,x.longitude]):Infinity})).filter(o=>o.x?.hourly&&o.x.hourly.wave_height?.some(Number.isFinite));
-    if(!L0.length)throw new Error('nessuna cella di mare');
-    // celle di mare più vicine al comune (le altre sarebbero un altro tratto di costa)
-    const dmin=Math.min(...L0.map(o=>o.d)),L=L0.filter(o=>o.d<=dmin+12e3).map(o=>o.x),first=L[0].hourly;
-    const col=k=>first.time.map((_,i)=>L.map(x=>x.hourly?.[k]?.[i]).filter(Number.isFinite));
-    const dirm=a=>{if(!a.length)return NaN;const u=a.reduce((s,d)=>s+Math.sin(d*Math.PI/180),0),v=a.reduce((s,d)=>s+Math.cos(d*Math.PI/180),0);return(Math.atan2(u,v)*180/Math.PI+360)%360};
-    if(g!==S.gen)return;
-    ONDA={gen:g,time:first.time,_tm:timeMap(first),hs:col('wave_height').map(a=>a.length?med(a):NaN),dir:col('wave_direction').map(dirm),tp:col('wave_period').map(a=>a.length?med(a):NaN),sst:col('sea_surface_temperature').map(a=>a.length?med(a):NaN),km:Math.round(dmin/1000),fonte:'om'};
-  }catch(e){if(g===S.gen)ONDA={gen:g,errore:e.message}}
+  // nessun file aggiornato: niente mare (nessun servizio esterno di ripiego)
+  if(g===S.gen)ONDA={gen:g,errore:'mare non disponibile'};
 }
 const mareOk=()=>!!(ONDA&&ONDA.gen===S.gen&&ONDA.hs);
 function mareRilevante(){return mareOk()}
@@ -4117,6 +4068,18 @@ function renderMare(){
       [g[4]||'#0b3d78',`Onde: <b>${fmt(v,1)} m</b> · ${g[3].toLowerCase()} (Douglas ${g[0]})`],
       Number.isFinite(DR[o])?['',`Provengono da ${dir16(DR[o])}`]:null,
       Number.isFinite(sst)?['',`<span class="estr">Acqua a ${fmt(sst,0)} °C</span>`]:null]}}).filter(Boolean),{y0:f.m.t,y1:f.m.t+f.h});
+}
+
+// ---------- MeteoL usa solo dati elaborati da sé: nessuna chiamata a servizi meteo esterni ----------
+// (sostituisce le funzioni della base comune con MeteoRoma che scaricavano da Open-Meteo)
+async function scarica(){throw new Error('previsione MeteoL non ancora pronta per quest\'area')}
+// il run viene dai file pubblicati; se mancano si stima dall'orario tipico di uscita
+async function aggiornaRun(m=S.mod){
+  const d=S.dati?.[m];
+  if(d?.pub){S.runTs[m]=d.pub.run;S.runLabel[m]=formatRun(d.pub.run)}
+  else{S.runTs[m]=null;S.runLabel[m]=`${formatRun(stimaRun(m))} (stimato)`}
+  if(m===S.mod)$('run-info').textContent=`${nomeMod(m)} · run ${S.runLabel[m]} · orario UTC${d?.pub?' · elaborato da MeteoL':''}`;
+  if(m===S.mod&&location.hash==='#preannuncio')gPreannuncio();
 }
 
 }
