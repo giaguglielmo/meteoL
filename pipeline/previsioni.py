@@ -582,7 +582,8 @@ def calcola(M, aree, A, N, extra=None, mh=None):
             # campi nativi di ICON-2I da Meteo-Hub
             r['wind_gusts_10m'] = np.fmax(med(mh['gust']) * 3.6, r['wind_speed_10m'])
             r['freezing_level_height'] = med(mh['hzero'])
-            r['snowfall_height'] = med(mh['snowlim'])
+            sl = mh['snowlim'][:, ia]                                      # manca dove l'aria è tutta sopra o sotto zero
+            r['snowfall_height'] = np.array([np.median(x[np.isfinite(x)]) if np.isfinite(x).any() else np.nan for x in sl])
             r['cape'] = np.percentile(mh['cape'][:, inn], 90, axis=1)
             r['thunderstorm_probability'] = np.mean(ts_mh[:, inn], axis=1) * 100
             r['lightning_potential'] = np.percentile(mh['lpi'][:, inn], 90, axis=1)
