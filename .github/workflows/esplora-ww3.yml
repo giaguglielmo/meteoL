@@ -1,0 +1,48 @@
+# Prova una tantum: legge la struttura del modello marino WW3 da Meteo-Hub (ARCO) e la scrive nel log.
+name: Esplora WW3 (prova)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esplora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installa le librerie
+        run: pip install xarray zarr fsspec aiohttp requests numpy
+      - name: Leggi la struttura
+        env:
+          METEOHUB_USER: ${{ secrets.METEOHUB_USER }}
+          METEOHUB_ARCO_KEY: ${{ secrets.METEOHUB_ARCO_KEY }}
+        run: |
+          python - <<'EOF'
+          import base64, os, json, time, urllib.request
+          import numpy as np, xarray as xr
+          u, k = os.environ['METEOHUB_USER'], os.environ['METEOHUB_ARCO_KEY']
+          tok = base64.b64encode(f'{u}:{k}'.encode()).decode()
+          base = 'https://meteohub.agenziaitaliameteo.it/api/arco/ww3.zarr'
+          for p in ('/.zmetadata', '/zarr.json', '/.zgroup'):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(base + p, headers={'Authorization': 'Basic ' + tok}), timeout=60)
+                  b = r.read(); print(p, 'HTTP', r.status, len(b), 'byte'); print(b[:3000].decode(errors='replace'))
+              except Exception as e: print(p, 'errore', e)
+          t0 = time.time()
+          ds = xr.open_dataset(base, engine='zarr', chunks={}, consolidated=True, storage_options={'headers': {'Authorization': 'Basic ' + tok}})
+          print(ds); print('aperto in', round(time.time() - t0, 1), 's')
+          for v in ds.variables: print(v, ds[v].dims, ds[v].dtype, ds[v].attrs, getattr(ds[v].data, 'chunksize', None))
+          print('attributi', ds.attrs)
+          frt = ds['forecast_reference_time'].values; print('corse', frt[-5:], len(frt))
+          print('time', ds['time'].values[:8], '...', ds['time'].values[-3:], len(ds['time']))
+          lat = ds['latitude'].values; lon = ds['longitude'].values
+          print('nodi', lat.shape, np.nanmin(lat), np.nanmax(lat), np.nanmin(lon), np.nanmax(lon))
+          t0 = time.time(); hs = ds['hs'].isel(forecast_reference_time=-1).values
+          print('hs ultima corsa', hs.shape, 'letta in', round(time.time() - t0, 1), 's', np.nanmax(hs), np.isnan(hs).mean())
+          it = (lat > 35) & (lat < 47.5) & (lon > 6) & (lon < 19.5); print('nodi intorno all Italia', int(it.sum()))
+          EOF
