@@ -2980,12 +2980,31 @@ const SP_VAR=[
 ];
 const SP={mod:'ecmwf_ifs025',var:'temperature_2m',cache:new Map()};
 function spPunto(){const l=S.loc;if(!l)return null;return[+(+l.lat).toFixed(2),+(+l.lon).toFixed(2)]}
+// ECMWF e ECMWF AI: dati aperti ECMWF elaborati da MeteoL (dati/ens/<ifs|aifs>/<lat*4>_<lon*4>.json), un passo ogni 6 ore
+const SP_MIO={ecmwf_ifs025:'ifs',ecmwf_aifs025_ensemble:'aifs'};
+async function spMio(mod){
+  const l=S.loc,cart=SP_MIO[mod];if(!l||!cart)return null;
+  const i0=Math.round(+l.lat*4),j0=Math.round(+l.lon*4);
+  const C=[[0,0]];for(let r=1;r<=2;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.max(Math.abs(a),Math.abs(b))===r)C.push([a,b]);
+  for(const[a,b]of C){let d;try{const r=await fetch(`dati/ens/${cart}/${i0+a}_${j0+b}.json`,{cache:'no-cache'});if(!r.ok)continue;d=await r.json()}catch(e){continue}
+    const ts=Date.parse(d.run.replace('Z',':00Z'));if(!Number.isFinite(ts)||Date.now()-ts>40*3600e3)return null;
+    // stessa forma dei dati di Open-Meteo: la simulazione 0 è il controllo, le altre _memberNN
+    const time=d.time.map(t=>t.replace('Z',':00Z')),hourly={time};
+    for(const[v,M]of Object.entries(d.m))M.forEach((y,n)=>{if(!y.some(x=>x!=null))return;hourly[n?`${v}_member${String(n).padStart(2,'0')}`:v]=y.map(x=>x==null?NaN:x)});
+    const det=d.det?{hourly:{time,...Object.fromEntries(Object.entries(d.det).map(([v,y])=>[v,y.map(x=>x==null?NaN:x)]))}}:null;
+    return{hourly,_mio:true,_det:det,_run:ts,_lat:d.lat,_lon:d.lon}}
+  return null;
+}
 async function spCarica(mod){
   const p=spPunto();if(!p)return null;const k=mod+'|'+p.join(',');
   if(SP.cache.has(k))return SP.cache.get(k);
+  if(SP_MIO[mod]){const pr=spMio(mod).catch(()=>null).then(j=>j||spOM(mod,p));SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr}
+  return spOM(mod,p,k);
+}
+function spOM(mod,p,k){
   const u=`${ENS}?latitude=${p[0]}&longitude=${p[1]}&hourly=${SP_VAR.map(v=>v[0]).join(',')}&models=${mod}&forecast_days=16&timezone=Europe/Rome`;
   const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j});
-  SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr;
+  if(k){SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k))}return pr;
 }
 // run ufficiale (deterministico, alta risoluzione) dello stesso centro
 const SP_DET={ecmwf_ifs025:['ecmwf_ifs025','ECMWF IFS HRES'],ecmwf_aifs025_ensemble:['ecmwf_aifs025_single','ECMWF AIFS'],gfs_seamless:['gfs_seamless','GFS'],icon_seamless:['icon_seamless','ICON']};
@@ -3023,9 +3042,9 @@ async function renderSpaghi(){
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
   // run ufficiale sugli stessi istanti
-  let U=null;const jd=await spUfficiale(SP.mod);if(info[0]!==SP.mod||vv[0]!==SP.var)return;
+  let U=null;const jd=j._mio?j._det:await spUfficiale(SP.mod);if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   if(jd?.hourly?.[SP.var]){const tm=new Map(jd.hourly.time.map((t,i)=>[new Date(t).getTime(),i]));let s=0;
-    U=T.map(t=>{const i=tm.get(t);let x=i==null?NaN:jd.hourly[SP.var][i];if(SP.var==='precipitation'){if(Number.isFinite(x))s+=x;x=i==null?NaN:s}return Number.isFinite(x)?x:NaN});
+    U=T.map(t=>{const i=tm.get(t);let x=i==null?NaN:jd.hourly[SP.var][i];if(SP.var==='precipitation'){if(i!=null&&Number.isFinite(x)){s+=x;x=s}else x=NaN}return Number.isFinite(x)?x:NaN});
     if(!U.some(Number.isFinite))U=null}
   // T850: clima 1991-2020 dello stesso periodo (media e fascia normale tra 10° e 90° percentile)
   let CL=null;if(SP.var==='temperature_850hPa'){const C=await climaT850();if(info[0]!==SP.mod||vv[0]!==SP.var)return;if(C)CL=T.map(t=>climaIn(C,LOC.lat,LOC.lon,t))}
@@ -3064,7 +3083,8 @@ async function renderSpaghi(){
   SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL,U,nUff:SP_DET[SP.mod]?.[1]};$('sp-tip').hidden=true;
   spLegenda(CL,U,SP_DET[SP.mod]?.[1]);
   const fine=new Date(T.at(-1));
-  nota.textContent=`${info[2]}. Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
+  const fonte=j._mio?` Dati aperti ECMWF (CC BY 4.0) elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
+  nota.textContent=`${info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
 // lettura dei valori: linea verticale e riquadro con mediana, fascia, controllo, estremi
 function spLeggi(ev){
