@@ -815,7 +815,16 @@ def main():
     except Exception as e: log('  ensemble ECMWF non disponibile:', e)
     nuovoens = rens is not None and (a.forza or stato.get('ens', {}).get('run') != rens.strftime('%Y-%m-%dT%H:%MZ'))
     log('ensemble ECMWF:', rens, '(nuovo)' if nuovoens else '')
-    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3 or nuovoens):
+    # spaghi GEFS (NOAA) e ICON-EU-EPS (DWD)
+    altre_ens = {}
+    for chiave in ('ens_gefs', 'ens_icon'):
+        try:
+            r_, b_ = ensemble.FONTI[chiave][0]()
+            nuovo_ = a.forza or stato.get(chiave, {}).get('run') != r_.strftime('%Y-%m-%dT%H:%MZ')
+            log(f'{chiave}:', r_, '(nuovo)' if nuovo_ else '')
+            if nuovo_: altre_ens[chiave] = (r_, b_)
+        except Exception as e: log(f'  {chiave} non disponibile:', e)
+    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3 or nuovoens or altre_ens):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
 
@@ -1010,6 +1019,18 @@ def main():
             log('ensemble ECMWF in %.0f s' % (time.time() - t0))
         except Exception as e:
             log('  ensemble ECMWF non elaborato:', e)
+    for chiave, (r_, b_) in altre_ens.items():
+        try:
+            t0 = time.time()
+            ch = ensemble.punti(aree, centro_area)
+            R = ensemble.FONTI[chiave][1](r_, b_, ch, log)
+            if R:
+                ensemble.scrivi(dest, r_, ch, R, log)
+                stato[chiave] = {'run': r_.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
+                json.dump(stato, open(stato_f, 'w'))
+            log(f'{chiave} in %.0f s' % (time.time() - t0))
+        except Exception as e:
+            log(f'  {chiave} non elaborato:', e)
     log('fatto:', stato)
 
 def appartenenze_in_cache(cache, impr, modello, aree, M):
