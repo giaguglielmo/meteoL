@@ -788,9 +788,10 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 
 <section class="blocco" id="sond-box" hidden>
   <h2>Profilo dell'atmosfera</h2>
-  <p class="nota">Radiosondaggio previsto da ICON-2I, media sull'area: dal suolo (in basso) a 10 km di quota (in alto). Linea rossa la temperatura, linea blu il punto di rugiada: dove le due linee si avvicinano l'aria è satura e si formano le nubi. A destra il vento a ogni quota: la freccia indica dove va l'aria, il numero la velocità in km/h.</p>
+  <p class="nota">Radiosondaggio previsto da ICON-2I, media sull'area: dal suolo (in basso) a 10 km di quota (in alto). Linea rossa la temperatura, linea blu il punto di rugiada: dove le due linee si avvicinano l'aria è satura e si formano le nubi. A destra il vento a ogni quota: la freccia indica dove va l'aria, il numero la velocità in km/h. Le linee tratteggiate sono le adiabatiche: le marroni mostrano come si raffredda l'aria secca che sale, le verdi l'aria satura. La linea arancione segue un'aria che sale dal basso: dove resta più calda di quella intorno (area arancione) può salire da sola e formare cumuli e temporali.</p>
   <div class="segs" id="sond-ore" role="group" aria-label="Momento"></div>
-  <svg class="ch" id="sond-chart" height="380" aria-describedby="sond-testo"></svg>
+  <div class="sp-leg" id="sond-leg"><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#d63a2f" stroke-width="2.6"/></svg>Temperatura</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#2f7fd1" stroke-width="2.6"/></svg>Punto di rugiada</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#e06c00" stroke-width="2.2" stroke-dasharray="7 4"/></svg>Aria che sale dal basso</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#f28c28" fill-opacity=".3"/></svg>Energia per i temporali</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#6fb3e8" stroke-width="1.6"/></svg>0 °C</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#c9a37a" stroke-dasharray="5 4"/></svg>Adiabatiche secche</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#7fb48a" stroke-dasharray="2 3"/></svg>Adiabatiche sature</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#7d8a99" fill-opacity=".3"/></svg>Nubi</span></div>
+  <svg class="ch" id="sond-chart" height="400" aria-describedby="sond-testo"></svg>
   <ul class="sond-testo" id="sond-testo"></ul>
 </section>
 
@@ -3124,9 +3125,39 @@ function sondDati(){
   if(!h)return null;
   // livelli sotto il terreno (in montagna 1000 e 925 hPa sono "dentro" il suolo): si tolgono
   const z=h._quota?.med||0,ps=1013.25*Math.pow(1-2.2557e-5*z,5.256),D=h._sond;
-  const k=D.p.map((p,j)=>p<=ps+15?j:-1).filter(j=>j>=0);if(k.length===D.p.length)return D;
+  const k=D.p.map((p,j)=>p<=ps+15?j:-1).filter(j=>j>=0);
   const f=A=>A.map(r=>k.map(j=>r[j]));
-  return{time:D.time,p:k.map(j=>D.p[j]),t:f(D.t),td:f(D.td),ws:f(D.ws),wd:f(D.wd)};
+  return{time:D.time,p:k.map(j=>D.p[j]),t:f(D.t),td:f(D.td),ws:f(D.ws),wd:f(D.wd),h,z:z};
+}
+// ---------- termodinamica essenziale: adiabatiche e particella che sale ----------
+const TD={Rd:287.04,cp:1005.7,Lv:2.501e6,eps:.622};
+const esat=T=>6.112*Math.exp(17.67*(T-273.15)/(T-29.65));                     // hPa, T in K
+const rsat=(T,p)=>{const e=esat(T);return TD.eps*e/Math.max(p-e,1)};
+const secca=(th,p)=>th*Math.pow(p/1000,.2857);                                     // temperatura (K) lungo l'adiabatica secca
+function satura(T0,p0,p1,n=40){                                                    // dalla pressione p0 a p1 lungo la pseudoadiabatica
+  const out=[[p0,T0]];let T=T0,p=p0;const d=Math.log(p1/p0)/n;
+  for(let k=0;k<n;k++){const rs=rsat(T,p),g=(TD.Rd*T+TD.Lv*rs)/(TD.cp+TD.Lv*TD.Lv*rs*TD.eps/(TD.Rd*T*T));T+=g*d;p*=Math.exp(d);out.push([p,T])}
+  return out;
+}
+// particella che parte dal livello più basso: sale secca fino alla condensazione, poi satura
+function particella(D,i){
+  const P=D.p,t=D.t[i],td=D.td[i];if(!Number.isFinite(t[0])||!Number.isFinite(td[0]))return null;
+  const p0=P[0],T0=t[0]+273.15,Td0=Math.min(td[0],t[0])+273.15;
+  const Tl=1/(1/(Td0-56)+Math.log(T0/Td0)/800)+56,pl=p0*Math.pow(Tl/T0,1/.2857),th=T0*Math.pow(1000/p0,.2857);
+  const pts=[];for(let k=0;k<=10;k++){const p=p0+(pl-p0)*k/10;pts.push([p,secca(th,p)])}
+  satura(Tl,pl,250,50).slice(1).forEach(x=>pts.push(x));
+  // temperatura dell'ambiente interpolata (in log p) tra i livelli disponibili
+  const amb=p=>{for(let k=0;k<P.length-1;k++){if(p<=P[k]&&p>=P[k+1]&&Number.isFinite(t[k])&&Number.isFinite(t[k+1])){const f=Math.log(P[k]/p)/Math.log(P[k]/P[k+1]);return t[k]+(t[k+1]-t[k])*f+273.15}}return NaN};
+  let cape=0;for(let k=1;k<pts.length;k++){const[pa,Ta]=pts[k-1],[pb,Tb]=pts[k],ea=amb(pa),eb=amb(pb);
+    if(Number.isFinite(ea)&&Number.isFinite(eb)){const d=((Ta-ea)+(Tb-eb))/2;if(d>0)cape+=TD.Rd*d*Math.log(pa/pb)}}
+  const zbase=(D.z||QUOTE_P[p0]||0)+125*(t[0]-Math.min(td[0],t[0]));
+  return{pts,pl,Tl,cape,zbase,amb};
+}
+// nubi per strato del modello (ICON-2I) all'ora del profilo
+function nubiOra(D,i){
+  const h=D.h;if(!h?.cloud_cover_low)return null;const k=h._tm?.get(keyOf(new Date(Date.parse(D.time[i]))));if(k==null)return null;
+  const v=f=>h[f]?.[k];const L=v('cloud_cover_low'),M=v('cloud_cover_mid'),A=v('cloud_cover_high');
+  return[L,M,A].every(Number.isFinite)?{basse:L,medie:M,alte:A}:null;
 }
 function renderSondaggio(){
   const box=$('sond-box');if(!box)return;
@@ -3159,15 +3190,33 @@ function disegnaSondaggio(D,i){
   for(let T_=Math.floor((lo-50)/10)*10;T_<=hi;T_+=10){const x1=X(T_,1000),x2=X(T_,250);
     g+=`<line x1="${x1}" y1="${Y(1000)}" x2="${x2}" y2="${Y(250)}" stroke="${T_===0?'#6fb3e8':'#e6eaf0'}" stroke-width="${T_===0?1.6:1}"/>`;
     if(x1>=m.l+8&&x1<=m.l+w-8)s+=`<text x="${x1}" y="${H-m.b+14}" text-anchor="middle" font-size="10.5" fill="${T_===0?'#2f7fd1':'#5b6675'}">${T_}°</text>`}
-  // zone umide: dove temperatura e rugiada sono vicine (nubi probabili)
-  let nubi='';
-  P.forEach((p,j)=>{if(!(t[j]-td[j]<=3))return;const lpm=k=>Math.exp(-(lp(P[j])+lp(P[k]))/2)*1000;
+  // adiabatiche secche (marroni) e sature (verdi), leggere
+  const curva=(pts,c,dash)=>`<path d="${pts.map(([p,T],k)=>(k?'L':'M')+X(T-273.15,p).toFixed(1)+','+Y(p).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="${dash}" opacity=".75"/>`;
+  const PP=Array.from({length:16},(_,k)=>1000*Math.pow(.25,k/15));
+  for(let th=-30;th<=110;th+=10)g+=curva(PP.map(p=>[p,secca(th+273.15,p)]),'#c9a37a','5 4');
+  for(let tw=-12;tw<=32;tw+=4)g+=curva(satura(tw+273.15,1000,250,24),'#7fb48a','2 3');
+  // nubi per strato dal modello: fasce più scure dove la copertura è maggiore
+  const NU=nubiOra(D,i);let nubi='';
+  if(NU){const pb=Math.min(1000,P[0]+10);
+    [['basse',pb,800],['medie',800,400],['alte',400,250]].forEach(([n,a,b])=>{const c=NU[n];if(!(c>=10))return;const ya=Y(a),yb=Y(b);
+      nubi+=`<rect x="${m.l}" y="${yb}" width="${w}" height="${ya-yb}" fill="#7d8a99" fill-opacity="${(.06+.3*c/100).toFixed(2)}"/><text x="${m.l+6}" y="${yb+14}" font-size="10.5" font-weight="700" fill="#4a5664">nubi ${n} ${Math.round(c/10)*10}%</text>`})}
+  else P.forEach((p,j)=>{if(!(t[j]-td[j]<=3))return;const lpm=k=>Math.exp(-(lp(P[j])+lp(P[k]))/2)*1000;    // senza il modello: aria quasi satura
     const ya=j>0?Y(lpm(j-1)):Y(P[j]),yb=j<P.length-1?Y(lpm(j+1)):m.t;
-    nubi+=`<rect x="${m.l}" y="${yb}" width="${w}" height="${ya-yb}" fill="#9aa7b6" fill-opacity=".28"/><text x="${m.l+6}" y="${(ya+yb)/2+4}" font-size="10.5" font-weight="700" fill="#5b6675">nubi</text>`});
+    nubi+=`<rect x="${m.l}" y="${yb}" width="${w}" height="${ya-yb}" fill="#9aa7b6" fill-opacity=".28"/><text x="${m.l+6}" y="${(ya+yb)/2+4}" font-size="10.5" font-weight="700" fill="#5b6675">aria satura</text>`});
   g=nubi+g;
+  // particella: area arancione dove è più calda dell'aria intorno (energia per i temporali)
+  const PA=particella(D,i);
+  if(PA){let area='';for(let k=1;k<PA.pts.length;k++){const[pa,Ta]=PA.pts[k-1],[pb,Tb]=PA.pts[k],ea=PA.amb(pa),eb=PA.amb(pb);
+      if(Number.isFinite(ea)&&Number.isFinite(eb)&&Ta>ea&&Tb>eb)area+=`<polygon points="${X(ea-273.15,pa)},${Y(pa)} ${X(Ta-273.15,pa)},${Y(pa)} ${X(Tb-273.15,pb)},${Y(pb)} ${X(eb-273.15,pb)},${Y(pb)}" fill="#f28c28" fill-opacity=".28" stroke="none"/>`}
+    g+=area+curva(PA.pts,'#e06c00','7 4').replace('stroke-width="1"','stroke-width="2.2"').replace('opacity=".75"','opacity="1"');
+    if(PA.pl<P[0]-5)g+=`<circle cx="${X(PA.Tl-273.15,PA.pl)}" cy="${Y(PA.pl)}" r="4" fill="#fff" stroke="#e06c00" stroke-width="2"/>`}
   const linea=(v,c,dash)=>{let d='',su=false;P.forEach((p,j)=>{if(!Number.isFinite(v[j])){su=false;return}d+=(su?'L':'M')+X(v[j],p).toFixed(1)+','+Y(p).toFixed(1);su=true});return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:''}/>`};
   g+=linea(td,'#2f7fd1')+linea(t,'#d63a2f');
   P.forEach((p,j)=>{if(Number.isFinite(t[j]))g+=`<circle cx="${X(t[j],p)}" cy="${Y(p)}" r="3" fill="#d63a2f"/>`;if(Number.isFinite(td[j]))g+=`<circle cx="${X(td[j],p)}" cy="${Y(p)}" r="3" fill="#2f7fd1"/>`});
+  // scritta lungo la retta dello zero
+  {const x1=X(0,1000),y1=Y(1000),x2=X(0,250),y2=Y(250),ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+   const pz=[600,700,500,850,400,925,330,300].find(p=>X(0,p)>m.l+40&&X(0,p)<m.l+w-40),xz=pz&&X(0,pz),yz=pz&&Y(pz);
+   if(pz&&W>=500)g+=`<text x="${xz}" y="${yz}" transform="rotate(${ang.toFixed(1)} ${xz} ${yz})" dy="-4" font-size="10.5" font-weight="700" fill="#2f7fd1" text-anchor="middle">0 °C</text>`}
   s+=`<g clip-path="url(#sond-clip)">${g}</g>`;
   // valori accanto ai punti di temperatura
   P.forEach((p,j)=>{if(Number.isFinite(t[j])){const x=Math.min(X(t[j],p)+6,m.l+w-26);s+=`<text x="${x}" y="${Y(p)-5}" font-size="10.5" fill="#a32a22">${fmt(t[j],0)}°</text>`}});
@@ -3203,8 +3252,18 @@ function leggiSondaggio(D,i){
   const um=p=>ok(v(t,p))&&ok(v(td,p))&&v(t,p)-v(td,p)<=3;
   const strati=[];if(um(1000)||um(925)||um(850))strati.push('bassi');if(um(700))strati.push('medi');if(um(500)||um(250))strati.push('alti');
   const secco=P.every(p=>!ok(v(t,p))||v(t,p)-v(td,p)>=10);
-  if(strati.length)L.push(`<b>Aria umida negli strati ${strati.join(', ').replace(/, ([^,]*)$/,' e $1')}</b>: lì si formano le nubi (le fasce grigie «nubi» nel grafico).`);
+  const NU=nubiOra(D,i);
+  if(NU){const q=[['basse',NU.basse],['medie',NU.medie],['alte',NU.alte]].filter(x=>x[1]>=20);
+    if(q.length)L.push(`<b>Nubi ${q.map(([n,c])=>`${n} ${Math.round(c/10)*10}%`).join(', ').replace(/, ([^,]*)$/,' e $1')}</b> secondo il modello (le fasce grigie: più sono scure, più cielo coprono).`);
+    else L.push('<b>Poche nubi</b> a tutte le quote.')}
+  else if(strati.length)L.push(`<b>Aria umida negli strati ${strati.join(', ').replace(/, ([^,]*)$/,' e $1')}</b>: lì si formano le nubi (le fasce grigie nel grafico).`);
   else if(secco)L.push('<b>Aria secca</b> su tutta la colonna: poche nubi.');
+  const PA=particella(D,i);
+  if(PA){const zb=Math.round(PA.zbase/100)*100;
+    if(PA.cape>=1500)L.push(`<b>Molta energia per i temporali</b>: un'aria che sale dal basso resta più calda di quella intorno (area arancione, circa ${Math.round(PA.cape/100)*100} J/kg). Se parte, il temporale può essere forte.`);
+    else if(PA.cape>=500)L.push(`<b>Energia moderata per i temporali</b> (area arancione, circa ${Math.round(PA.cape/50)*50} J/kg): con un innesco, rovesci e temporali.`);
+    else if(PA.cape>=100)L.push(`<b>Poca energia per i temporali</b> (circa ${Math.round(PA.cape/10)*10} J/kg): al massimo qualche cumulo o rovescio.`);
+    if(PA.cape>=100&&zb<6000)L.push(`<b>Base delle nubi cumuliformi</b> intorno a ${zb.toLocaleString('it-IT')} m (il cerchio sulla linea arancione).`)}
   // stabilità: differenza 850–500 e indice Total Totals
   const t85=v(t,850),d85=v(td,850),t50=v(t,500);
   if(ok(t85)&&ok(d85)&&ok(t50)){const tt=t85+d85-2*t50,dl=t85-t50;
