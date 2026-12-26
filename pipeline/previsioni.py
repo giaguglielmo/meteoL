@@ -214,7 +214,7 @@ def carica_2i(path, run):
     F = {}
     for nome, d in campi.items():
         F[nome] = np.stack([d.get(h, np.full(len(lat), np.nan, np.float32)) for h in ore])
-    return {'modello': 'icon2i', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F}
+    return {'modello': 'icon2i', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F, 'sel': sel}
 
 # ---------------------------------------------------------------- ICON-EU (DWD, griglia nativa)
 DWD = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p'
@@ -537,7 +537,7 @@ def codice_tempo(p, frazione_neve, tcc, nebbia, temporale, rovesci):
     c = np.where(p >= 0.1, prec, c)
     return np.where(temporale & (p >= 0.3), 95, c)
 
-def calcola(M, aree, A, N, extra=None):
+def calcola(M, aree, A, N, extra=None, mh=None):
     """Serie orarie per area. extra: per ICON-2I, grandezze prese da ICON-EU (raffiche, zero termico, temporali)."""
     m = M['modello']; F = M['F']; T = len(M['ore'])
     if m == 'icon2i':
@@ -552,6 +552,8 @@ def calcola(M, aree, A, N, extra=None):
         fn = np.where(P > 0.05, SN / np.maximum(P, 1e-6), 0)
     vel = np.hypot(u, v) * 3.6
     Pw = massimo_mobile(P) >= SOGLIA_P
+    if mh is not None:   # temporale: codice del tempo ≥ 95 oppure indice di fulminazione alto, con ±1 ora di tolleranza
+        ts_mh = massimo_mobile(((np.nan_to_num(mh['ww']) >= 95) | (np.nan_to_num(mh['lpi']) >= 5)).astype(np.float32))
     out = []
     for i, a in enumerate(aree):
         ia, inn = A[i], N[i]
@@ -576,6 +578,25 @@ def calcola(M, aree, A, N, extra=None):
             r['thunderstorm_probability'] = np.mean(ts[:, inn], axis=1) * 100
             ww = F['WW'][:, ia].astype(int)
             r['weather_code'] = np.array([np.bincount(np.clip(x, 0, 99)).argmax() for x in ww], float)
+        elif mh is not None:
+            # campi nativi di ICON-2I da Meteo-Hub
+            r['wind_gusts_10m'] = np.fmax(med(mh['gust']) * 3.6, r['wind_speed_10m'])
+            r['freezing_level_height'] = med(mh['hzero'])
+            r['snowfall_height'] = med(mh['snowlim'])
+            r['cape'] = np.percentile(mh['cape'][:, inn], 90, axis=1)
+            r['thunderstorm_probability'] = np.mean(ts_mh[:, inn], axis=1) * 100
+            r['lightning_potential'] = np.percentile(mh['lpi'][:, inn], 90, axis=1)
+            for k, kk in (('clc_l', 'cloud_cover_low'), ('clc_m', 'cloud_cover_mid'), ('clc_h', 'cloud_cover_high')):
+                r[kk] = med(mh[k])
+            r['_ghi3'] = med(mh['ghi3'])
+            ww = np.nan_to_num(mh['ww'][:, ia], nan=0).astype(int)
+            wc = np.array([np.bincount(np.clip(x, 0, 99)).argmax() for x in ww], float)
+            # il codice del modello per la nebbia e i temporali; per pioggia e neve l'intensità mediata sull'area
+            fr = med(fn)
+            nebbia = (wc == 45) | (wc == 48)
+            tp = np.nan_to_num(r['thunderstorm_probability']) >= 30
+            rov = np.nan_to_num(r['cape']) >= 300
+            r['weather_code'] = codice_tempo(r['precipitation'], fr, r['cloud_cover'], nebbia, tp, rov).astype(float)
         else:
             e = extra[i] if extra else None
             for k in ('wind_gusts_10m', 'freezing_level_height', 'cape', 'thunderstorm_probability'):
@@ -592,7 +613,9 @@ def calcola(M, aree, A, N, extra=None):
 # ---------------------------------------------------------------- scrittura
 ARROT = {'temperature_2m': 1, 'dew_point_2m': 1, 'wind_speed_10m': 1, 'wind_direction_10m': 0, 'wind_gusts_10m': 0,
          'precipitation': 2, 'snowfall': 2, 'snow_depth': 3, 'cloud_cover': 0, 'precipitation_probability': 0,
-         'precipitation_high': 1, 'freezing_level_height': -1, 'cape': -1, 'thunderstorm_probability': 0, 'weather_code': 0}
+         'precipitation_high': 1, 'freezing_level_height': -1, 'cape': -1, 'thunderstorm_probability': 0, 'weather_code': 0,
+         'snowfall_height': -1, 'lightning_potential': 1, 'cloud_cover_low': 0, 'cloud_cover_mid': 0, 'cloud_cover_high': 0,
+         'shortwave_radiation': 0, 'uv_index': 1, 'et0_fao_evapotranspiration': 2}
 def lista(x, nd):
     out = []
     for v in x:
@@ -601,7 +624,7 @@ def lista(x, nd):
         else: out.append(round(float(v), nd))
     return out
 
-def scrivi(dest, M, aree, ris, quote, nmed, mappe=True):
+def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
     run = M['run']; m = M['modello']
     tempi = [(run + dt.timedelta(hours=h)).astimezone(ROMA).strftime('%Y-%m-%dT%H:%M') for h in M['ore']]
     base = os.path.join(dest, m); os.makedirs(os.path.join(base, 'a'), exist_ok=True); os.makedirs(os.path.join(base, 'mappa'), exist_ok=True)
@@ -613,6 +636,7 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True):
             if k in r: h[k] = lista(r[k], nd)
         doc = {'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'modello': m, 'n': int(n), 'raggio_km': RAGGIO[m], 'hourly': h}
         if q: doc['quota'] = q
+        if agg and agg.get(a['id']): doc.update(agg[a['id']])
         with open(os.path.join(base, 'a', a['id'] + '.json'), 'w') as f:
             json.dump(doc, f, separators=(',', ':'))
         if mappe and a['gruppo']: gruppi.setdefault(a['gruppo'], []).append((a, r))
@@ -704,6 +728,42 @@ def quote_dem(cache, aree, impr, passo=3, locale=None):
     json.dump(Q, open(f, 'w'))
     if not locale: import shutil; shutil.rmtree(cart, ignore_errors=True)       # i riquadri non servono più
     return Q
+
+def centro_area(ar):
+    if ar.get('pt'): return ar['pt']
+    xs = [x for p in ar['poly'] for x, y in p[0]]; ys = [y for p in ar['poly'] for x, y in p[0]]
+    return (sum(ys) / len(ys), sum(xs) / len(xs)) if xs else (42.0, 12.5)
+
+def passato_aggiorna(cache, impr, aree, run, ore, ris, tieni=96, prime=12):
+    """Conserva pioggia ed evapotraspirazione delle prime ore di ogni run ICON-2I (le più affidabili)
+    e restituisce, per ogni area, le ore già trascorse prima dell'inizio del run."""
+    f = os.path.join(cache, f'passato_{impr}.npz')
+    D = {}
+    if os.path.exists(f):
+        with np.load(f) as z:
+            if z['P'].shape[0] == len(aree):
+                for k, t in enumerate(z['tempi']): D[int(t)] = (z['P'][:, k], z['E'][:, k])
+    nan = np.full(len(aree), np.nan, np.float32)
+    for k, h in enumerate(ore[:prime]):
+        t = int((run + dt.timedelta(hours=h)).timestamp())
+        P = np.array([r['precipitation'][k] if r is not None else np.nan for r in ris], np.float32)
+        E = np.array([r['et0_fao_evapotranspiration'][k] if r is not None and 'et0_fao_evapotranspiration' in r else np.nan for r in ris], np.float32)
+        D[t] = (P, E)
+    t0 = int(run.timestamp())
+    tempi = sorted(t for t in D if t0 - tieni * 3600 < t <= t0 + prime * 3600)
+    np.savez_compressed(f, tempi=np.array(tempi), P=np.stack([D[t][0] for t in tempi], 1) if tempi else np.zeros((len(aree), 0)),
+                        E=np.stack([D[t][1] for t in tempi], 1) if tempi else np.zeros((len(aree), 0)))
+    vecchi = [t for t in tempi if t <= t0]
+    if not vecchi: return [None] * len(aree)
+    tl = [dt.datetime.fromtimestamp(t, dt.timezone.utc).astimezone(ROMA).strftime('%Y-%m-%dT%H:%M') for t in vecchi]
+    out = []
+    for i in range(len(aree)):
+        p = [D[t][0][i] for t in vecchi]; e = [D[t][1][i] for t in vecchi]
+        if not np.isfinite(p).any(): out.append(None); continue
+        d = {'time': tl, 'precipitation': lista(p, 2)}
+        if np.isfinite(e).any(): d['et0'] = lista(e, 2)
+        out.append(d)
+    return out
 
 # ---------------------------------------------------------------- principale
 def main():
@@ -808,8 +868,41 @@ def main():
         ok = np.array([j is not None for j in idx]); jj = np.array([j if j is not None else 0 for j in idx])
         for i2 in range(len(aree)):
             extra.append({kk: np.where(ok, ZX[i2, k2, jj], np.nan) for k2, kk in enumerate(K)})
-        ris2 = calcola(M2, aree, A2, N2, extra)
-        scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2])
+        # campi in più da Meteo-Hub (servono i segreti METEOHUB_USER e METEOHUB_PASSWORD)
+        Fmh = Smh = None
+        mh_prova = a.prova and os.path.exists(os.path.join(a.prova, 'mh_orari.grib'))
+        if mh_prova or (os.environ.get('METEOHUB_USER') and os.environ.get('METEOHUB_PASSWORD')):
+            try:
+                t1 = time.time()
+                import meteohub
+                cl = None if mh_prova else meteohub.MeteoHub(os.environ['METEOHUB_USER'], os.environ['METEOHUB_PASSWORD'], log=log)
+                Fmh, Smh = meteohub.carica(cl, r2i, M2['sel'], M2['ore'], A2, os.path.join(a.cache, 'grib_mh'), log=log,
+                                           prova=a.prova if mh_prova else None)
+                stato['meteohub'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': 'ok', 'fatto': adesso()}
+                log('Meteo-Hub: campi in più letti in %.0f s' % (time.time() - t1))
+            except Exception as e:
+                log('  Meteo-Hub non disponibile, uso ICON-EU per raffiche e temporali:', e)
+                stato['meteohub'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': str(e)[:200], 'fatto': adesso()}
+                Fmh = Smh = None
+        ris2 = calcola(M2, aree, A2, N2, extra, mh=Fmh)
+        agg = {}
+        if Fmh is not None:
+            import meteohub
+            for i2, (ar, r) in enumerate(zip(aree, ris2)):
+                if r is None: continue
+                la, lo = centro_area(ar)
+                q = quote[i2]['med'] if quote[i2] else 0
+                ghi, uv, et0 = meteohub.radiazione_uv_et0(la, lo, q, r2i, M2['ore'], r.pop('_ghi3'), r['temperature_2m'],
+                                                          r['dew_point_2m'], r['wind_speed_10m'])
+                r['shortwave_radiation'], r['uv_index'], r['et0_fao_evapotranspiration'] = ghi, uv, et0
+                sd = meteohub.sondaggio(Smh, i2, r2i)
+                if sd: agg[ar['id']] = {'sondaggio': sd}
+        # pioggia (ed evaporazione) delle ore passate: le prime ore di ogni run, conservate nella cache
+        try:
+            for ar, pa in zip(aree, passato_aggiorna(a.cache, impr, aree, r2i, M2['ore'], ris2)):
+                if pa: agg.setdefault(ar['id'], {})['passato'] = pa
+        except Exception as e: log('  pioggia passata non aggiornata:', e)
+        scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
         stato['icon2i'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
     # ECMWF: giorni oltre le 72 ore. Si rielabora anche quando ICON-EU porta raffiche nuove (senza riscaricare)
