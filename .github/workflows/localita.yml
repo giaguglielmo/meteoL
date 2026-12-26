@@ -1,0 +1,37 @@
+# Una volta (o quando serve aggiornare): elenco di località e frazioni da OpenStreetMap (ODbL) per la ricerca del sito.
+name: Località OSM (una volta)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  localita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strumenti
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install -q shapely
+      - name: Scarica OpenStreetMap Italia (Geofabrik)
+        run: curl -sSL --retry 3 -o italia.osm.pbf https://download.geofabrik.de/europe/italy-latest.osm.pbf && ls -lh italia.osm.pbf
+      - name: Estrai i luoghi
+        run: |
+          osmium tags-filter italia.osm.pbf n/place=city,town,village,hamlet,suburb,quarter,neighbourhood -o luoghi.osm.pbf
+          osmium export luoghi.osm.pbf -f geojsonseq -o luoghi.geojsonseq
+      - name: Assegna i comuni
+        run: python pipeline/localita.py luoghi.geojsonseq
+      - name: Salva nel repository
+        run: |
+          git config user.name "MeteoL"
+          git config user.email "actions@users.noreply.github.com"
+          git add localita.min.json
+          git commit -m "Località e frazioni da OpenStreetMap" || echo "niente di nuovo"
+          git push
