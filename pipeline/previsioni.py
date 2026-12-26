@@ -807,7 +807,15 @@ def main():
     nuovoww3 = rww3 is not None and (a.forza or stato.get('ww3', {}).get('run') != rww3.strftime('%Y-%m-%dT%H:%MZ')
                                      or not os.path.exists(os.path.join(a.cache, 'mare_serie.npz')))
     log('WW3:', rww3, '(nuovo)' if nuovoww3 else '')
-    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3):
+    # spaghi ensemble ECMWF (IFS ENS e AIFS ENS, dati aperti ECMWF): run delle 00 e delle 12
+    rens = bens = None
+    try:
+        import ensemble
+        rens, bens = ensemble.ultimo_run()
+    except Exception as e: log('  ensemble ECMWF non disponibile:', e)
+    nuovoens = rens is not None and (a.forza or stato.get('ens', {}).get('run') != rens.strftime('%Y-%m-%dT%H:%MZ'))
+    log('ensemble ECMWF:', rens, '(nuovo)' if nuovoens else '')
+    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3 or nuovoens):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
 
@@ -988,6 +996,20 @@ def main():
             log('WW3 scritto in %.0f s' % (time.time() - t0))
         except Exception as e:
             log('  WW3 non elaborato:', e)
+    if nuovoens:
+        try:
+            t0 = time.time()
+            ch = ensemble.punti(aree, centro_area)
+            R = ensemble.calcola(rens, bens, ch, log)
+            if R: ensemble.scrivi(dest, rens, ch, R, log)
+            # se manca un modello (AIFS a volte esce dopo) si riprova al giro successivo, per al massimo 10 ore
+            vecchio = dt.datetime.now(dt.timezone.utc) - rens > dt.timedelta(hours=18)
+            if R and (len(R) == len(ensemble.MODELLI) or vecchio):
+                stato['ens'] = {'run': rens.strftime('%Y-%m-%dT%H:%MZ'), 'modelli': sorted(R), 'fatto': adesso()}
+                json.dump(stato, open(stato_f, 'w'))
+            log('ensemble ECMWF in %.0f s' % (time.time() - t0))
+        except Exception as e:
+            log('  ensemble ECMWF non elaborato:', e)
     log('fatto:', stato)
 
 def appartenenze_in_cache(cache, impr, modello, aree, M):
