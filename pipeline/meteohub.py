@@ -97,6 +97,7 @@ class MeteoHub:
         R = RICHIESTE[chiave]; passi = set(R['passi'])
         prodotti, livelli, tempi, uniche = [], [], [], set()
         def aggiungi(L, x):
+            x = {kk: vv for kk, vv in x.items() if vv is not None}          # i valori nulli («- -») non filtrano nulla
             k = json.dumps(x, sort_keys=True)
             if k not in uniche: uniche.add(k); L.append(x)
         for (d, c, n), nome in R['prodotti'].items():
