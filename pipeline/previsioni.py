@@ -796,7 +796,18 @@ def main():
     nuovogfs = rgfs is not None and (a.forza or stato.get('gfs', {}).get('run') != rgfs.strftime('%Y-%m-%dT%H:%MZ'))
     nuovo2i = a.forza or stato.get('icon2i', {}).get('run') != r2i.strftime('%Y-%m-%dT%H:%MZ')
     nuovoeu = a.forza or stato.get('iconeu', {}).get('run') != reu.strftime('%Y-%m-%dT%H:%MZ')
-    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs):
+    # mare WW3 (Meteo-Hub ARCO): una corsa al giorno
+    cl_ww3 = rww3 = None
+    if os.environ.get('METEOHUB_USER') and os.environ.get('METEOHUB_ARCO_KEY'):
+        try:
+            import ww3
+            cl_ww3 = ww3.WW3(os.environ['METEOHUB_USER'], os.environ['METEOHUB_ARCO_KEY'], log=log)
+            rww3 = cl_ww3.ultima_corsa()[1]
+        except Exception as e: log('  WW3 non disponibile:', e); cl_ww3 = None
+    nuovoww3 = rww3 is not None and (a.forza or stato.get('ww3', {}).get('run') != rww3.strftime('%Y-%m-%dT%H:%MZ')
+                                     or not os.path.exists(os.path.join(a.cache, 'mare_serie.npz')))
+    log('WW3:', rww3, '(nuovo)' if nuovoww3 else '')
+    if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
 
@@ -904,6 +915,12 @@ def main():
                 if pa: agg.setdefault(ar['id'], {})['passato'] = pa
         except Exception as e: log('  pioggia passata non aggiornata:', e)
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
+        # temperatura dell'acqua per le aree costiere (serve il mare WW3 già calcolato almeno una volta)
+        if Fmh is not None and np.isfinite(Fmh.get('tg', np.array([np.nan]))).any():
+            try:
+                import ww3
+                if ww3.sst_da_icon(a.cache, impr, aree, M2, Fmh['tg'], r2i, log): ww3.scrivi(a.cache, dest, ROMA, log)
+            except Exception as e: log('  temperatura dell\'acqua non calcolata:', e)
         stato['icon2i'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
     # ECMWF: giorni oltre le 72 ore. Si rielabora anche quando ICON-EU porta raffiche nuove (senza riscaricare)
@@ -948,6 +965,17 @@ def main():
             log('GFS scritto in %.0f s' % (time.time() - t0))
         except Exception as e:
             log('  GFS non elaborato:', e)
+    # mare: WW3 di ItaliaMeteo (una corsa al giorno), solo con la chiave ARCO di Meteo-Hub
+    if nuovoww3:
+        try:
+            t0 = time.time()
+            ww3.calcola(cl_ww3, a.cache, impr, aree, log)
+            ww3.scrivi(a.cache, dest, ROMA, log)
+            stato['ww3'] = {'run': rww3.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
+            json.dump(stato, open(stato_f, 'w'))
+            log('WW3 scritto in %.0f s' % (time.time() - t0))
+        except Exception as e:
+            log('  WW3 non elaborato:', e)
     log('fatto:', stato)
 
 def appartenenze_in_cache(cache, impr, modello, aree, M):
