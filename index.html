@@ -502,6 +502,34 @@ p.nota.chiusa{display:none}
 .sond-testo li{margin:3px 0}
 #sond-ore{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
 #sond-ore .seg{flex:0 0 auto}
+/* riquadro dei valori, comune a tutti i grafici */
+.tip-graf{position:fixed;z-index:3000;pointer-events:none;background:#fff;border:1px solid #c5cdd6;border-radius:10px;box-shadow:0 6px 20px #0b2a5533;padding:9px 12px;font-size:13.5px;line-height:1.5;display:flex;flex-direction:column;min-width:180px;max-width:min(290px,calc(100vw - 16px));color:#1d2733}
+.tip-graf b:first-child{font-size:14px;margin-bottom:2px}
+.tip-graf i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px #0002}
+.tip-graf .estr{color:var(--mute);font-size:12.5px}
+.interrogabile{cursor:crosshair;touch-action:pan-y}
+.nastro.interrogabile{cursor:pointer}
+.nastro .ora.tip-sel{background:#eaf2fc;border-radius:8px}
+.sond-t{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding-top:5px;padding-bottom:5px}
+.sond-t small{font-size:11px;opacity:.75}
+.sond-t.nuovo-g{margin-left:10px}
+.sond-t.nuovo-g:first-child{margin-left:0}
+.sp-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 4px;font-size:12.5px;color:#33404f}
+.sp-li{display:inline-flex;align-items:center;gap:5px}
+/* mappa sul telefono: la barra del tempo in alto, l'attribuzione piccola in basso (così non si coprono) */
+@media (max-width:760px){
+  .mappa-box .mappa-barra{top:10px;bottom:auto}
+  .mappa-box .leaflet-top.leaflet-left{top:58px}
+  .mappa-box .leaflet-control-attribution{font-size:9px;line-height:1.3;max-width:100%;white-space:normal}
+}
+/* cambio pagina con il dito */
+@keyframes entraD{from{transform:translateX(36px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes entraS{from{transform:translateX(-36px);opacity:.4}to{transform:none;opacity:1}}
+.entra-d{animation:entraD .22s ease-out}
+.entra-s{animation:entraS .22s ease-out}
+.scorri-aiuto{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2500;background:#0b2a55;color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;box-shadow:0 6px 18px #0b2a5544;white-space:nowrap;transition:opacity .5s}
+.scorri-aiuto span{font-size:18px;opacity:.8;margin:0 4px}
+.scorri-aiuto.via{opacity:0}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -738,11 +766,12 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 
 <section class="blocco" id="sp-box">
   <h2>Spaghi ensemble</h2>
-  <p class="nota">Ogni linea sottile è una simulazione del modello; la linea scura è la mediana, la fascia azzurra contiene 8 simulazioni su 10, la linea arancione è la simulazione di controllo.</p>
+  <p class="nota">Ogni linea sottile è una simulazione del modello: più sono vicine, più la previsione è sicura. Il run ufficiale è la corsa ad alta risoluzione che il centro meteo pubblica come previsione principale; il controllo è la simulazione d'insieme senza perturbazioni.</p>
   <div class="segs" id="sp-mod" role="group" aria-label="Modello"></div>
   <div class="segs" id="sp-var" role="group" aria-label="Grandezza"></div>
+  <div class="sp-leg" id="sp-leg"></div>
   <div class="sp-wrap"><svg class="ch" id="sp-chart" height="340" aria-describedby="sp-nota"></svg><div class="sp-tip" id="sp-tip" hidden></div></div>
-  <p class="nota sp-aiuto">Tocca o passa sopra il grafico per leggere i valori di quel momento.</p>
+  <p class="nota sp-aiuto sempre">Tocca o passa sopra il grafico per leggere i valori di quel momento.</p>
   <p class="nota" id="sp-nota"></p>
 </section>
 
@@ -1196,6 +1225,125 @@ function initPercorso(){
 }
 
 
+// ---------- grafici interrogabili: tocca o passa sopra per leggere i valori ----------
+// registraTip(elemento, punti, opz): punti = [{x|y, titolo, righe:[[colore, testo], …]}] in coordinate dell'SVG.
+// opz.asse 'x' (colonne, default) o 'y' (livelli, per il profilo dell'atmosfera). Per l'HTML: registraTipHtml.
+const TIP={reg:new WeakMap(),fermo:null};
+function tipBox(){
+  let t=$('tip-graf');
+  if(!t){t=document.createElement('div');t.id='tip-graf';t.className='tip-graf';t.hidden=true;t.setAttribute('role','status');document.body.appendChild(t)}
+  return t;
+}
+function tipMostra(p,cx,cy){
+  const t=tipBox();
+  t.innerHTML=`<b>${p.titolo}</b>`+p.righe.filter(Boolean).map(([c,txt])=>`<span>${c?`<i style="background:${c}"></i>`:''}${txt}</span>`).join('');
+  t.hidden=false;
+  const w=t.offsetWidth,h=t.offsetHeight,vw=innerWidth,vh=innerHeight;
+  let x=cx+16,y=cy-h/2;if(x+w>vw-8)x=cx-w-16;if(x<8)x=Math.max(8,Math.min(vw-w-8,cx-w/2));
+  if(y<8)y=8;if(y+h>vh-8)y=vh-h-8;
+  // sul telefono, se il dito coprirebbe il riquadro, lo si mette sopra il punto toccato
+  if(TIP.tocco&&cx>x-4&&cx<x+w+4){y=cy-h-28;if(y<8)y=cy+28}
+  t.style.left=x+'px';t.style.top=y+'px';
+}
+function tipNascondi(){const t=$('tip-graf');if(t)t.hidden=true;document.querySelectorAll('.tip-guida').forEach(g=>g.remove());document.querySelectorAll('.tip-sel').forEach(e=>e.classList.remove('tip-sel'));TIP.fermo=null}
+function registraTip(el,punti,opz={}){
+  if(!el)return;const prima=TIP.reg.has(el);TIP.reg.set(el,{punti,opz});el.classList.add('interrogabile');
+  if(prima)return;
+  const trova=ev=>{
+    const R=TIP.reg.get(el);if(!R||!R.punti.length)return null;
+    const r=el.getBoundingClientRect(),vb=el.viewBox?.baseVal,sx=vb&&vb.width?vb.width/r.width:1,sy=vb&&vb.height?vb.height/r.height:1;
+    const asse=R.opz.asse||'x',v=asse==='x'?(ev.clientX-r.left)*sx:(ev.clientY-r.top)*sy;
+    let best=null,bd=Infinity;R.punti.forEach(p=>{const d=Math.abs(p[asse]-v);if(d<bd){bd=d;best=p}});
+    return best&&{p:best,R,sx,sy,r};
+  };
+  const guida=(f)=>{
+    el.querySelectorAll('.tip-guida').forEach(g=>g.remove());
+    const o=f.R.opz,ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('class','tip-guida');
+    const vb=el.viewBox.baseVal,W=vb.width||el.clientWidth,H=vb.height||el.clientHeight;
+    const l=document.createElementNS(ns,'line');
+    if((o.asse||'x')==='x'){const y0=o.y0??8,y1=o.y1??H-30;l.setAttribute('x1',f.p.x);l.setAttribute('x2',f.p.x);l.setAttribute('y1',y0);l.setAttribute('y2',y1)}
+    else{l.setAttribute('y1',f.p.y);l.setAttribute('y2',f.p.y);l.setAttribute('x1',o.x0??0);l.setAttribute('x2',o.x1??W)}
+    l.setAttribute('stroke','#0b2a55');l.setAttribute('stroke-width','1.3');l.setAttribute('stroke-dasharray','4 3');g.appendChild(l);
+    (f.p.punti||[]).forEach(([x,y,c])=>{const k=document.createElementNS(ns,'circle');k.setAttribute('cx',x);k.setAttribute('cy',y);k.setAttribute('r',5);k.setAttribute('fill',c);k.setAttribute('stroke','#fff');k.setAttribute('stroke-width',1.6);g.appendChild(k)});
+    el.appendChild(g);
+  };
+  const mostra=ev=>{const f=trova(ev);if(!f)return;guida(f);TIP.tocco=ev.pointerType==='touch';tipMostra(f.p,ev.clientX,ev.clientY)};
+  el.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'||TIP.fermo===el)mostra(ev)});
+  el.addEventListener('pointerdown',ev=>{TIP.fermo=el;mostra(ev)});
+  el.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){tipNascondi()}});
+}
+// elementi HTML in fila (es. le colonne delle prossime ore): fn(i) restituisce {titolo, righe}
+function registraTipHtml(box,sel,fn){
+  if(!box)return;box._tipFn=fn;box.classList.add('interrogabile');
+  if(box._tip)return;box._tip=true;
+  const mostra=ev=>{const c=ev.target.closest(sel);if(!c||!box.contains(c))return;const L=[...box.querySelectorAll(sel)],i=L.indexOf(c),p=box._tipFn(i);if(!p)return;
+    L.forEach(x=>x.classList.toggle('tip-sel',x===c));const r=c.getBoundingClientRect();TIP.tocco=ev.pointerType==='touch';tipMostra(p,r.left+r.width/2,r.top+(TIP.tocco?0:r.height/2))};
+  box.addEventListener('pointerover',ev=>{if(ev.pointerType==='mouse')mostra(ev)});
+  box.addEventListener('click',ev=>{TIP.fermo=box;mostra(ev)});
+  box.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')tipNascondi()});
+}
+document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('.interrogabile,.tip-graf'))tipNascondi()},true);
+addEventListener('scroll',()=>{if(TIP.tocco)tipNascondi()},{passive:true});
+
+// ---------- i grafici della pagina Mappe e grafici ----------
+const ora3=(t0,k)=>{const a=addH(t0,3*k),b=addH(t0,3*k+3);return`${cap(GG[a.getDay()])} ${a.getDate()}, dalle ${hh(a)} alle ${hh(b)}`};
+const oraH=d=>`${cap(GG[d.getDay()])} ${d.getDate()}, ore ${hh(d)}`;
+function tipGrafici(R){
+  // precipitazioni
+  try{const svg=$('g-pioggia'),P=R.pioggia,keys=chiaviT0(R.t0),Sn=blocchi(celleSel(S.mod),(h,i)=>sommaNeve(h.snowfall,i),keys),X=R.indici;
+    const top=Math.max(10,...P.map(b=>Math.max(b.hi||0,b.med||0)))*1.2,f=telaio(svg,0,top,'',passo(top),R.t0);
+    registraTip(svg,P.map((b,k)=>{const v=b.med||0,sn=Sn[k]?.med,fz=fase(v,sn),n=saette(b,X[k]);
+      return{x:f.xc(k),titolo:ora3(R.t0,k),righe:[
+        [fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:classe(CLASSI,v)[1],v<.1&&!(sn>=.1)?'Niente pioggia':fz==='neve'?`Neve: <b>${fmt(sn)} cm</b>`:`Pioggia: <b>${fmt(v)} mm</b>${fz==='mista'?` (in parte neve, ${fmt(sn)} cm)`:''}`],
+        R.n>1&&Number.isFinite(b.hi)&&b.hi>=.1?['',`<span class="estr">Nell'area tra ${fmt(b.lo||0)} e ${fmt(b.hi)} mm</span>`]:null,
+        n?['#f2b400',`Temporali ${n>=3?'probabili e forti':n>=2?'probabili':'possibili'}`]:null]}}),{y0:f.m.t,y1:f.m.t+f.h});
+  }catch(e){console.error(e)}
+  // temperatura
+  try{const svg=$('g-temp'),B=R.temp,vv=B.map(b=>b.med).filter(Number.isFinite);if(vv.length){
+    const f=telaio(svg,Math.floor(Math.min(...vv)-1),Math.ceil(Math.max(...vv)+1),'',1,R.t0,{blocchi:false});
+    registraTip(svg,B.map((b,o)=>Number.isFinite(b.med)?{x:f.xh(o),titolo:oraH(addH(R.t0,o)),punti:[[f.xh(o),f.y(b.med),coloreTemperatura(b.med)]],righe:[
+      [coloreTemperatura(b.med),`Temperatura: <b>${fmt(b.med,1)} °C</b>`],
+      R.n>1&&Number.isFinite(b.lo)&&b.hi-b.lo>=.5?['',`<span class="estr">Nell'area tra ${fmt(b.lo,0)} e ${fmt(b.hi,0)} °C</span>`]:null]}:null).filter(Boolean),{y0:f.m.t,y1:f.m.t+f.h})}
+  }catch(e){console.error(e)}
+  // vento
+  try{const svg=$('g-vento'),B=R.raff,M=R.medio,D=R.dir,top=Math.max(40,...B.map(b=>Math.max(b.hi||0,b.med||0)))*1.15;
+    const f=telaio(svg,0,top,'',10,R.t0,{noGrid:true,strip:46});
+    registraTip(svg,B.map((b,k)=>{const g=b.med,m=M[k]?.med,fb=beaufortForce(Number.isFinite(m)?m:0);return{x:f.xc(k),titolo:ora3(R.t0,k),righe:[
+      [coloreBft(g||0),`Raffica massima: <b>${fmt(g,0)} km/h</b>`],
+      Number.isFinite(m)?['#111',`Vento medio: <b>${fmt(m,0)} km/h</b> da ${dir16(D[k])}`]:null,
+      ['',`<span class="estr">Beaufort ${fb}: ${nomeBft(fb).toLowerCase()}</span>`]]}}),{y0:f.m.t,y1:f.m.t+f.h});
+  }catch(e){console.error(e)}
+}
+
+// ---------- sul telefono: scorrere con il dito a destra e a sinistra per cambiare pagina ----------
+function initScorri(){
+  const ordine=[...document.querySelectorAll('nav a[id^="tab-"]')].map(a=>a.getAttribute('href').slice(1));
+  const box=$('contenuto');if(!box||!ordine.length)return;
+  const NO='.leaflet-container,.scroll,.nastro,.segs,.giorni-riga,.interrogabile,.att-nastro,input,select,textarea,button,[data-noswipe]';
+  let x0=null,y0=0,t0=0;
+  box.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest(NO)){x0=null;return}
+    const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24){x0=null;return}  // i bordi restano al "indietro" del telefono
+    x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
+  box.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
+    const cur=location.hash.slice(1)||'previsioni',i=Math.max(0,ordine.indexOf(cur)),j=i+(dx<0?1:-1);
+    if(j<0||j>=ordine.length)return;
+    SCORRI.dir=dx<0?1:-1;location.hash=ordine[j];
+    try{localStorage.setItem('meteol:scorri','1')}catch(_){}
+    $('scorri-aiuto')?.remove()},{passive:true});
+  // la pagina nuova entra dal lato giusto; la scheda attiva resta visibile nella barra
+  addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'previsioni',i=ordine.indexOf(v);if(i<0)return;
+    const sez=[...box.children].find(x=>x.id&&!x.hidden&&x.id.startsWith('v-'));
+    if(sez&&SCORRI.dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sez.classList.remove('entra-d','entra-s');void sez.offsetWidth;sez.classList.add(SCORRI.dir>0?'entra-d':'entra-s')}
+    SCORRI.dir=0;$('tab-'+({previsioni:'home',attivita:'att',percorso:'route',allerte:'all',dettagli:'det'})[v])?.scrollIntoView({block:'nearest',inline:'center'})});
+  // la prima volta, da telefono, un suggerimento discreto
+  let visto=false;try{visto=localStorage.getItem('meteol:scorri')==='1'}catch(_){}
+  if(!visto&&matchMedia('(pointer:coarse)').matches){const d=document.createElement('div');d.id='scorri-aiuto';d.className='scorri-aiuto';
+    d.innerHTML='<span aria-hidden="true">‹</span> Scorri con il dito per cambiare pagina <span aria-hidden="true">›</span>';document.body.appendChild(d);
+    setTimeout(()=>{d.classList.add('via');setTimeout(()=>d.remove(),600)},6000)}
+}
+const SCORRI={dir:0};
+
 // ---------- precipitazioni: pioggia, neve o mista ----------
 // Open-Meteo: neve fresca in cm ≈ acqua equivalente in mm × 0,7
 // Open-Meteo dà la neve con rapporto 7:1; usiamo la regola pratica 10:1 (1 mm d'acqua = 1 cm di neve)
@@ -1352,6 +1500,13 @@ function renderHome(){
     const neve=r.fase==='neve',v=neve?r.sn:r.rain,hb=Number.isFinite(v)?Math.min(v,neve?3:4)/(neve?3:4)*44:0,col=neve?COL_NEVE:r.fase==='mista'?COL_MISTA:'';
     const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):(r.pp>=30?`<span class="pp">${Math.round(r.pp/10)*10}%</span>`:'');
     return`<div class="ora${notte?' notte':''}${mezz?' giorno-nuovo':''}${o===0?' adesso-col':''}"><span class="g">${lab}</span><span class="h">${hh(r.t)}</span>${iconaMeteo(r.code,notte,30)}<span class="t">${fmt(r.temp,0)}°</span><span class="barra-p" style="height:${hb.toFixed(1)}px${col?';background:'+col:''}"></span><span class="mm"${col?` style="color:${col}"`:''}>${et}</span></div>`}).join('');
+  registraTipHtml($('h-nastro'),'.ora',i=>{const r=P[i];if(!r)return null;const neve=r.fase==='neve';
+    return{titolo:oraH(r.t),righe:[
+      ['',`${esc(descrMeteo(r.code))}`],
+      [coloreTemperatura(r.temp),`Temperatura: <b>${fmt(r.temp,0)} °C</b>`],
+      r.rain>=.1?[neve?COL_NEVE:'#2f7fd1',neve?`Neve: <b>${fmt(r.sn)} cm</b>`:`Pioggia: <b>${fmt(r.rain)} mm</b>${r.fase==='mista'?' (mista a neve)':''}`]:['#2f7fd1',Number.isFinite(r.pp)&&r.pp>=10?`Pioggia: probabilità ${Math.round(r.pp/10)*10}%`:'Niente pioggia'],
+      r.tp>=20?['#f2b400',`Temporali: ${Math.round(r.tp/10)*10}%`]:null,
+      Number.isFinite(r.sp)?['#5b6675',`Vento ${fmt(r.sp,0)} km/h da ${dir16(r.dir)}${Number.isFinite(r.gust)&&r.gust>=r.sp+10?`, raffiche ${fmt(r.gust,0)}`:''}`]:null]}});
   // prossimi giorni
   const righe=[];let primoEcm=true;
   for(let d=0;d<GIORNI_MAX;d++){
@@ -1442,6 +1597,7 @@ function gPioggia(R){
     if(R.n>1&&Number.isFinite(b.lo)&&Number.isFinite(b.hi))s+=`<line x1="${f.xc(k)}" x2="${f.xc(k)}" y1="${f.y(b.lo)}" y2="${f.y(b.hi)}" stroke="#555" stroke-width="1.6"/>`;
     const n=saette(b,X[k]);if(n)s+=`<g transform="translate(${f.xc(k)-n*4.5} ${f.y(Math.max(b.hi||0,v))-20})">${saettaSvg(n)}</g>`});
   svg.innerHTML=s+`<line x1="${f.m.l}" x2="${f.W-f.m.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#222"/>`;
+  try{tipGrafici(R)}catch(e){console.error(e)}
 }
 
 // simboli dei riquadri in fondo alla home
@@ -2748,12 +2904,18 @@ function renderTessere(){
 }
 // ---------- spiegazioni lunghe: chiuse dietro un tasto "Come leggerlo" ----------
 function comprimiNote(){
-  document.querySelectorAll('#contenuto p.nota').forEach(p=>{
+  // un solo tasto "Come leggerlo" per ogni gruppo di note consecutive: apre e chiude tutte quelle che seguono
+  const gruppo=b=>{const L=[];let x=b.nextElementSibling;while(x&&x.matches('p.nota:not(.sempre)')){L.push(x);x=x.nextElementSibling}return L};
+  document.querySelectorAll('#contenuto p.nota:not(.sempre)').forEach(p=>{
     if(p.closest('.att.off'))return;
-    const lungo=p.textContent.trim().length>110,prima=p.previousElementSibling,ha=prima?.classList?.contains('info-btn');
+    const prima=p.previousElementSibling;
+    if(prima?.matches?.('p.nota:not(.sempre)'))return;                          // fa parte del gruppo della nota precedente
+    const ha=prima?.classList?.contains('info-btn'),G=[p,...gruppo(p)];
+    const lungo=G.reduce((n,x)=>n+x.textContent.trim().length,0)>110;
     if(lungo&&!ha){const b=document.createElement('button');b.type='button';b.className='info-btn';b.textContent='Come leggerlo';b.setAttribute('aria-expanded','false');
-      p.before(b);p.classList.add('chiusa');b.addEventListener('click',()=>{const chiusa=p.classList.toggle('chiusa');b.setAttribute('aria-expanded',String(!chiusa))})}
-    else if(!lungo&&ha){prima.remove();p.classList.remove('chiusa')}
+      p.before(b);b.addEventListener('click',()=>{const apri=b.getAttribute('aria-expanded')!=='true';gruppo(b).forEach(x=>x.classList.toggle('chiusa',!apri));b.setAttribute('aria-expanded',String(apri))})}
+    else if(!lungo&&ha){prima.remove();G.forEach(x=>x.classList.remove('chiusa'));return}
+    if(lungo){const aperto=(ha?prima:p.previousElementSibling).getAttribute('aria-expanded')==='true';G.forEach(x=>x.classList.toggle('chiusa',!aperto))}
   });
 }
 {let att=0;new MutationObserver(()=>{if(att)return;att=requestAnimationFrame(()=>{att=0;comprimiNote()})}).observe($('contenuto'),{childList:true,subtree:true,characterData:true});comprimiNote()}
@@ -2806,6 +2968,23 @@ async function spCarica(mod){
   const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j});
   SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr;
 }
+// run ufficiale (deterministico, alta risoluzione) dello stesso centro
+const SP_DET={ecmwf_ifs025:['ecmwf_ifs025','ECMWF IFS HRES'],ecmwf_aifs025_ensemble:['ecmwf_aifs025_single','ECMWF AIFS'],gfs_seamless:['gfs_seamless','GFS'],icon_seamless:['icon_seamless','ICON']};
+function spUfficiale(mod){
+  const p=spPunto(),d=SP_DET[mod];if(!p||!d)return Promise.resolve(null);const k='det|'+mod+'|'+p.join(',');
+  if(SP.cache.has(k))return SP.cache.get(k);
+  const u=`${API}?latitude=${p[0]}&longitude=${p[1]}&hourly=${SP_VAR.map(v=>v[0]).join(',')}&models=${d[0]}&forecast_days=16&timezone=Europe/Rome`;
+  const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j}).catch(()=>null);
+  SP.cache.set(k,pr);return pr;
+}
+const SP_COL={uff:'#c2185b',ctrl:'#e8541e',med:'#0b2a55',fascia:'#2f7fd1',memb:'#5a7fb0',clima:'#2e8b57'};
+function spLegenda(CL,uff,nUff){
+  const it=(stile,testo)=>`<span class="sp-li">${stile}${testo}</span>`;
+  const linea=(c,w,d)=>`<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/></svg>`;
+  const fascia=(c,o)=>`<svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="${c}" fill-opacity="${o}"/></svg>`;
+  $('sp-leg').innerHTML=it(linea(SP_COL.memb,1.2),'Simulazioni')+it(fascia(SP_COL.fascia,.22),'8 su 10')+it(linea(SP_COL.med,3),'Mediana')+it(linea(SP_COL.ctrl,2),'Controllo')+
+    (uff?it(linea(SP_COL.uff,2.6),`Run ufficiale (${nUff})`):'')+(CL?it(fascia(SP_COL.clima,.22),'Clima: valori normali')+it(linea(SP_COL.clima,2,'6 4'),'Clima: media'):'');
+}
 function spSerie(j,v){
   const H=j.hourly,T=H.time.map(t=>new Date(t).getTime()),M=[];
   for(const k of Object.keys(H)){if(k===v||k.startsWith(v+'_member'))M.push({ctrl:k===v,y:H[k]})}
@@ -2824,10 +3003,15 @@ async function renderSpaghi(){
   let j;try{j=await spCarica(SP.mod)}catch(e){svg.innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento.`;return}
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
+  // run ufficiale sugli stessi istanti
+  let U=null;const jd=await spUfficiale(SP.mod);if(info[0]!==SP.mod||vv[0]!==SP.var)return;
+  if(jd?.hourly?.[SP.var]){const tm=new Map(jd.hourly.time.map((t,i)=>[new Date(t).getTime(),i]));let s=0;
+    U=T.map(t=>{const i=tm.get(t);let x=i==null?NaN:jd.hourly[SP.var][i];if(SP.var==='precipitation'){if(Number.isFinite(x))s+=x;x=i==null?NaN:s}return Number.isFinite(x)?x:NaN});
+    if(!U.some(Number.isFinite))U=null}
   // T850: clima 1991-2020 dello stesso periodo (media e fascia normale tra 10° e 90° percentile)
   let CL=null;if(SP.var==='temperature_850hPa'){const C=await climaT850();if(info[0]!==SP.mod||vv[0]!==SP.var)return;if(C)CL=T.map(t=>climaIn(C,LOC.lat,LOC.lon,t))}
   const W=svg.clientWidth||900,H=+svg.getAttribute('height')||340,m={l:46,r:12,t:12,b:40},w=W-m.l-m.r,h=H-m.t-m.b;
-  const tutti=M.flatMap(x=>x.y).concat(CL?CL.flatMap(c=>[c.p10,c.p90]):[]).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
+  const tutti=M.flatMap(x=>x.y).concat(CL?CL.flatMap(c=>[c.p10,c.p90]):[]).concat(U||[]).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
   if(SP.var==='precipitation'||SP.var==='wind_speed_10m')y0=0;
   const pad=(y1-y0)*.06||1;y1+=pad;if(y0!==0)y0-=pad;
   const passo=[.5,1,2,5,10,20,25,50,100,200].find(s=>(y1-y0)/s<=8)||500;
@@ -2841,8 +3025,8 @@ async function renderSpaghi(){
     const xm=Math.min(X(t+432e5),W-m.r-10);if(t+432e5<=T.at(-1)+6*36e5)s+=`<text x="${xm}" y="${H-m.b+16}" text-anchor="middle" font-size="11" fill="#33404f">${GG[d.getDay()].slice(0,3)}</text><text x="${xm}" y="${H-m.b+30}" text-anchor="middle" font-size="11" fill="#5b6675">${d.getDate()}</text>`}
   // clima: fascia grigia e linea tratteggiata, sotto tutto il resto
   if(CL){const ok=CL.every(c=>Number.isFinite(c.media));if(ok){
-    s+=`<polygon points="${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p90).toFixed(1)}`).join(' ')} ${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p10).toFixed(1)}`).reverse().join(' ')}" fill="#8a96a3" fill-opacity=".18"/>`;
-    s+=`<path d="${T.map((t,i)=>(i?'L':'M')+X(t).toFixed(1)+','+Y(CL[i].media).toFixed(1)).join('')}" fill="none" stroke="#6b7785" stroke-width="1.6" stroke-dasharray="6 4"/>`}}
+    s+=`<polygon points="${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p90).toFixed(1)}`).join(' ')} ${T.map((t,i)=>`${X(t).toFixed(1)},${Y(CL[i].p10).toFixed(1)}`).reverse().join(' ')}" fill="${SP_COL.clima}" fill-opacity=".16"/>`;
+    s+=`<path d="${T.map((t,i)=>(i?'L':'M')+X(t).toFixed(1)+','+Y(CL[i].media).toFixed(1)).join('')}" fill="none" stroke="${SP_COL.clima}" stroke-width="2" stroke-dasharray="6 4"/>`}}
   // fascia 10–90% e linea mediana
   const q=k=>T.map((_,i)=>spQuantile(M.map(x=>x.y[i]),k));
   const q10=q(.1),q90=q(.9),q50=q(.5);
@@ -2852,14 +3036,16 @@ async function renderSpaghi(){
   M.filter(x=>!x.ctrl).forEach(x=>{s+=`<path d="${linea(x.y)}" fill="none" stroke="#5a7fb0" stroke-opacity=".35" stroke-width="1"/>`});
   const c=M.find(x=>x.ctrl);if(c)s+=`<path d="${linea(c.y)}" fill="none" stroke="#e8541e" stroke-width="1.6"/>`;
   s+=`<path d="${linea(q50)}" fill="none" stroke="#0b2a55" stroke-width="2.6"/>`;
+  if(U)s+=`<path d="${linea(U)}" fill="none" stroke="${SP_COL.uff}" stroke-width="2.4" stroke-linejoin="round"/>`;
   // adesso
   const ora=Date.now();if(ora>T[0]&&ora<T.at(-1))s+=`<line x1="${X(ora)}" x2="${X(ora)}" y1="${m.t}" y2="${m.t+h}" stroke="#f2b400" stroke-width="2"/>`;
   s+=`<text x="${m.l}" y="${m.t-2}" font-size="11" fill="#5b6675">${vv[2]}</text>`;
   s+=`<g id="sp-cur"></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
-  SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL};$('sp-tip').hidden=true;
+  SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL,U,nUff:SP_DET[SP.mod]?.[1]};$('sp-tip').hidden=true;
+  spLegenda(CL,U,SP_DET[SP.mod]?.[1]);
   const fine=new Date(T.at(-1));
-  nota.textContent=`${info[2]}. Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In grigio il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
+  nota.textContent=`${info[2]}. Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
 // lettura dei valori: linea verticale e riquadro con mediana, fascia, controllo, estremi
 function spLeggi(ev){
@@ -2875,6 +3061,7 @@ function spLeggi(ev){
   g+=`<line x1="${xi}" x2="${xi}" y1="${L.Y(L.q90[i])}" y2="${L.Y(L.q10[i])}" stroke="#2f7fd1" stroke-width="6" stroke-opacity=".35" stroke-linecap="round"/>`;
   if(L.ctrl&&Number.isFinite(L.ctrl.y[i]))g+=`<circle cx="${xi}" cy="${L.Y(L.ctrl.y[i])}" r="4.5" fill="#e8541e" stroke="#fff" stroke-width="1.5"/>`;
   if(Number.isFinite(L.q50[i]))g+=`<circle cx="${xi}" cy="${L.Y(L.q50[i])}" r="5" fill="#0b2a55" stroke="#fff" stroke-width="1.5"/>`;
+  if(L.U&&Number.isFinite(L.U[i]))g+=`<circle cx="${xi}" cy="${L.Y(L.U[i])}" r="4.5" fill="${SP_COL.uff}" stroke="#fff" stroke-width="1.5"/>`;
   $('sp-cur').innerHTML=g;
   const d=new Date(L.T[i]),u=L.unita;
   const sopra=SP.var==='precipitation'?[1,5,10,20].filter(s=>s<=mx).map(s=>`oltre ${s} mm: ${Math.round(vals.filter(v=>v>=s).length/vals.length*100)}%`).slice(-2):[];
@@ -2882,8 +3069,8 @@ function spLeggi(ev){
   tip.innerHTML=`<b>${cap(GG[d.getDay()])} ${d.getDate()}, ore ${hh(d)}</b>
 <span><i style="background:#0b2a55"></i>Mediana <b>${f(L.q50[i])} ${u}</b></span>
 <span><i style="background:#2f7fd1;opacity:.5"></i>8 su 10 tra ${f(L.q10[i])} e ${f(L.q90[i])} ${u}</span>
-${L.ctrl&&Number.isFinite(L.ctrl.y[i])?`<span><i style="background:#e8541e"></i>Controllo ${f(L.ctrl.y[i])} ${u}</span>`:''}
-<span class="estr">Estremi ${f(mn)} … ${f(mx)} ${u} · ${vals.length} simulazioni</span>${L.CL&&Number.isFinite(L.CL[i]?.media)?`<span class="estr">Clima: media ${f(L.CL[i].media)} ${u}, normale tra ${f(L.CL[i].p10)} e ${f(L.CL[i].p90)}${Number.isFinite(L.q50[i])?` · ${anomalia(L.q50[i],L.CL[i])}`:''}</span>`:''}${sopra.length?`<span class="estr">${sopra.join(' · ')}</span>`:''}`;
+${L.U&&Number.isFinite(L.U[i])?`<span><i style="background:${SP_COL.uff}"></i>Run ufficiale ${f(L.U[i])} ${u}</span>`:''}${L.ctrl&&Number.isFinite(L.ctrl.y[i])?`<span><i style="background:#e8541e"></i>Controllo ${f(L.ctrl.y[i])} ${u}</span>`:''}
+<span class="estr">Estremi ${f(mn)} … ${f(mx)} ${u} · ${vals.length} simulazioni</span>${L.CL&&Number.isFinite(L.CL[i]?.media)?`<span class="estr"><i style="background:${SP_COL.clima}"></i>Clima: media ${f(L.CL[i].media)} ${u}, normale tra ${f(L.CL[i].p10)} e ${f(L.CL[i].p90)}${Number.isFinite(L.q50[i])?` · ${anomalia(L.q50[i],L.CL[i])}`:''}</span>`:''}${sopra.length?`<span class="estr">${sopra.join(' · ')}</span>`:''}`;
   tip.hidden=false;
   const px=xi/sx,w=tip.offsetWidth,wr=r.width;
   tip.style.left=Math.max(0,Math.min(wr-w,px+(px>wr/2?-w-14:14)))+'px';
@@ -2932,7 +3119,8 @@ function renderSondaggio(){
   const futuri=T.map((t,i)=>[t,i]).filter(([t])=>t>=ora-3*36e5);
   if(SND.i==null||SND.i>=T.length||SND.gen!==S.gen){SND.i=futuri.length?futuri[0][1]:0;SND.gen=S.gen}
   $('sond-ore').innerHTML=T.map((t,i)=>{if(t<ora-3*36e5)return'';const d=new Date(t);
-    return`<button type="button" class="seg${i===SND.i?' on':''}" data-i="${i}" aria-pressed="${i===SND.i}">${GG[d.getDay()].slice(0,3)} ${hh(d)}</button>`}).join('');
+    const ieri=new Date(T[i-1]||0);const nuovo=i===0||ieri.getDate()!==d.getDate();
+    return`<button type="button" class="seg sond-t${i===SND.i?' on':''}${nuovo?' nuovo-g':''}" data-i="${i}" aria-pressed="${i===SND.i}" aria-label="${GG[d.getDay()]} ${d.getDate()}, ore ${hh(d)}"><small>${cap(GG[d.getDay()]).slice(0,3)} ${d.getDate()}</small>ore ${hh(d)}</button>`}).join('');
   disegnaSondaggio(D,SND.i);
   $('sond-testo').innerHTML=leggiSondaggio(D,SND.i).map(x=>`<li>${x}</li>`).join('');
 }
@@ -2955,7 +3143,11 @@ function disegnaSondaggio(D,i){
     g+=`<line x1="${x1}" y1="${Y(1000)}" x2="${x2}" y2="${Y(250)}" stroke="${T_===0?'#6fb3e8':'#e6eaf0'}" stroke-width="${T_===0?1.6:1}"/>`;
     if(x1>=m.l+8&&x1<=m.l+w-8)s+=`<text x="${x1}" y="${H-m.b+14}" text-anchor="middle" font-size="10.5" fill="${T_===0?'#2f7fd1':'#5b6675'}">${T_}°</text>`}
   // zone umide: dove temperatura e rugiada sono vicine (nubi probabili)
-  for(let j=0;j<P.length-1;j++){const a=t[j]-td[j],b=t[j+1]-td[j+1];if(a<=3&&b<=3)g+=`<rect x="${m.l}" y="${Y(P[j+1])}" width="${w}" height="${Y(P[j])-Y(P[j+1])}" fill="#8a96a3" fill-opacity=".10"/>`}
+  let nubi='';
+  P.forEach((p,j)=>{if(!(t[j]-td[j]<=3))return;const lpm=k=>Math.exp(-(lp(P[j])+lp(P[k]))/2)*1000;
+    const ya=j>0?Y(lpm(j-1)):Y(P[j]),yb=j<P.length-1?Y(lpm(j+1)):m.t;
+    nubi+=`<rect x="${m.l}" y="${yb}" width="${w}" height="${ya-yb}" fill="#9aa7b6" fill-opacity=".28"/><text x="${m.l+6}" y="${(ya+yb)/2+4}" font-size="10.5" font-weight="700" fill="#5b6675">nubi</text>`});
+  g=nubi+g;
   const linea=(v,c,dash)=>{let d='',su=false;P.forEach((p,j)=>{if(!Number.isFinite(v[j])){su=false;return}d+=(su?'L':'M')+X(v[j],p).toFixed(1)+','+Y(p).toFixed(1);su=true});return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:''}/>`};
   g+=linea(td,'#2f7fd1')+linea(t,'#d63a2f');
   P.forEach((p,j)=>{if(Number.isFinite(t[j]))g+=`<circle cx="${X(t[j],p)}" cy="${Y(p)}" r="3" fill="#d63a2f"/>`;if(Number.isFinite(td[j]))g+=`<circle cx="${X(td[j],p)}" cy="${Y(p)}" r="3" fill="#2f7fd1"/>`});
@@ -2969,6 +3161,15 @@ function disegnaSondaggio(D,i){
   s=s.replace('</defs>','<marker id="sond-fr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#33404f"/></marker></defs>');
   s+=`<text x="${m.l-6}" y="${m.t-13}" text-anchor="end" font-size="10" fill="#5b6675">hPa</text><text x="${W-4}" y="${m.t-13}" text-anchor="end" font-size="10" fill="#5b6675">km/h</text>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const d=new Date(Date.parse(D.time[i]));
+  registraTip(svg,P.map((p,j)=>{if(!Number.isFinite(t[j]))return null;const rh=Number.isFinite(td[j])?Math.round(100*Math.exp(17.625*td[j]/(243.04+td[j]))/Math.exp(17.625*t[j]/(243.04+t[j]))):NaN;
+    return{y:Y(p),titolo:`${p} hPa · circa ${QUOTE_P[p]>=1000?(QUOTE_P[p]/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+' km':QUOTE_P[p]+' m'}`,
+      punti:[[X(t[j],p),Y(p),'#d63a2f'],Number.isFinite(td[j])?[X(td[j],p),Y(p),'#2f7fd1']:null].filter(Boolean),righe:[
+      ['',`<span class="estr">${cap(GG[d.getDay()])} ${d.getDate()}, ore ${hh(d)}</span>`],
+      ['#d63a2f',`Temperatura: <b>${fmt(t[j],0)} °C</b>`],
+      Number.isFinite(td[j])?['#2f7fd1',`Punto di rugiada: <b>${fmt(td[j],0)} °C</b> · umidità ${rh}%`]:null,
+      Number.isFinite(td[j])&&t[j]-td[j]<=3?['#9aa7b6','Aria satura: <b>nubi</b>']:null,
+      Number.isFinite(ws[j])?['#33404f',`Vento: <b>${ws[j]} km/h</b> da ${dir16(wd[j])}`]:null]}}).filter(Boolean),{asse:'y',x0:m.l,x1:m.l+w});
 }
 // spiegazione in parole: zero termico, inversioni, nubi, stabilità, neve, vento in quota
 function leggiSondaggio(D,i){
@@ -2985,7 +3186,7 @@ function leggiSondaggio(D,i){
   const um=p=>ok(v(t,p))&&ok(v(td,p))&&v(t,p)-v(td,p)<=3;
   const strati=[];if(um(1000)||um(925)||um(850))strati.push('bassi');if(um(700))strati.push('medi');if(um(500)||um(250))strati.push('alti');
   const secco=P.every(p=>!ok(v(t,p))||v(t,p)-v(td,p)>=10);
-  if(strati.length)L.push(`<b>Aria umida negli strati ${strati.join(', ').replace(/, ([^,]*)$/,' e $1')}</b>: lì si formano le nubi (la fascia grigia nel grafico).`);
+  if(strati.length)L.push(`<b>Aria umida negli strati ${strati.join(', ').replace(/, ([^,]*)$/,' e $1')}</b>: lì si formano le nubi (le fasce grigie «nubi» nel grafico).`);
   else if(secco)L.push('<b>Aria secca</b> su tutta la colonna: poche nubi.');
   // stabilità: differenza 850–500 e indice Total Totals
   const t85=v(t,850),d85=v(td,850),t50=v(t,500);
@@ -3254,6 +3455,8 @@ function gModelli(){
   [...ser].sort((a,b)=>b[1][NB]-a[1][NB]).forEach(([m,cum])=>{let yy=f.y(cum[NB])-5;for(const q of ys)if(Math.abs(q-yy)<14)yy=q+14;ys.push(yy);
     s+=`<polyline fill="none" stroke="${m[2]}" stroke-width="2.5" points="${cum.map((v,k)=>f.xb(k)+','+f.y(v)).join(' ')}"/><text x="${f.xb(NB)-4}" y="${yy}" text-anchor="end" font-size="12" font-weight="700" fill="${m[2]}" stroke="#fff" stroke-width="3" paint-order="stroke">${m[1]} ${fmt(cum[NB],0)} mm</text>`});
   svg.innerHTML=s+`<line x1="${f.m.l}" x2="${f.W-f.m.r}" y1="${f.y(0)}" y2="${f.y(0)}" stroke="#222"/>`;
+  registraTip(svg,Array.from({length:NB+1},(_,k)=>({x:f.xb(k),titolo:k?`Fino a ${GG[addH(t0,3*k).getDay()].slice(0,3)} ${addH(t0,3*k).getDate()}, ore ${hh(addH(t0,3*k))}`:'Inizio',
+    punti:ser.map(([m,cum])=>[f.xb(k),f.y(cum[k]),m[2]]),righe:[...ser].sort((a,b)=>b[1][k]-a[1][k]).map(([m,cum])=>[m[2],`${m[1]}: <b>${fmt(cum[k])} mm</b>`])})),{y0:f.m.t,y1:f.m.t+f.h});
   $('leg-modelli').innerHTML=MODELLI.map(m=>`<span><i class="sw" style="height:4px;background:${m[2]}"></i>${m[1]}</span>`).join('');
   const gg=[0,1,2];
   const giornata=(cel,d,v,agg)=>med(cel.map(h=>{const a=[];for(let o=1;o<=24;o++){const i=h._tm.get(keyOf(addH(giorno(d),o)));if(i!=null&&Number.isFinite(h[v]?.[i]))a.push(h[v][i])}return a.length>=20?agg(a):NaN}));
@@ -3691,7 +3894,7 @@ function vista(){
 }
 addEventListener('hashchange',vista);
 $('modello').addEventListener('change',async e=>{S.mod=e.target.value;await aggiornaRun(S.mod);tutto();caricaMappa()});
-initMappa();initSpaghi();initSondaggio();initAttivita();initCielo();
+initMappa();initSpaghi();initSondaggio();initScorri();initAttivita();initCielo();
 $('g3-prev').addEventListener('click',()=>{S.g3--;tabella3h()});$('g3-next').addEventListener('click',()=>{S.g3++;tabella3h()});
 $('leg-pioggia').innerHTML=CLASSI.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+`<span><i class="sw" style="background:${COL_NEVE}"></i>neve (cm indicati sopra la barra)</span><span><i class="sw" style="background:${COL_MISTA}"></i>pioggia mista a neve</span>`+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone del comune</span>';
 $('leg-saette').innerHTML=[[1,'temporali possibili'],[2,'temporali forti'],[3,'temporali molto forti']].map(([n,t])=>`<span><svg width="${n*9+2}" height="16" viewBox="-1 -1 ${n*9+2} 16" aria-hidden="true">${saettaSvg(n)}</svg>${t}</span>`).join('');
@@ -3793,6 +3996,11 @@ function renderMare(){
     s+=`<g transform="translate(${x} ${y}) rotate(${d+180})"><title>${oraTesto(keyOf(addH(t0,o)))}: onde da ${dir16(d)} (${Math.round(d)}°)</title><path d="M0,-8 L4.5,5 L0,2.5 L-4.5,5 Z" fill="#123f8c"/></g>`;
     if(o%ogni===0)s+=`<text x="${x}" y="${y+20}" text-anchor="middle" font-size="9.5" fill="#123f8c" font-weight="700">${dir16(d)}</text>`}
   svg.innerHTML=s;
+  registraTip(svg,HS.map((v,o)=>{if(!Number.isFinite(v))return null;const g=douglas(v),sst=mareA(addH(t0,o),'sst');
+    return{x:f.xh(o),titolo:oraH(addH(t0,o)),punti:[[f.xh(o),f.y(v),'#0b3d78']],righe:[
+      [g[4]||'#0b3d78',`Onde: <b>${fmt(v,1)} m</b> · ${g[3].toLowerCase()} (Douglas ${g[0]})`],
+      Number.isFinite(DR[o])?['',`Provengono da ${dir16(DR[o])}`]:null,
+      Number.isFinite(sst)?['',`<span class="estr">Acqua a ${fmt(sst,0)} °C</span>`]:null]}}).filter(Boolean),{y0:f.m.t,y1:f.m.t+f.h});
 }
 
 }
