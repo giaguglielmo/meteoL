@@ -952,7 +952,7 @@ def main():
             if not nuovoecm and os.path.exists(f_ecm):
                 z = np.load(f_ecm)
                 if str(z['run']) == recm.strftime('%Y-%m-%dT%H:%MZ'):
-                    Mecm = {'modello': 'ecmwf', 'run': recm, 'ore': list(z['ore']), 'lat': z['lat'], 'lon': z['lon'],
+                    Mecm = {'modello': 'ecmwf', 'run': recm, 'ore': [int(h) for h in z['ore']], 'lat': z['lat'], 'lon': z['lon'],
                             'F': {k[2:]: z[k] for k in z.files if k.startswith('F_')}}
             if Mecm is None:
                 cart = os.path.join(a.cache, 'grib_ecmwf')
