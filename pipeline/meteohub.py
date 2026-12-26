@@ -217,13 +217,18 @@ def carica(mh, run, sel, ore, A, cartella, log=print, prova=None):
     P3 = RICHIESTE['triorari']['passi']; i3 = {h: i for i, h in enumerate(P3)}
     G = {k: np.full((len(P3), n), np.nan, np.float32) for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l', 'rdir', 'rdif')}
     strato = {0: 'clc_h', 40000: 'clc_m', 80000: 'clc_l'}
+    conta = {}
     for nome, h, liv, v in leggi(file['triorari'], sel):
+        conta[nome] = conta.get(nome, 0) + 1
+        if nome == 'snowlim': v = np.where(v > 8000, np.nan, v)          # valore mancante dove non c'è un limite della neve
         if h not in i3: continue
         if nome == 'clc':
             if liv[1] in strato: G[strato[liv[1]]][i3[h]] = v
         elif nome in G: G[nome][i3[h]] = v
     for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l'):
         F[k] = a_ore(G[k], P3, ore)
+    log('  Meteo-Hub: campi letti ' + ', '.join(f'{k} {v}' for k, v in sorted(conta.items())) +
+        f" · quota neve valida nel {np.isfinite(G['snowlim']).mean() * 100:.0f}% dei punti")
     # radiazione: Meteo-Hub dà la media dall'inizio del run → media di ogni intervallo di 3 ore
     tot = G['rdir'] + G['rdif']; prec = np.zeros(n, np.float32); hp = 0
     ghi3 = np.full((T, n), np.nan, np.float32)
