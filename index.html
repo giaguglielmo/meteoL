@@ -3016,11 +3016,11 @@ function spUfficiale(mod){
   SP.cache.set(k,pr);return pr;
 }
 const SP_COL={uff:'#c2185b',ctrl:'#e8541e',med:'#0b2a55',fascia:'#2f7fd1',memb:'#5a7fb0',clima:'#2e8b57'};
-function spLegenda(CL,uff,nUff){
+function spLegenda(CL,uff,nUff,ctrl=true){
   const it=(stile,testo)=>`<span class="sp-li">${stile}${testo}</span>`;
   const linea=(c,w,d)=>`<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/></svg>`;
   const fascia=(c,o)=>`<svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="${c}" fill-opacity="${o}"/></svg>`;
-  $('sp-leg').innerHTML=it(linea(SP_COL.memb,1.2),'Simulazioni')+it(fascia(SP_COL.fascia,.22),'8 su 10')+it(linea(SP_COL.med,3),'Mediana')+it(linea(SP_COL.ctrl,2),'Controllo')+
+  $('sp-leg').innerHTML=it(linea(SP_COL.memb,1.2),'Simulazioni')+it(fascia(SP_COL.fascia,.22),'8 su 10')+it(linea(SP_COL.med,3),'Mediana')+(ctrl?it(linea(SP_COL.ctrl,2),'Controllo'):'')+
     (uff?it(linea(SP_COL.uff,2.6),`Run ufficiale (${nUff})`):'')+(CL?it(fascia(SP_COL.clima,.22),'Clima: valori normali')+it(linea(SP_COL.clima,2,'6 4'),'Clima: media'):'');
 }
 function spSerie(j,v){
@@ -3081,10 +3081,10 @@ async function renderSpaghi(){
   s+=`<g id="sp-cur"></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
   SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL,U,nUff:SP_DET[SP.mod]?.[1]};$('sp-tip').hidden=true;
-  spLegenda(CL,U,SP_DET[SP.mod]?.[1]);
+  spLegenda(CL,U,SP_DET[SP.mod]?.[1],!!c);
   const fine=new Date(T.at(-1));
   const fonte=j._mio?` Dati aperti ECMWF (CC BY 4.0) elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
-  nota.textContent=`${info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
+  nota.textContent=`${j._mio?info[2].replace(/\d+ simulazioni/,M.length+' simulazioni'):info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
 // lettura dei valori: linea verticale e riquadro con mediana, fascia, controllo, estremi
 function spLeggi(ev){
