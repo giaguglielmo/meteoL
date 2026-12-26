@@ -541,6 +541,12 @@ p.nota.chiusa{display:none}
 /* telefono: riquadro dei grafici più compatto */
 @media (max-width:560px){.tip-graf{font-size:12.5px;padding:7px 10px;min-width:0;max-width:min(230px,calc(100vw - 16px));line-height:1.4}.tip-graf b:first-child{font-size:13px}}
 
+/* spaghi: riassunto scritto */
+.sp-sint{margin:8px 0 2px;padding:10px 12px;border-left:4px solid #2f7fd1;background:#f3f7fc;border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.5;color:#1c2733}
+.sp-sint:empty{display:none}
+.sp-sint p{margin:0 0 4px}.sp-sint p:last-child{margin:0}
+.sp-sint .sp-caldo{color:#c2361f}.sp-sint .sp-freddo{color:#1f63b5}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -780,6 +786,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <p class="nota">Ogni linea sottile è una simulazione del modello: più sono vicine, più la previsione è sicura. Il run ufficiale è la corsa ad alta risoluzione che il centro meteo pubblica come previsione principale; il controllo è la simulazione d'insieme senza perturbazioni.</p>
   <div class="segs" id="sp-mod" role="group" aria-label="Modello"></div>
   <div class="segs" id="sp-var" role="group" aria-label="Grandezza"></div>
+  <div class="sp-sint" id="sp-sint" aria-live="polite"></div>
   <div class="sp-leg" id="sp-leg"></div>
   <div class="sp-wrap"><svg class="ch" id="sp-chart" height="340" aria-describedby="sp-nota"></svg><div class="sp-tip" id="sp-tip" hidden></div></div>
   <p class="nota sp-aiuto sempre">Tocca o passa sopra il grafico per leggere i valori di quel momento.</p>
@@ -2974,13 +2981,13 @@ function spUfficiale(mod){
   const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j}).catch(()=>null);
   SP.cache.set(k,pr);return pr;
 }
-const SP_COL={uff:'#c2185b',ctrl:'#e8541e',med:'#0b2a55',fascia:'#2f7fd1',memb:'#5a7fb0',clima:'#2e8b57'};
+const SP_COL={caldo:'#e0452b',freddo:'#2b7bd6',uff:'#c2185b',ctrl:'#e8541e',med:'#0b2a55',fascia:'#2f7fd1',memb:'#5a7fb0',clima:'#2e8b57'};
 function spLegenda(CL,uff,nUff,ctrl=true){
   const it=(stile,testo)=>`<span class="sp-li">${stile}${testo}</span>`;
   const linea=(c,w,d)=>`<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/></svg>`;
   const fascia=(c,o)=>`<svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="${c}" fill-opacity="${o}"/></svg>`;
   $('sp-leg').innerHTML=it(linea(SP_COL.memb,1.2),'Simulazioni')+it(fascia(SP_COL.fascia,.22),'8 su 10')+it(linea(SP_COL.med,3),'Mediana')+(ctrl?it(linea(SP_COL.ctrl,2),'Controllo'):'')+
-    (uff?it(linea(SP_COL.uff,2.6),`Run ufficiale (${nUff})`):'')+(CL?it(fascia(SP_COL.clima,.22),'Clima: valori normali')+it(linea(SP_COL.clima,2,'6 4'),'Clima: media'):'');
+    (uff?it(linea(SP_COL.uff,2.6),`Run ufficiale (${nUff})`):'')+(CL?it(fascia(SP_COL.clima,.22),'Clima: valori normali')+it(linea(SP_COL.clima,2,'6 4'),'Clima: media')+it(fascia(SP_COL.caldo,.45),'Sopra la media')+it(fascia(SP_COL.freddo,.45),'Sotto la media')+'<span class="sp-li">Riquadri in alto: scarto della mediana dal clima, giorno per giorno</span>':'');
 }
 function spSerie(j,v){
   const H=j.hourly,T=H.time.map(t=>new Date(t).getTime()),M=[];
@@ -2996,7 +3003,7 @@ async function renderSpaghi(){
   $('sp-mod').innerHTML=SP_MODELLI.map(([m,n])=>`<button type="button" class="seg${m===SP.mod?' on':''}" data-m="${m}" aria-pressed="${m===SP.mod}">${n}</button>`).join('');
   $('sp-var').innerHTML=SP_VAR.map(([v,n])=>`<button type="button" class="seg${v===SP.var?' on':''}" data-v="${v}" aria-pressed="${v===SP.var}">${n}</button>`).join('');
   const svg=$('sp-chart'),nota=$('sp-nota'),info=SP_MODELLI.find(x=>x[0]===SP.mod),vv=SP_VAR.find(x=>x[0]===SP.var);
-  nota.textContent=`Carico ${info[1]}…`;
+  nota.textContent=`Carico ${info[1]}…`;$('sp-sint').innerHTML='';
   let j;try{j=await spCarica(SP.mod)}catch(e){svg.innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento.`;return}
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
@@ -3007,7 +3014,8 @@ async function renderSpaghi(){
     if(!U.some(Number.isFinite))U=null}
   // T850: clima 1991-2020 dello stesso periodo (media e fascia normale tra 10° e 90° percentile)
   let CL=null;if(SP.var==='temperature_850hPa'){const C=await climaT850();if(info[0]!==SP.mod||vv[0]!==SP.var)return;if(C)CL=T.map(t=>climaIn(C,LOC.lat,LOC.lon,t))}
-  const W=svg.clientWidth||900,H=+svg.getAttribute('height')||340,m={l:46,r:12,t:12,b:40},w=W-m.l-m.r,h=H-m.t-m.b;
+  const okCL=CL&&CL.every(c=>Number.isFinite(c.media));
+  const W=svg.clientWidth||900,H=+svg.getAttribute('height')||340,m={l:46,r:12,t:okCL?40:12,b:40},w=W-m.l-m.r,h=H-m.t-m.b;
   const tutti=M.flatMap(x=>x.y).concat(CL?CL.flatMap(c=>[c.p10,c.p90]):[]).concat(U||[]).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
   if(SP.var==='precipitation'||SP.var==='wind_speed_10m')y0=0;
   const pad=(y1-y0)*.06||1;y1+=pad;if(y0!==0)y0-=pad;
@@ -3029,6 +3037,16 @@ async function renderSpaghi(){
   const q10=q(.1),q90=q(.9),q50=q(.5);
   const area=T.map((t,i)=>`${X(t).toFixed(1)},${Y(q90[i]).toFixed(1)}`).join(' ')+' '+T.map((t,i)=>`${X(t).toFixed(1)},${Y(q10[i]).toFixed(1)}`).reverse().join(' ');
   s+=`<polygon points="${area}" fill="#2f7fd1" fill-opacity=".14"/>`;
+  // sopra / sotto la media: area tra la mediana e la media del clima, rossa se più caldo, blu se più freddo
+  if(okCL){const P=(f)=>T.map((t,i)=>`${X(t).toFixed(1)},${Y(f(i)).toFixed(1)}`).join(' '),Mc=i=>CL[i].media,ok=i=>Number.isFinite(q50[i])?q50[i]:CL[i].media;
+    s+=`<polygon points="${P(i=>Math.max(ok(i),Mc(i)))} ${T.map((t,i)=>`${X(t).toFixed(1)},${Y(Mc(i)).toFixed(1)}`).reverse().join(' ')}" fill="${SP_COL.caldo}" fill-opacity=".38"/>`;
+    s+=`<polygon points="${P(i=>Math.min(ok(i),Mc(i)))} ${T.map((t,i)=>`${X(t).toFixed(1)},${Y(Mc(i)).toFixed(1)}`).reverse().join(' ')}" fill="${SP_COL.freddo}" fill-opacity=".38"/>`;
+    // striscia in alto: scarto medio della mediana dal clima, giorno per giorno
+    for(const g of spGiorni(T)){if(g.idx.length<2)continue;const d=g.idx.map(i=>q50[i]-CL[i].media).filter(Number.isFinite);if(!d.length)continue;const a=d.reduce((x,y)=>x+y,0)/d.length;
+      const x0=X(T[g.idx[0]]),x1=X(T[g.idx.at(-1)]),wd=Math.max(x1-x0,6),al=Math.min(.85,.15+Math.abs(a)/8);
+      s+=`<rect x="${x0.toFixed(1)}" y="${m.t-26}" width="${wd.toFixed(1)}" height="18" rx="3" fill="${a>=0?SP_COL.caldo:SP_COL.freddo}" fill-opacity="${Math.abs(a)<1?.08:al}"/>`;
+      if(wd>24)s+=`<text x="${(x0+wd/2).toFixed(1)}" y="${m.t-13}" text-anchor="middle" font-size="11" font-weight="600" fill="${Math.abs(a)>=4?'#fff':'#1c2733'}">${Math.round(Math.abs(a))===0?'0':(a>0?'+':'−')+fmt(Math.abs(a),0)}°</text>`}
+    }
   const linea=y=>{let d='',su=false;y.forEach((v,i)=>{if(!Number.isFinite(v)){su=false;return}d+=(su?'L':'M')+X(T[i]).toFixed(1)+','+Y(v).toFixed(1);su=true});return d};
   M.filter(x=>!x.ctrl).forEach(x=>{s+=`<path d="${linea(x.y)}" fill="none" stroke="#5a7fb0" stroke-opacity=".35" stroke-width="1"/>`});
   const c=M.find(x=>x.ctrl);if(c)s+=`<path d="${linea(c.y)}" fill="none" stroke="#e8541e" stroke-width="1.6"/>`;
@@ -3041,6 +3059,7 @@ async function renderSpaghi(){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
   SP.last={T,M,q10,q50,q90,ctrl:c,X,Y,m,W,H,h,unita:vv[2],nome:vv[1],y0,y1,CL,U,nUff:SP_DET[SP.mod]?.[1]};$('sp-tip').hidden=true;
   spLegenda(CL,U,SP_DET[SP.mod]?.[1],!!c);
+  try{$('sp-sint').innerHTML=spRiassunto(SP.var,T,M,q10,q50,q90,okCL?CL:null,info[1])}catch(e){console.error(e);$('sp-sint').innerHTML=''}
   const fine=new Date(T.at(-1));
   const fonte=j._mio?` Dati aperti ECMWF (CC BY 4.0) elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
   nota.textContent=`${j._mio?info[2].replace(/\d+ simulazioni/,M.length+' simulazioni'):info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
@@ -3096,6 +3115,69 @@ function climaIn(C,lat,lon,t){
   return{media:bil(C.media),p10:bil(C.p10),p90:bil(C.p90)};
 }
 function anomalia(v,c){const d=v-c.media;if(v>c.p90)return`molto sopra la media (+${fmt(d,1)}°)`;if(v<c.p10)return`molto sotto la media (${fmt(d,1)}°)`;return Math.abs(d)<1?'nella media':d>0?`sopra la media (+${fmt(d,1)}°)`:`sotto la media (${fmt(d,1)}°)`}
+
+// ---------- riassunto scritto degli spaghi: cosa prevedono e quanto ci si può fidare ----------
+// giorni (ora italiana) con gli indici degli istanti che vi cadono
+function spGiorni(T){const G=[];T.forEach((t,i)=>{const d=new Date(t),k=d.getFullYear()*1e4+d.getMonth()*100+d.getDate();if(!G.length||G.at(-1).k!==k)G.push({k,d,idx:[i]});else G.at(-1).idx.push(i)});return G}
+const spG=d=>{const o=new Date();o.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const k=Math.round((x-o)/864e5);return k===0?'oggi':k===1?'domani':`${GG[d.getDay()]} ${d.getDate()}`};
+const spFino=d=>{const t=spG(d);return t==='oggi'?'oggi':`fino a ${t}`};
+const spMaiusc=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// soglie di dispersione (8 simulazioni su 10) oltre le quali la previsione diventa incerta: [ancora buona, poco affidabile]
+const SP_DISP={temperature_2m:[3,6],temperature_850hPa:[3.5,7],wind_speed_10m:[12,24],pressure_msl:[6,14]};
+function spAffidabile(v,T,q10,q90){
+  const G=spGiorni(T).filter(g=>g.idx.length>=2||g===spGiorni(T).at(-1)),lim=SP_DISP[v];if(!lim)return'';
+  let buono=null,medio=null;
+  for(const g of G){const d=g.idx.map(i=>q90[i]-q10[i]).filter(Number.isFinite);if(!d.length)continue;const x=Math.max(...d);
+    if(x<=lim[0])buono=g;if(x<=lim[1])medio=g;if(x>lim[1])break}
+  const fine=G.at(-1);
+  if(buono===fine)return`Le simulazioni restano vicine fino alla fine: previsione <b>affidabile</b> su tutto il periodo.`;
+  if(!buono)return`Le simulazioni si separano presto: previsione <b>poco affidabile</b> già dai primi giorni.`;
+  return`Previsione <b>affidabile ${spFino(buono.d)}</b>${medio&&medio!==buono?`, <b>indicativa ${spFino(medio.d)}</b>`:''}; dopo, le simulazioni si allargano e conta solo la tendenza.`;
+}
+function spRiassunto(v,T,M,q10,q50,q90,CL,nomeMod){
+  const G=spGiorni(T),ora=Date.now(),avanti=G.filter(g=>T[g.idx.at(-1)]>=ora),med=(a)=>{const b=a.filter(Number.isFinite);return b.length?b.reduce((x,y)=>x+y,0)/b.length:NaN};
+  const frasi=[];
+  if(v==='temperature_850hPa'&&CL){
+    // fasi consecutive sopra / sotto / nella media
+    const fasi=[];for(const g of avanti){const a=med(g.idx.map(i=>q50[i]-CL[i].media));if(!Number.isFinite(a))continue;const c=a>=2?'sopra':a<=-2?'sotto':'media';
+      if(fasi.length&&fasi.at(-1).c===c){fasi.at(-1).fine=g;fasi.at(-1).a.push(a)}else fasi.push({c,ini:g,fine:g,a:[a]})}
+    const parole={sopra:'più calda della media',sotto:'più fredda della media',media:'nella media'};
+    const pezzi=fasi.slice(0,4).map((f,k)=>{const a=med(f.a),quando=k?(f.ini===f.fine?spG(f.ini.d):`da ${spG(f.ini.d)} a ${spG(f.fine.d)}`):spFino(f.fine.d);
+      return`${quando} aria <b class="${f.c==='sopra'?'sp-caldo':f.c==='sotto'?'sp-freddo':''}">${parole[f.c]}</b>${f.c==='media'?'':` (${a>0?'+':'−'}${fmt(Math.abs(a),0)}°)`}`});
+    if(pezzi.length)frasi.push(`A circa 1500 metri: ${pezzi.join('; ')}.`);
+    const molto=avanti.find(g=>g.idx.some(i=>q50[i]>CL[i].p90)),pocoo=avanti.find(g=>g.idx.some(i=>q50[i]<CL[i].p10));
+    if(molto)frasi.push(`${spMaiusc(spG(molto.d)==='oggi'?'già oggi':'da '+spG(molto.d))} la mediana supera i valori normali: possibile episodio di caldo anomalo per il periodo.`);
+    if(pocoo)frasi.push(`${spMaiusc(spG(pocoo.d)==='oggi'?'già oggi':'da '+spG(pocoo.d))} la mediana scende sotto i valori normali: possibile irruzione fredda.`);
+  }else if(v==='temperature_2m'){
+    const lo=avanti.slice(0,3),hi=avanti.slice(4,8);
+    const mn=Math.min(...lo.flatMap(g=>g.idx.map(i=>q50[i]))),mx=Math.max(...lo.flatMap(g=>g.idx.map(i=>q50[i])));
+    if(Number.isFinite(mn))frasi.push(`Nei prossimi tre giorni temperature tra ${fmt(mn,0)}° e ${fmt(mx,0)}° (mediana delle simulazioni).`);
+    const a=med(lo.flatMap(g=>g.idx.map(i=>q50[i]))),b=med(hi.flatMap(g=>g.idx.map(i=>q50[i])));
+    if(Number.isFinite(a)&&Number.isFinite(b)&&hi.length){const d=b-a;frasi.push(Math.abs(d)<1.5?`Poi temperature <b>senza grandi cambiamenti</b>.`:d>0?`Poi tendenza <b class="sp-caldo">al rialzo</b> (circa +${fmt(d,0)}° entro ${spG(hi.at(-1).d)}).`:`Poi tendenza <b class="sp-freddo">al calo</b> (circa −${fmt(-d,0)}° entro ${spG(hi.at(-1).d)}).`)}
+    const gelo=avanti.find(g=>g.idx.some(i=>q50[i]<=0));if(gelo)frasi.push(`Gelate probabili da ${spG(gelo.d)}.`);
+  }else if(v==='precipitation'){
+    // pioggia di ogni giorno per ogni simulazione (le serie sono cumulate)
+    const gp=avanti.map(g=>{const a=g.idx[0]>0?g.idx[0]-1:g.idx[0],b=g.idx.at(-1);const P=M.map(x=>x.y[b]-x.y[a]).filter(Number.isFinite);return{g,p1:P.length?P.filter(x=>x>=1).length/P.length:NaN,p10:P.length?P.filter(x=>x>=10).length/P.length:NaN}});
+    const top=gp.filter(x=>x.p1>=.4).sort((a,b)=>b.p1-a.p1).slice(0,3).sort((a,b)=>a.g.k-b.g.k);
+    frasi.push(top.length?`Giorni più a rischio di pioggia: ${top.map(x=>`<b>${spG(x.g.d)}</b> (${Math.round(x.p1*100)}%${x.p10>=.3?`, ${Math.round(x.p10*100)}% oltre 10 mm`:''})`).join(', ')}.`:`Nessun giorno con pioggia probabile: meno di 4 simulazioni su 10 danno almeno 1 mm.`);
+    const asciutti=gp.filter(x=>x.p1<.2);if(asciutti.length>=3&&top.length)frasi.push(`Giorni quasi certamente asciutti: ${asciutti.slice(0,4).map(x=>spG(x.g.d)).join(', ')}.`);
+    const e=T.length-1;frasi.push(`In tutto, fino a ${spG(G.at(-1).d)}: mediana ${fmt(q50[e],0)} mm, 8 simulazioni su 10 tra ${fmt(q10[e],0)} e ${fmt(q90[e],0)} mm.`);
+    const disp=q90[e]-q10[e];frasi.push(disp<=Math.max(8,q50[e])?`Le simulazioni sono abbastanza concordi sulla quantità.`:`Sulla quantità le simulazioni sono <b>molto discordi</b>: conta più la probabilità dei singoli giorni.`);
+    return frasi.map(f=>`<p>${f}</p>`).join('');
+  }else if(v==='wind_speed_10m'){
+    const gv=avanti.map(g=>({g,m:Math.max(...g.idx.map(i=>q50[i]).filter(Number.isFinite)),p:med(g.idx.map(i=>M.filter(x=>x.y[i]>=30).length/M.length))}));
+    const forti=gv.filter(x=>x.m>=25||x.p>=.3);
+    frasi.push(forti.length?`Vento più sostenuto ${forti.slice(0,3).map(x=>`<b>${spG(x.g.d)}</b> (mediana fino a ${fmt(x.m,0)} km/h)`).join(', ')}.`:`Nessuna giornata particolarmente ventosa: la mediana resta sotto i 25 km/h.`);
+  }else if(v==='pressure_msl'){
+    const gp=avanti.map(g=>({g,m:med(g.idx.map(i=>q50[i]))})).filter(x=>Number.isFinite(x.m));
+    const fasi=[];for(const x of gp){const c=x.m>=1020?'alta':x.m<=1008?'bassa':'media';if(fasi.length&&fasi.at(-1).c===c)fasi.at(-1).fine=x.g;else fasi.push({c,ini:x.g,fine:x.g})}
+    const parole={alta:'<b class="sp-caldo">alta pressione</b>, tempo in prevalenza stabile',bassa:'<b class="sp-freddo">bassa pressione</b>, tempo più instabile',media:'pressione nella norma'};
+    frasi.push(spMaiusc(fasi.slice(0,4).map((f,k)=>`${k?(f.ini===f.fine?spG(f.ini.d):`da ${spG(f.ini.d)} a ${spG(f.fine.d)}`):spFino(f.fine.d)} ${parole[f.c]}`).join('; ')+'.'));
+  }
+  if(v==='temperature_850hPa'&&!CL)frasi.push('Clima di confronto non disponibile per questo punto.');
+  const af=spAffidabile(v,T,q10,q90);if(af)frasi.push(af);
+  return frasi.map(f=>`<p>${f}</p>`).join('');
+}
 
 // ---------- radiosondaggio previsto: ICON-2I sui livelli del modello (Meteo-Hub), quadrati di 0,25° ----------
 // File dati/sond/<lat*4>_<lon*4>.json, letto solo quando si apre Mappe e grafici. Circa 30 livelli dal suolo a 200 hPa,
