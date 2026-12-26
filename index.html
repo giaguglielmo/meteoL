@@ -530,6 +530,16 @@ p.nota.chiusa{display:none}
 .scorri-aiuto{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2500;background:#0b2a55;color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;box-shadow:0 6px 18px #0b2a5544;white-space:nowrap;transition:opacity .5s}
 .scorri-aiuto span{font-size:18px;opacity:.8;margin:0 4px}
 .scorri-aiuto.via{opacity:0}
+/* prossime ore: la fila scorre di lato, i dettagli stanno in una striscia sotto */
+.nastro.interrogabile-html{cursor:pointer;touch-action:auto}
+.nastro .ora.tip-sel{background:#eaf2fc;border-radius:8px;box-shadow:inset 0 -3px 0 var(--blu)}
+.nastro-info{min-height:34px;margin-top:6px;padding:7px 11px;border-radius:9px;background:#f4f7fb;font-size:13.5px;line-height:1.45;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;color:#1d2733}
+.nastro-info b{flex-basis:100%;font-size:13.5px}
+.nastro-info i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 0 1px #0002}
+.nastro-info .ni-aiuto{color:var(--mute);font-size:12.5px}
+.nastro-info:not(.pieno) b{display:none}
+/* telefono: riquadro dei grafici più compatto */
+@media (max-width:560px){.tip-graf{font-size:12.5px;padding:7px 10px;min-width:0;max-width:min(230px,calc(100vw - 16px));line-height:1.4}.tip-graf b:first-child{font-size:13px}}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -611,6 +621,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <section class="blocco compatto">
     <h2 class="tit-piccolo">Prossime ore</h2>
     <div class="nastro" id="h-nastro" tabindex="0" aria-label="Previsione ora per ora"></div>
+    <div class="nastro-info" id="h-nastro-info" aria-live="polite"><span class="ni-aiuto">Tocca un'ora per i dettagli</span></div>
   </section>
 
   <section class="blocco compatto">
@@ -1273,16 +1284,23 @@ function registraTip(el,punti,opz={}){
   el.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){tipNascondi()}});
 }
 // elementi HTML in fila (es. le colonne delle prossime ore): fn(i) restituisce {titolo, righe}
-function registraTipHtml(box,sel,fn){
-  if(!box)return;box._tipFn=fn;box.classList.add('interrogabile');
+function registraTipHtml(box,sel,fn,dentro){
+  if(!box)return;box._tipFn=fn;box.classList.add('interrogabile-html');
   if(box._tip)return;box._tip=true;
-  const mostra=ev=>{const c=ev.target.closest(sel);if(!c||!box.contains(c))return;const L=[...box.querySelectorAll(sel)],i=L.indexOf(c),p=box._tipFn(i);if(!p)return;
+  const vuoto=dentro?dentro.innerHTML:'';
+  const mostra=(ev,fisso)=>{const c=ev.target.closest(sel);if(!c||!box.contains(c))return;const L=[...box.querySelectorAll(sel)],i=L.indexOf(c),p=box._tipFn(i);if(!p)return;
+    if(dentro){   // dettagli nella striscia sotto: niente riquadro sopra le ore, la fila resta libera di scorrere
+      if(fisso&&box._sel===i){box._sel=null;c.classList.remove('tip-sel');dentro.innerHTML=vuoto;dentro.classList.remove('pieno');return}
+      if(fisso)box._sel=i;
+      L.forEach(x=>x.classList.toggle('tip-sel',x===c));
+      dentro.innerHTML=`<b>${p.titolo}</b>`+p.righe.filter(Boolean).map(([col,txt])=>`<span>${col?`<i style="background:${col}"></i>`:''}${txt}</span>`).join('');dentro.classList.add('pieno');return}
     L.forEach(x=>x.classList.toggle('tip-sel',x===c));const r=c.getBoundingClientRect();TIP.tocco=ev.pointerType==='touch';tipMostra(p,r.left+r.width/2,r.top+(TIP.tocco?0:r.height/2))};
-  box.addEventListener('pointerover',ev=>{if(ev.pointerType==='mouse')mostra(ev)});
-  box.addEventListener('click',ev=>{TIP.fermo=box;mostra(ev)});
-  box.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')tipNascondi()});
+  box.addEventListener('pointerover',ev=>{if(ev.pointerType==='mouse')mostra(ev,false)});
+  box.addEventListener('click',ev=>{TIP.fermo=box;mostra(ev,true)});
+  box.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'&&!dentro)tipNascondi();if(dentro&&box._sel==null){box.querySelectorAll('.tip-sel').forEach(x=>x.classList.remove('tip-sel'));dentro.innerHTML=vuoto;dentro.classList.remove('pieno')}
+    else if(dentro&&ev.pointerType==='mouse'){const L=[...box.querySelectorAll(sel)];const c=L[box._sel];if(c)mostra({target:c},false)}});
 }
-document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('.interrogabile,.tip-graf'))tipNascondi()},true);
+document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('.interrogabile,.interrogabile-html,.tip-graf'))tipNascondi()},true);
 addEventListener('scroll',()=>{if(TIP.tocco)tipNascondi()},{passive:true});
 
 // ---------- i grafici della pagina Mappe e grafici ----------
@@ -1501,12 +1519,11 @@ function renderHome(){
     const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):(r.pp>=30?`<span class="pp">${Math.round(r.pp/10)*10}%</span>`:'');
     return`<div class="ora${notte?' notte':''}${mezz?' giorno-nuovo':''}${o===0?' adesso-col':''}"><span class="g">${lab}</span><span class="h">${hh(r.t)}</span>${iconaMeteo(r.code,notte,30)}<span class="t">${fmt(r.temp,0)}°</span><span class="barra-p" style="height:${hb.toFixed(1)}px${col?';background:'+col:''}"></span><span class="mm"${col?` style="color:${col}"`:''}>${et}</span></div>`}).join('');
   registraTipHtml($('h-nastro'),'.ora',i=>{const r=P[i];if(!r)return null;const neve=r.fase==='neve';
-    return{titolo:oraH(r.t),righe:[
-      ['',`${esc(descrMeteo(r.code))}`],
+    return{titolo:`${oraH(r.t)} · ${esc(descrMeteo(r.code).toLowerCase())}`,righe:[
       [coloreTemperatura(r.temp),`Temperatura: <b>${fmt(r.temp,0)} °C</b>`],
       r.rain>=.1?[neve?COL_NEVE:'#2f7fd1',neve?`Neve: <b>${fmt(r.sn)} cm</b>`:`Pioggia: <b>${fmt(r.rain)} mm</b>${r.fase==='mista'?' (mista a neve)':''}`]:['#2f7fd1',Number.isFinite(r.pp)&&r.pp>=10?`Pioggia: probabilità ${Math.round(r.pp/10)*10}%`:'Niente pioggia'],
       r.tp>=20?['#f2b400',`Temporali: ${Math.round(r.tp/10)*10}%`]:null,
-      Number.isFinite(r.sp)?['#5b6675',`Vento ${fmt(r.sp,0)} km/h da ${dir16(r.dir)}${Number.isFinite(r.gust)&&r.gust>=r.sp+10?`, raffiche ${fmt(r.gust,0)}`:''}`]:null]}});
+      Number.isFinite(r.sp)?['#5b6675',`Vento ${fmt(r.sp,0)} km/h da ${dir16(r.dir)}${Number.isFinite(r.gust)&&r.gust>=r.sp+10?`, raffiche ${fmt(r.gust,0)}`:''}`]:null]}},$('h-nastro-info'));
   // prossimi giorni
   const righe=[];let primoEcm=true;
   for(let d=0;d<GIORNI_MAX;d++){
