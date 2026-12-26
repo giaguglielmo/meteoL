@@ -907,14 +907,26 @@ def main():
                 ghi, uv, et0 = meteohub.radiazione_uv_et0(la, lo, q, r2i, M2['ore'], r.pop('_ghi3'), r['temperature_2m'],
                                                           r['dew_point_2m'], r['wind_speed_10m'])
                 r['shortwave_radiation'], r['uv_index'], r['et0_fao_evapotranspiration'] = ghi, uv, et0
-                sd = meteohub.sondaggio(Smh, i2, r2i)
-                if sd: agg[ar['id']] = {'sondaggio': sd}
         # pioggia (ed evaporazione) delle ore passate: le prime ore di ogni run, conservate nella cache
         try:
             for ar, pa in zip(aree, passato_aggiorna(a.cache, impr, aree, r2i, M2['ore'], ris2)):
                 if pa: agg.setdefault(ar['id'], {})['passato'] = pa
         except Exception as e: log('  pioggia passata non aggiornata:', e)
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
+        # radiosondaggi sui livelli del modello, quadrati di 0,25° (file a parte, letti solo in Mappe e grafici)
+        liv_prova = a.prova and os.path.exists(os.path.join(a.prova, 'mh_livelli_0.grib'))
+        if Fmh is not None or liv_prova:
+            try:
+                t1 = time.time()
+                import sondaggi
+                Q, SQ = sondaggi.calcola(None if liv_prova else cl, r2i, M2, aree, centro_area, a.cache, os.path.join(a.cache, 'grib_liv'), log,
+                                         prova=a.prova if liv_prova else None)
+                sondaggi.scrivi(dest, r2i, Q, SQ, log)
+                stato['sondaggi'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': 'ok', 'fatto': adesso()}
+                log('radiosondaggi in %.0f s' % (time.time() - t1))
+            except Exception as e:
+                log('  radiosondaggi non calcolati:', e)
+                stato['sondaggi'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': str(e)[:200], 'fatto': adesso()}
         # temperatura dell'acqua per le aree costiere (serve il mare WW3 già calcolato almeno una volta)
         if Fmh is not None and np.isfinite(Fmh.get('tg', np.array([np.nan]))).any():
             try:
