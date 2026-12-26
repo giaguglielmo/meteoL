@@ -850,7 +850,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <p>Il sito non usa cookie di profilazione. Alcune preferenze (ultimo luogo cercato, percorso) restano salvate solo nel tuo browser.</p>
   </details>
   <details class="fonti"><summary>Fonti dei dati</summary>
-  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub, CC BY 4.0: anche raffiche, quota neve, fulminazione, nubi per quota, radiazione e profilo in quota) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli, ensemble e previsioni per un indirizzo: Open-Meteo.com (ECMWF IFS e AIFS, NOAA GFS e GEFS, ICON-EPS DWD). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis. Modello del terreno: Copernicus DEM. Mare: WW3 MEDITA di ItaliaMeteo-ARPAE (Meteo-Hub, CC BY 4.0). Giorni oltre le 72 ore: ECMWF IFS (dati aperti, CC BY 4.0). Clima della temperatura a 850 hPa: rianalisi NCEP/NCAR, NOAA PSL. Mappe: OpenFreeMap © OpenMapTiles, dati © OpenStreetMap.</p>
+  <p>Dati meteo: ICON-2I di ItaliaMeteo (Meteo-Hub, CC BY 4.0: anche raffiche, quota neve, fulminazione, nubi per quota, radiazione e profilo in quota) e ICON-EU del Deutscher Wetterdienst (DWD Open Data), elaborati da MeteoL per comuni, municipi e quartieri. Confronto tra modelli ed ensemble, elaborati da MeteoL: ECMWF IFS e AIFS (dati aperti ECMWF, CC BY 4.0), NOAA GFS e GEFS (pubblico dominio), ICON-EU ed ICON-EU-EPS (DWD Open Data, CC BY 4.0). Allerte e radar: Dipartimento della Protezione Civile (CC-BY 4.0). Confini, mappe, percorsi e indirizzi: © contributori OpenStreetMap, Esri, OSRM/FOSSGIS, Nominatim. Località di Roma: Roma Capitale – GeoRoma (nuove località 2026). Confini dei comuni: ISTAT tramite openpolis. Modello del terreno: Copernicus DEM. Mare: WW3 MEDITA di ItaliaMeteo-ARPAE (Meteo-Hub, CC BY 4.0). Giorni oltre le 72 ore: ECMWF IFS (dati aperti, CC BY 4.0). Clima della temperatura a 850 hPa: rianalisi NCEP/NCAR, NOAA PSL. Mappe: OpenFreeMap © OpenMapTiles, dati © OpenStreetMap.</p>
   </details>
 </footer>
 </main>
@@ -859,7 +859,6 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 <script>
 {
 const $=id=>document.getElementById(id);
-const API='https://api.open-meteo.com/v1/forecast';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NB=24,GG=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 const med=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN};
@@ -1985,7 +1984,7 @@ function rigaFonte(){
   const el=$('h-fonte');if(!el)return;const l=S.loc,d=S.dati[S.mod];
   if(!l||!d){el.textContent='';return}
   const run=S.runLabel[S.mod]?.replace(/ \(.*$/,'');
-  let t=`${nomeMod(S.mod)}${run?' · corsa '+run:''} · ${d.pub?'elaborato da MeteoL':'dati Open-Meteo'}`;
+  let t=`${nomeMod(S.mod)}${run?' · corsa '+run:''} · ${d.pub?'elaborato da MeteoL':'dati non ancora pronti'}`;
   if(l.punto&&l.area&&d.pub)t+=` · previsione ${l.area.tipo==='comune'?'del comune di':l.area.tipo==='municipio'?'del':'di'} ${l.area.nome}, che contiene il punto`;
   el.textContent=t;
 }
@@ -2934,8 +2933,8 @@ function renderFesta(){
 const SP_MODELLI=[
   ['ecmwf_ifs025','ECMWF','ECMWF IFS, 51 simulazioni, fino a 15 giorni'],
   ['ecmwf_aifs025_ensemble','ECMWF AI','ECMWF AIFS (intelligenza artificiale), 51 simulazioni, fino a 15 giorni'],
-  ['gfs_seamless','GFS','GFS (NOAA), 31 simulazioni, fino a 16 giorni'],
-  ['icon_seamless','ICON','ICON (DWD), 40 simulazioni, circa 7 giorni'],
+  ['gfs_seamless','GFS','GEFS (NOAA), 31 simulazioni, fino a 16 giorni'],
+  ['icon_seamless','ICON','ICON-EU-EPS (DWD), 40 simulazioni, fino a 5 giorni'],
 ];
 const SP_VAR=[
   ['temperature_2m','Temperatura a 2 m','°C'],
@@ -2947,7 +2946,8 @@ const SP_VAR=[
 const SP={mod:'ecmwf_ifs025',var:'temperature_2m',cache:new Map()};
 function spPunto(){const l=S.loc;if(!l)return null;return[+(+l.lat).toFixed(2),+(+l.lon).toFixed(2)]}
 // ECMWF e ECMWF AI: dati aperti ECMWF elaborati da MeteoL (dati/ens/<ifs|aifs>/<lat*4>_<lon*4>.json), un passo ogni 6 ore
-const SP_MIO={ecmwf_ifs025:'ifs',ecmwf_aifs025_ensemble:'aifs'};
+const SP_MIO={ecmwf_ifs025:'ifs',ecmwf_aifs025_ensemble:'aifs',gfs_seamless:'gefs',icon_seamless:'icon'};
+const SP_FONTE={ifs:'Dati aperti ECMWF (CC BY 4.0)',aifs:'Dati aperti ECMWF (CC BY 4.0)',gefs:'Dati NOAA (pubblico dominio)',icon:'Dati aperti DWD (CC BY 4.0)'};
 async function spMio(mod){
   const l=S.loc,cart=SP_MIO[mod];if(!l||!cart)return null;
   const i0=Math.round(+l.lat*4),j0=Math.round(+l.lon*4);
@@ -2964,23 +2964,10 @@ async function spMio(mod){
 async function spCarica(mod){
   const p=spPunto();if(!p)return null;const k=mod+'|'+p.join(',');
   if(SP.cache.has(k))return SP.cache.get(k);
-  if(SP_MIO[mod]){const pr=spMio(mod).then(j=>{if(!j)throw new Error('dati non ancora pronti');return j});SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr}
-  return spOM(mod,p,k);
+  const pr=spMio(mod).then(j=>{if(!j)throw new Error('dati non ancora pronti');return j});SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k));return pr;
 }
-function spOM(mod,p,k){
-  const u=`${ENS}?latitude=${p[0]}&longitude=${p[1]}&hourly=${SP_VAR.map(v=>v[0]).join(',')}&models=${mod}&forecast_days=16&timezone=Europe/Rome`;
-  const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j});
-  if(k){SP.cache.set(k,pr);pr.catch(()=>SP.cache.delete(k))}return pr;
-}
-// run ufficiale (deterministico, alta risoluzione) dello stesso centro
-const SP_DET={ecmwf_ifs025:['ecmwf_ifs025','ECMWF IFS HRES'],ecmwf_aifs025_ensemble:['ecmwf_aifs025_single','ECMWF AIFS'],gfs_seamless:['gfs_seamless','GFS'],icon_seamless:['icon_seamless','ICON']};
-function spUfficiale(mod){
-  const p=spPunto(),d=SP_DET[mod];if(!p||!d)return Promise.resolve(null);const k='det|'+mod+'|'+p.join(',');
-  if(SP.cache.has(k))return SP.cache.get(k);
-  const u=`${API}?latitude=${p[0]}&longitude=${p[1]}&hourly=${SP_VAR.map(v=>v[0]).join(',')}&models=${d[0]}&forecast_days=16&timezone=Europe/Rome`;
-  const pr=prendi(u).then(j=>{if(j.error)throw new Error(j.reason);return j}).catch(()=>null);
-  SP.cache.set(k,pr);return pr;
-}
+// run ufficiale (deterministico, alta risoluzione) dello stesso centro, dentro lo stesso file
+const SP_DET={ecmwf_ifs025:['ifs','ECMWF IFS HRES'],ecmwf_aifs025_ensemble:['aifs','ECMWF AIFS'],gfs_seamless:['gfs','GFS'],icon_seamless:['icon','ICON-EU']};
 const SP_COL={caldo:'#e0452b',freddo:'#2b7bd6',uff:'#c2185b',ctrl:'#e8541e',med:'#0b2a55',fascia:'#2f7fd1',memb:'#5a7fb0',clima:'#2e8b57'};
 function spLegenda(CL,uff,nUff,ctrl=true){
   const it=(stile,testo)=>`<span class="sp-li">${stile}${testo}</span>`;
@@ -3004,11 +2991,11 @@ async function renderSpaghi(){
   $('sp-var').innerHTML=SP_VAR.map(([v,n])=>`<button type="button" class="seg${v===SP.var?' on':''}" data-v="${v}" aria-pressed="${v===SP.var}">${n}</button>`).join('');
   const svg=$('sp-chart'),nota=$('sp-nota'),info=SP_MODELLI.find(x=>x[0]===SP.mod),vv=SP_VAR.find(x=>x[0]===SP.var);
   nota.textContent=`Carico ${info[1]}…`;$('sp-sint').innerHTML='';
-  let j;try{j=await spCarica(SP.mod)}catch(e){svg.innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento.`;return}
+  let j;try{j=await spCarica(SP.mod)}catch(e){if(info[0]!==SP.mod)return;svg.innerHTML='';$('sp-leg').innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento: i dati elaborati da MeteoL arrivano con il prossimo aggiornamento.`;return}
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
   // run ufficiale sugli stessi istanti
-  let U=null;const jd=j._mio?j._det:await spUfficiale(SP.mod);if(info[0]!==SP.mod||vv[0]!==SP.var)return;
+  let U=null;const jd=j._det;if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   if(jd?.hourly?.[SP.var]){const tm=new Map(jd.hourly.time.map((t,i)=>[new Date(t).getTime(),i]));let s=0;
     U=T.map(t=>{const i=tm.get(t);let x=i==null?NaN:jd.hourly[SP.var][i];if(SP.var==='precipitation'){if(i!=null&&Number.isFinite(x)){s+=x;x=s}else x=NaN}return Number.isFinite(x)?x:NaN});
     if(!U.some(Number.isFinite))U=null}
@@ -3061,7 +3048,7 @@ async function renderSpaghi(){
   spLegenda(CL,U,SP_DET[SP.mod]?.[1],!!c);
   try{$('sp-sint').innerHTML=spRiassunto(SP.var,T,M,q10,q50,q90,okCL?CL:null,info[1])}catch(e){console.error(e);$('sp-sint').innerHTML=''}
   const fine=new Date(T.at(-1));
-  const fonte=j._mio?` Dati aperti ECMWF (CC BY 4.0) elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
+  const fonte=j._mio?` ${SP_FONTE[SP_MIO[SP.mod]]} elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
   nota.textContent=`${j._mio?info[2].replace(/\d+ simulazioni/,M.length+' simulazioni'):info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
 // lettura dei valori: linea verticale e riquadro con mediana, fascia, controllo, estremi
@@ -3374,7 +3361,6 @@ const T={pioggiaMin:1,K:30,TT:48,cape:300,quotaWW:0.5,forteCape:1000,mfCape:2500
 const MODELLI=[['italia_meteo_arpae_icon_2i','ICON-2I','#d62020'],['icon_eu','ICON-EU','#123f8c'],['ecmwf_ifs025','ECMWF','#2e7d32'],['gfs_seamless','GFS','#f57c00']];
 const GRIGLIA={italia_meteo_arpae_icon_2i:[0.02,0.025],icon_eu:[0.05,0.0625]};
 const CITTA=['Roma','Milano','Napoli','Torino','Palermo','Genova','Bologna','Firenze','Bari','Catania','Venezia','Verona','Cagliari','Trieste','Pescara','Reggio Calabria'];
-const ENS='https://ensemble-api.open-meteo.com/v1/ensemble';
 const MAPPA_CLASSI=[[1,'#c6e6fb'],[5,'#8cc8f2'],[10,'#4a9ee6'],[20,'#1f63c4'],[30,'#2fb34a'],[50,'#9bd53b'],[75,'#f5e33b'],[100,'#f5a623'],[150,'#e8541e'],[200,'#c01d2e'],[1e9,'#8e1a6e']];
 let ONDA=null;
 
@@ -4130,7 +4116,7 @@ function renderMare(){
   if(!fin.length){svg.innerHTML='';$('wave-note').textContent='Dati marini non disponibili per le prossime 72 ore.';return}
   const mx=Math.max(...fin),ymax=Math.max(.6,mx*1.3),step=ymax>8?2:ymax>4?1:ymax>2?.5:ymax>1?.25:.1,strip=34,gMax=douglas(mx);
   const T=ONDA.sst.filter(Number.isFinite);
-  $('wave-note').textContent=`${oraTesto(keyOf(t0))} → ${oraTesto(keyOf(addH(t0,72)))} · Hs massima ${fmt(mx,2)} m (Douglas ${gMax[0]}, ${gMax[3].toLowerCase()})${T.length?` · temperatura dell'acqua ${fmt(med(T),0)}°`:''}. ${ONDA.fonte==='meteol'?'Modello marino WW3 di ItaliaMeteo, sul tratto di mare vicino all\'area; temperatura dell\'acqua da ICON-2I. Elaborazione MeteoL.':'Modello marino di Open-Meteo sulle celle di mare più vicine al comune.'}`;
+  $('wave-note').textContent=`${oraTesto(keyOf(t0))} → ${oraTesto(keyOf(addH(t0,72)))} · Hs massima ${fmt(mx,2)} m (Douglas ${gMax[0]}, ${gMax[3].toLowerCase()})${T.length?` · temperatura dell'acqua ${fmt(med(T),0)}°`:''}. ${ONDA.fonte==='meteol'?'Modello marino WW3 di ItaliaMeteo, sul tratto di mare vicino all\'area; temperatura dell\'acqua da ICON-2I. Elaborazione MeteoL.':''}`;
   const f=telaio(svg,0,ymax,'Hs (m)',step,t0,{blocchi:false,strip});
   let s='';
   DOUGLAS.forEach(([n,lo,hi,nome,col])=>{if(!n||lo>=ymax)return;const y1=f.y(Math.min(hi,ymax)),y0=f.y(lo);
