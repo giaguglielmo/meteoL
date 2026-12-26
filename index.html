@@ -573,6 +573,15 @@ p.nota.chiusa{display:none}
 @media(max-width:520px){.ev-vai{grid-column:1/-1}}
 .fonti-elenco{margin:6px 0;padding-left:18px}.fonti-elenco li{margin:3px 0}
 
+/* home: il tuo evento */
+.ev-home #h-ev-lista{display:grid;gap:8px}
+.ev-invito{margin:0 0 8px;font-size:14.5px;color:#33404f}
+.ev-mini{padding:8px 10px}.ev-mini p{margin:3px 0;font-size:14px}.ev-mini-tit{font-size:14px;color:#33404f}
+.ev-consiglio{color:#1c2733}.ev-mini .ev-aff{font-size:13px;color:#5b6675}
+.ev-apri{font:inherit;font-size:13.5px;font-weight:600;color:#1f4e8c;background:none;border:0;padding:4px 0;cursor:pointer}
+.ev-apri:focus-visible,.ev-nuovo:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+.ev-home .ev-nuovo.sec{justify-self:start}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -611,12 +620,12 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
         <input id="comune" placeholder="Scrivi il nome di un comune" autocomplete="off" role="combobox" aria-controls="comune-s" aria-expanded="false">
         <div class="sugg sugg-float" id="comune-s" role="listbox"></div>
       </div>
-      <button type="button" class="sec" id="apri-via" aria-expanded="false" aria-controls="box-via">Cerca una via</button>
+      <button type="button" class="sec" id="apri-via" aria-expanded="false" aria-controls="box-via">Cerca una frazione</button>
       <button type="button" class="sec" id="geo">La mia posizione</button>
       <span id="via-sel" class="via-sel" hidden></span>
     </div>
     <div id="box-via" class="box-via" hidden>
-      <input id="cerca" placeholder="Via, piazza o frazione" autocomplete="off" aria-label="Via, piazza o frazione">
+      <input id="cerca" placeholder="Frazione o località del comune" autocomplete="off" aria-label="Frazione o località del comune">
       <button id="vai" type="button">Cerca</button>
     </div>
     <div id="risultati" role="listbox" aria-label="Indirizzi trovati"></div>
@@ -669,6 +678,11 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
     </div>
   </section>
 
+  <section class="blocco compatto ev-home" id="h-evento" aria-labelledby="h-ev-tit">
+    <div class="tit-riga"><h2 class="tit-piccolo" id="h-ev-tit">Il tuo evento</h2><a class="vai-radar" href="#attivita" id="h-ev-nuovo">Nuovo evento ›</a></div>
+    <div id="h-ev-lista" aria-live="polite"></div>
+  </section>
+
   <nav class="tessere" id="h-tessere" aria-label="Approfondimenti"></nav>
 
   <details class="espandi dettagli-prev"><summary>Dettagli della previsione</summary>
@@ -685,13 +699,13 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
     <form id="rt-form" class="rt-form" autocomplete="off">
       <div class="rt-campo">
         <label for="rt-da">Partenza</label>
-        <div class="rt-input"><input id="rt-da" placeholder="Indirizzo o città"><button type="button" class="sec" id="rt-geo">Sono qui</button></div>
+        <div class="rt-input"><input id="rt-da" placeholder="Comune, quartiere o frazione"><button type="button" class="sec" id="rt-geo">Sono qui</button></div>
         <div class="sugg" id="rt-da-s"></div>
       </div>
       <button type="button" class="sec rt-inverti" id="rt-inv" aria-label="Scambia partenza e arrivo" title="Scambia partenza e arrivo">⇅</button>
       <div class="rt-campo">
         <label for="rt-a">Arrivo</label>
-        <div class="rt-input"><input id="rt-a" placeholder="Indirizzo o città"></div>
+        <div class="rt-input"><input id="rt-a" placeholder="Comune, quartiere o frazione"></div>
         <div class="sugg" id="rt-a-s"></div>
       </div>
       <fieldset class="rt-mezzo">
@@ -901,7 +915,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <li><b>Allerte</b>: Dipartimento della Protezione Civile.</li>
   <li><b>Confini dei comuni</b>: ISTAT tramite openpolis. <b>Località di Roma</b>: Roma Capitale – GeoRoma. <b>Modello del terreno</b>: Copernicus DEM.</li>
   <li><b>Mappe</b>: OpenFreeMap © OpenMapTiles, dati © contributori OpenStreetMap (ODbL).</li>
-  <li><b>Ricerca di indirizzi e località, percorsi</b>: Nominatim, Photon e OSRM/FOSSGIS su dati © contributori OpenStreetMap.</li>
+  <li><b>Località e frazioni</b>: elenco ricavato da OpenStreetMap, © contributori OpenStreetMap (ODbL), elaborato da MeteoL. <b>Percorsi</b>: servizio OSRM di FOSSGIS su dati © contributori OpenStreetMap.</li>
   </ul>
   <p>Tutti i dati meteo sono elaborati da MeteoL per comuni, municipi e quartieri; le elaborazioni sono di MeteoL e non sono approvate dai fornitori dei dati.</p>
   </details>
@@ -1228,19 +1242,8 @@ function sole(d){const b=new Date(d);b.setHours(0,0,0,0);let alba=null,tram=null
 const RT={da:null,a:null,route:null,punti:null,chunks:null,meteo:null,cand:[],sel:0,best:0,map:null,layer:null};
 const PROFILI={scooter:'routed-car',auto:'routed-car',bici:'routed-bike',piedi:'routed-foot'};
 const GMODE={scooter:'driving',auto:'driving',bici:'bicycling',piedi:'walking'};
-const NOMINATIM='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=it&accept-language=it';
-const breve=x=>x.display_name.split(',').slice(0,2).join(',').trim();
-async function geocodifica(q){q=(q||'').trim();if(q.length<3)return null;const R=await fetch(`${NOMINATIM}&limit=1&q=${encodeURIComponent(q)}`).then(r=>r.json());return R[0]?{lat:+R[0].lat,lon:+R[0].lon,nome:breve(R[0])}:null}
-function suggerimenti(inp,box,key){
-  let tm,ctrl;
-  inp.addEventListener('input',()=>{clearTimeout(tm);RT[key]=null;const q=inp.value.trim();if(q.length<3){box.innerHTML='';return}
-    tm=setTimeout(async()=>{ctrl?.abort();ctrl=new AbortController();
-      try{const R=await fetch(`${NOMINATIM}&limit=5&q=${encodeURIComponent(q)}`,{signal:ctrl.signal}).then(r=>r.json());
-        box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.display_name.split(',').slice(0,3).join(','))}</button>`).join(''):'<span>Nessun indirizzo trovato.</span>';
-        box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const x=R[+b.dataset.i];RT[key]={lat:+x.lat,lon:+x.lon,nome:breve(x)};inp.value=RT[key].nome;box.innerHTML=''}));
-      }catch(e){if(e.name!=='AbortError')box.innerHTML='<span>Ricerca non riuscita, riprova.</span>'}},450)});
-  inp.addEventListener('keydown',e=>{if(e.key==='Escape')box.innerHTML=''});
-}
+
+
 const distM=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 // divide il tracciato in N tratti di uguale lunghezza: punto centrale e geometria di ciascuno
 function dividiPercorso(C,N){
@@ -2430,7 +2433,9 @@ function evRegione(nome){const s=slugId(String(nome||'').split('/')[0]);return O
 async function evCoordComune(nome,sigla,regione){
   const rk=evRegione(regione);if(!rk)return null;
   const L=await caricaRegioneComuni(rk).catch(()=>[]);const c=L.find(x=>norm(x.nome)===norm(nome)&&x.sigla===sigla)||L.find(x=>norm(x.nome)===norm(nome));
-  if(!c)return null;const p=polo(c.poly);return p?{lat:p[0],lon:p[1]}:null;
+  if(!c)return null;
+  const R=PROV.has(rk)?await PROV.get(rk).catch(()=>null):null,rec=R?.[c.sigla]?.find(v=>v[0]===c.nome);if(rec)return{lat:rec[1],lon:rec[2]};
+  const p=polo(c.poly);return p?{lat:p[0],lon:p[1]}:null;
 }
 function evLuogoDaS(){
   const l=S.loc;if(!l)return null;const id=idArea(l);if(!id)return null;
@@ -2469,15 +2474,18 @@ function evPunteggio(tipo,v){
   return p.tetto(v.code>=95,15,'temporali').tetto(v.sn>=.1,15,'neve').fine();
 }
 // ---------- previsione ----------
-async function evPrevedi(q){
-  const out=$('ev-esito'),tipo=EV_TIPI.find(x=>x.id===q.tipo)||EV_TIPI[0];
+async function evPrevedi(q,el=null,compatto=false){
+  const out=el||$('ev-esito'),tipo=EV_TIPI.find(x=>x.id===q.tipo)||EV_TIPI[0];
   const[a0,m0]=q.da.split(':').map(Number),[a1,m1]=q.a.split(':').map(Number);
   const[Y,M,D]=q.data.split('-').map(Number),t0=new Date(Y,M-1,D,a0,m0||0);let t1=new Date(Y,M-1,D,a1,m1||0);if(t1<=t0)t1=addH(t1,24);
   const ora=Date.now(),lead=(t0-ora)/36e5;
-  const titolo=`<h3>${esc(tipo.nome)} · ${esc(q.luogo.nome)}</h3><p class="ev-quando">${cap(evGiorno(t0))}, dalle ${evOra(t0)} alle ${evOra(t1)}</p>`;
-  if(t1<=ora){out.innerHTML=`<div class="ev-card">${titolo}<p>L'evento è già passato.</p></div>`;return}
-  if(lead>15.5*24){const ok=addH(t0,-15*24);out.innerHTML=`<div class="ev-card">${titolo}<p>È ancora troppo lontano: le previsioni arrivano fino a 15 giorni. Torna a controllare da <b>${evGiorno(ok)}</b>.</p></div>`;return}
-  out.innerHTML=`<div class="ev-card">${titolo}<p class="nota sempre">Preparo la previsione…</p></div>`;
+  const titolo=compatto?`<p class="ev-mini-tit"><b>${esc(tipo.nome)}</b> · ${esc(q.luogo.nome)} · ${GG[t0.getDay()].slice(0,3)} ${t0.getDate()}, ${evOra(t0)}–${evOra(t1)}</p>`
+    :`<h3>${esc(tipo.nome)} · ${esc(q.luogo.nome)}</h3><p class="ev-quando">${cap(evGiorno(t0))}, dalle ${evOra(t0)} alle ${evOra(t1)}</p>`;
+  const apri=compatto?`<button type="button" class="ev-apri">Apri la previsione completa ›</button>`:'';
+  const card=(corpo,vc)=>`<div class="ev-card${compatto?' ev-mini':''}"${vc?` style="--vc:${vc}"`:''}>${titolo}${corpo}${apri}</div>`;
+  if(t1<=ora){out.innerHTML=card(`<p>L'evento è già passato.</p>`);return}
+  if(lead>15.5*24){const ok=addH(t0,-15*24);out.innerHTML=card(`<p>È ancora troppo lontano: le previsioni arrivano fino a 15 giorni. Torna a controllare da <b>${evGiorno(ok)}</b>.</p>`);return}
+  out.innerHTML=card(`<p class="nota sempre">Preparo la previsione…</p>`);
   // ore dell'evento (inizio di ogni ora)
   const ore=[];{const x0=new Date(t0);x0.setMinutes(0,0,0);for(let x=x0;x<t1;x=addH(x,1))ore.push(new Date(x))}
   const[hI,hE,hC,eI,eA,eG]=await Promise.all([pubblicatoId('italia_meteo_arpae_icon_2i',q.luogo.id),pubblicatoId('icon_eu',q.luogo.id),pubblicatoId('ecmwf_ifs',q.luogo.id),
@@ -2511,7 +2519,7 @@ async function evPrevedi(q){
     const v={temp:(q_(Tm,.5)+q_(Tx,.5))/2,app:NaN,rain:0,pr:pPioggia,sp:q_(Vx,.5),gust:q_(Vx,.5)*1.5,code:0};
     const r=evPunteggio(tipo,v);score=r.s;righe=[];
   }
-  if(score==null){out.innerHTML=`<div class="ev-card">${titolo}<p>Previsione non disponibile in questo momento per questo luogo: riprova più tardi.</p></div>`;return}
+  if(score==null){out.innerHTML=card(`<p>Previsione non disponibile in questo momento per questo luogo: riprova più tardi.</p>`);return}
   const voto=votoDa(score);
   // ---- affidabilità
   const disp=Tm.length?q_(Tx,.9)-q_(Tx,.1):NaN;
@@ -2550,6 +2558,7 @@ async function evPrevedi(q){
 <tr><td>Raffiche km/h</td>${righe.map(x=>`<td class="c">${fmt(x.gust,0)}</td>`).join('')}</tr>
 <tr><td>Punteggio</td>${righe.map(x=>`<td class="c"><span class="ev-pt" style="background:${VOTI[votoDa(x.s)][1]}">${x.s}</span></td>`).join('')}</tr></table></div>`:'';
   const ensT=nE?`<p class="ev-ens">Simulazioni d'insieme (${nomiE.join(', ')}): temperatura nelle ore dell'evento tra ${fmt(q_(Tm,.1),0)}° e ${fmt(q_(Tx,.9),0)}° in 8 casi su 10.</p>`:'';
+  if(compatto){out.innerHTML=card(`<div class="ev-verdetto"><span class="att-voto">${VOTI[voto][0]}</span><span class="att-punti">${score}/100</span>${motivi.length&&score<90?`<span class="ev-motivi">${esc(cap(motivi.slice(0,3).join(', ')))}</span>`:''}</div><p>${cap(frasi.slice(0,2).join('; '))}.</p>${C.length?`<p class="ev-consiglio">${esc(C[0])}</p>`:''}<p class="ev-aff">Affidabilità <b>${aff}</b>${lead>72?` · ricontrolla da ${evGiorno(addH(t0,-72))}`:''}</p>`,VOTI[voto][1]);return}
   out.innerHTML=`<div class="ev-card" style="--vc:${VOTI[voto][1]}">${titolo}
 <div class="ev-verdetto"><span class="att-voto">${VOTI[voto][0]}</span><span class="att-punti">${score}/100</span>${motivi.length&&score<90?`<span class="ev-motivi">${esc(cap(motivi.slice(0,3).join(', ')))}</span>`:''}</div>
 <p>${cap(frasi.join('; '))}.</p>${tab}${ensT}
@@ -2559,7 +2568,7 @@ ${C.length?`<ul class="att-come">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
 }
 // ---------- eventi salvati ----------
 function evSalvati(){try{return JSON.parse(localStorage.getItem('meteol:eventi')||'[]')}catch(e){return[]}}
-function evSalva(L){try{localStorage.setItem('meteol:eventi',JSON.stringify(L.slice(0,6)))}catch(e){}}
+function evSalva(L){try{localStorage.setItem('meteol:eventi',JSON.stringify(L.slice(0,6)))}catch(e){}EVH.chiave=''}
 function evRenderSalvati(){
   const el=$('ev-salvati');if(!el)return;const oggi=giorno(0).getTime();
   const L=evSalvati().filter(e=>new Date(e.data+'T23:59').getTime()>=oggi);evSalva(L);
@@ -2604,6 +2613,28 @@ function initEvento(){
 }
 // il luogo proposto è quello aperto nel sito, finché l'utente non ne sceglie un altro
 function evAggiornaLuogo(){const inp=$('ev-luogo');if(!inp||EV.luogo&&EV.scelto)return;const l=evLuogoDaS();if(l&&document.activeElement!==inp){inp.value=l.nome;EV.luogo=l}}
+
+// ---------- in home: i prossimi eventi salvati, con giudizio e consiglio ----------
+const EVH={chiave:'',quando:0};
+function renderHomeEventi(forza=false){
+  const box=$('h-ev-lista');if(!box)return;
+  const oggi=giorno(0).getTime(),L=evSalvati().filter(e=>new Date(e.data+'T23:59').getTime()>=oggi)
+    .sort((a,b)=>(a.data+a.da).localeCompare(b.data+b.da)).slice(0,2);
+  const k=JSON.stringify(L);if(!forza&&k===EVH.chiave&&Date.now()-EVH.quando<10*6e4)return;EVH.chiave=k;EVH.quando=Date.now();
+  if(!L.length){box.innerHTML=`<p class="ev-invito">Un matrimonio, una grigliata, una gita o una partita? Scegli luogo, giorno e orario: ti diciamo che tempo farà, con i consigli e quanto è affidabile la previsione, fino a 15 giorni prima.</p><button type="button" class="ev-vai ev-nuovo">Prepara la previsione del tuo evento</button>`;return}
+  box.innerHTML=L.map((_,i)=>`<div class="ev-h" data-i="${i}"></div>`).join('')+`<button type="button" class="sec ev-nuovo">Aggiungi un altro evento</button>`;
+  L.forEach((q,i)=>{const el=box.querySelector(`[data-i="${i}"]`);evPrevedi(q,el,true).catch(()=>{el.innerHTML=''});el._q=q});
+}
+function evApriAttivita(q){
+  location.hash='#attivita';
+  setTimeout(()=>{const b=$('ev-box');if(q){evMetti(q);evPrevedi(q).catch(()=>{})}b?.scrollIntoView({behavior:'smooth',block:'start'});if(!q)setTimeout(()=>$('ev-luogo')?.focus(),400)},120);
+}
+function initHomeEventi(){
+  const box=$('h-ev-lista');if(!box)return;
+  box.addEventListener('click',e=>{if(e.target.closest('.ev-nuovo')){evApriAttivita(null);return}
+    const a=e.target.closest('.ev-apri');if(a){const h=a.closest('.ev-h');evApriAttivita(h?._q||null)}});
+  $('h-ev-nuovo')?.addEventListener('click',e=>{e.preventDefault();evApriAttivita(null)});
+}
 
 // =====================================================================
 // A tavola: piatto del giorno secondo il tempo, la stagione e la regione
@@ -3710,32 +3741,30 @@ async function caricaDettagli(){
 }
 function tutto(){try{grafici()}catch(e){console.error(e)}if(!$('v-att').hidden){try{renderAttivita()}catch(e){console.error(e)}caricaExtraAtt()}try{renderMare()}catch(e){console.error(e)}if(!$('v-det').hidden){try{gModelli();tEnsemble();tTecnica()}catch(e){console.error(e)}}}
 
-// ---------- ricerca del comune ----------
-const NOM='https://nominatim.openstreetmap.org';
-const siglaProv=a=>{const k=Object.keys(a||{}).find(x=>/ISO3166-2-lvl6/.test(x));return k?a[k].replace('IT-',''):(a?.county||'')};
-const eComune=x=>x.osm_type==='relation'&&['city','town','village','municipality'].includes(x.addresstype)&&x.geojson&&/Polygon/.test(x.geojson.type);
-function locDaComune(x){const bb=x.boundingbox.map(Number);return{nome:x.name,sigla:siglaProv(x.address),regione:x.address?.state||'',lat:+x.lat,lon:+x.lon,poly:polyDaGeojson(x.geojson),bbox:[bb[2],bb[0],bb[3],bb[1]],osm:x.osm_id}}
-async function cercaComuni(q){
-  const R=await fetch(`${NOM}/search?q=${encodeURIComponent(q)}&countrycodes=it&format=jsonv2&polygon_geojson=1&polygon_threshold=0.0007&addressdetails=1&limit=10&accept-language=it`).then(r=>r.json());
-  const com=R.filter(eComune),loc=R.filter(x=>!eComune(x)&&!com.some(c=>c.name===x.name)&&['village','hamlet','suburb','quarter','neighbourhood','locality','isolated_dwelling','town','city'].includes(x.addresstype)).slice(0,4);
-  return{com,loc};
+// ---------- ricerca del comune: tutto in locale (elenco ISTAT dei comuni, confini regionali, località OpenStreetMap) ----------
+function cercaComuni(){return Promise.resolve({com:[],loc:[]})}
+// località e frazioni (Marzocca, Casalotti, Lido di Ostia…) dall'elenco ricavato da OpenStreetMap (ODbL)
+let LOCALITA_P=null;const LOC_C=new Map(),TIPI_LOC=['città','città','quartiere','quartiere','paese','rione','frazione'];
+function caricaLocalita(){
+  if(!LOCALITA_P)LOCALITA_P=Promise.all([fetch('localita.min.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),caricaComuni()])
+    .then(([L,C])=>L.map(([nome,tipo,lat,lon,k])=>({name:nome,n:norm(nome),w:' '+norm(nome).replace(/[-/]/g,' '),tipo,lat,lon,c:C[k]}))).catch(()=>{LOCALITA_P=null;return[]});
+  return LOCALITA_P;
 }
-// località e frazioni (Marzocca, Casalotti, Lido di Ostia…): Photon completa anche le parole a metà
-const LOC_C=new Map(),TIPI_LOC=['city','town','village','hamlet','suburb','quarter','neighbourhood','locality'];
-async function cercaLocalita(q){
-  const k=norm(q);if(LOC_C.has(k))return LOC_C.get(k);
-  let R=[];
-  try{const j=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=default&limit=15&osm_tag=place&bbox=6.6,35.4,18.6,47.1`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-    R=j.features.filter(f=>f.properties.countrycode==='IT'&&TIPI_LOC.includes(f.properties.osm_value)).map(f=>{const p=f.properties,[lon,lat]=f.geometry.coordinates;return{name:p.name,lat,lon,comune:p.city||p.town||p.village||p.municipality||'',prov:(p.county||'').replace(/^Roma Capitale$/,'Roma')}})}
-  catch(e){try{const{loc}=await cercaComuni(q);R=loc.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,comune:x.address?.city||x.address?.town||x.address?.village||x.address?.municipality||'',prov:x.address?.county||''}))}catch(e2){}}
-  const visti=new Set();
-  R=R.filter(x=>x.name&&x.comune&&norm(x.comune)!==norm(x.name)&&!visti.has(norm(x.name+'|'+x.comune))&&visti.add(norm(x.name+'|'+x.comune)))
-    .sort((a,b)=>(norm(b.name).startsWith(k))-(norm(a.name).startsWith(k))).slice(0,5);
-  LOC_C.set(k,R);return R;
+async function cercaLocalita(q,dentro=null){
+  const k=norm(q)+'|'+(dentro?dentro.nome+dentro.sigla:'');if(LOC_C.has(k))return LOC_C.get(k);
+  const L=await caricaLocalita(),nq=norm(q);if(nq.length<3)return[];
+  const R=[];
+  for(const x of L){if(dentro&&!(x.c&&x.c.nome===dentro.nome&&x.c.sigla===dentro.sigla))continue;
+    const ini=x.n.startsWith(nq);if(ini||x.w.includes(' '+nq))R.push([ini?0:1,x]);if(R.length>400)break}
+  const out=R.sort((a,b)=>a[0]-b[0]||a[1].tipo-b[1].tipo||(b[1].c?.pop||0)-(a[1].c?.pop||0)).slice(0,dentro?8:5)
+    .map(([,x])=>({name:x.name,lat:x.lat,lon:x.lon,comune:x.c?.nome||'',prov:x.c?.sigla||'',tipo:TIPI_LOC[x.tipo]||'località'}));
+  LOC_C.set(k,out);return out;
 }
+// comune che contiene un punto, dai confini regionali
 async function comuneDiPunto(lat,lon){
-  const x=await fetch(`${NOM}/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&polygon_geojson=1&polygon_threshold=0.0007&addressdetails=1&accept-language=it`).then(r=>r.json());
-  return x&&x.geojson&&/Polygon/.test(x.geojson.type)?locDaComune(x):null;
+  const c=await comuneDelPunto(lat,lon);if(!c)return null;
+  await caricaComuni();const e=COMUNI?.find(x=>x.n===norm(c.nome)&&x.sigla===c.sigla);
+  return{nome:c.nome,sigla:c.sigla,regione:e?.regione||'',lat,lon,poly:c.poly,bbox:c.bb,costa:!!e?.costa};
 }
 // elenco dei comuni con popolazione (file accanto alla pagina; se manca, la fonte originale)
 let COMUNI=null,COMUNI_P=null;
@@ -3756,12 +3785,15 @@ function trovaComuni(q,max=8){
 }
 async function apriComuneElenco(c){
   $('stato').textContent=`Carico il confine di ${c.nome}…`;
-  try{const R=await fetch(`${NOM}/search?q=${encodeURIComponent(c.nome.split('/')[0]+', '+c.regione+', Italia')}&countrycodes=it&format=jsonv2&polygon_geojson=1&polygon_threshold=0.0007&addressdetails=1&limit=8&accept-language=it`).then(r=>r.json());
-    const com=R.filter(eComune),x=com.find(r=>siglaProv(r.address)===c.sigla&&norm(r.name).startsWith(norm(c.nome.split(/[\/-]/)[0])))||com.find(r=>siglaProv(r.address)===c.sigla)||com.find(r=>norm(r.name)===c.n);
+  try{const rk=evRegione(c.regione),L=rk?await caricaRegioneComuni(rk):[];
+    const pre=norm(c.nome.split(/[\/-]/)[0]);
+    const x=L.find(r=>r.sigla===c.sigla&&norm(r.nome)===c.n)||L.find(r=>r.sigla===c.sigla&&norm(r.nome).startsWith(pre))||L.find(r=>norm(r.nome)===c.n);
     $('stato').textContent='';
-    if(x){const l=locDaComune(x);l.nome=c.nome;l.sigla=c.sigla;l.costa=!!c.costa;caricaLuogo(l);return}
-    const p=R[0];if(!p)throw new Error('comune non trovato');
-    caricaLuogo({nome:c.nome,sigla:c.sigla,regione:c.regione,lat:+p.lat,lon:+p.lon,poly:null,costa:!!c.costa});
+    if(!x)throw new Error('confine non disponibile');
+    // centro: il punto del capoluogo nei file regionali, se c'è; altrimenti il punto più interno
+    const R=PROV.has(rk)?await PROV.get(rk):null,rec=R?.[x.sigla]?.find(v=>v[0]===x.nome);
+    const[la,lo]=rec?[rec[1],rec[2]]:polo(x.poly);
+    caricaLuogo({nome:c.nome,sigla:c.sigla,regione:c.regione,lat:+(+la).toFixed(4),lon:+(+lo).toFixed(4),poly:x.poly,bbox:x.bb,costa:!!c.costa});
   }catch(e){$('stato').textContent=`Non trovo ${c.nome}: ${e.message}.`}
 }
 function initRicercaComune(){
@@ -3773,11 +3805,11 @@ function initRicercaComune(){
     loc=loc.filter(x=>!Z.some(z=>z.n===norm(x.name)&&norm(z.citta)===norm(x.comune)));
     box.innerHTML=C.map((c,i)=>`<button type="button" role="option" data-c="${i}"><b>${esc(c.nome)}</b> <span>${esc(c.sigla)}, ${esc(c.regione)}${c.pop?` · ${c.pop.toLocaleString('it-IT')} abitanti`:''}</span></button>`).join('')+
       (Z.length?'<p class="sugg-tit">Municipi e quartieri</p>':'')+Z.map((z,i)=>`<button type="button" role="option" data-z="${i}"><b>${esc(z.nome)}</b> <span>${esc(etichettaZona(z))}</span></button>`).join('')+
-      (loc.length?'<p class="sugg-tit">Località e frazioni</p>':'')+loc.map((x,i)=>`<button type="button" role="option" data-l="${i}"><b>${esc(x.name)}</b> <span>nel comune di ${esc(x.comune)}${x.prov&&norm(x.prov)!==norm(x.comune)?` (${esc(x.prov)})`:''}</span></button>`).join('')||(q.length>=3?'<span>Nessun comune trovato.</span>':'');
+      (loc.length?'<p class="sugg-tit">Località e frazioni</p>':'')+loc.map((x,i)=>`<button type="button" role="option" data-l="${i}"><b>${esc(x.name)}</b> <span>${esc(x.tipo||'località')} nel comune di ${esc(x.comune)}${x.prov?` (${esc(x.prov)})`:''}</span></button>`).join('')||(q.length>=3?'<span>Nessun comune trovato.</span>':'');
     inp.setAttribute('aria-expanded',box.innerHTML?'true':'false');
     box.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{chiudi();inp.blur();
       if(b.dataset.z!=null){apriZona(Z[+b.dataset.z]);return}
-      if(b.dataset.c!=null){const c=C[+b.dataset.c];if(c._x){const l=locDaComune(c._x);caricaLuogo(l)}else apriComuneElenco(c);return}
+      if(b.dataset.c!=null){const c=C[+b.dataset.c];apriComuneElenco(c);return}
       const x=loc[+b.dataset.l];const c=await comuneDiPunto(+x.lat,+x.lon).catch(()=>null);
       caricaLuogo({nome:x.name,comune:c?.nome||x.comune||'',sigla:c?.sigla||'',regione:c?.regione||'',lat:+x.lat,lon:+x.lon,poly:null,punto:true,parent:c})}));
   };
@@ -3787,8 +3819,6 @@ function initRicercaComune(){
     // frazioni e località, solo se tra i comuni c'è poco
     if(q.length>=3)tm=setTimeout(async()=>{
       try{const L=await cercaLocalita(q);if(inp.value.trim()!==q)return;loc=L}catch(e){}
-      // ripiego se l'elenco dei comuni non si è caricato
-      if(!COMUNI?.length)try{const{com}=await cercaComuni(q);if(inp.value.trim()!==q)return;nom=com.map(x=>({nome:x.name,sigla:siglaProv(x.address)||'',regione:x.address?.state||'',pop:0,n:norm(x.name),_x:x}))}catch(e){}
       mostra(q)},300);
   });
   inp.addEventListener('keydown',e=>{const B=[...box.querySelectorAll('button')];
@@ -3801,21 +3831,17 @@ function initRicercaComune(){
 }
 async function apriComune(nome){
   await caricaComuni();const c=COMUNI?.find(x=>x.n===norm(nome));if(c)return apriComuneElenco(c);
-  $('stato').textContent=`Cerco ${nome}…`;
-  try{const{com}=await cercaComuni(nome);const x=com.find(c=>c.name.toLowerCase()===nome.toLowerCase())||com[0];if(!x)throw new Error('comune non trovato');$('stato').textContent='';caricaLuogo(locDaComune(x))}
-  catch(e){$('stato').textContent=`Non trovo ${nome}: ${e.message}.`}
+  $('stato').textContent=`Non trovo ${nome} nell'elenco dei comuni.`;
 }
 function mostraVia(nome){const el=$('via-sel');if(!nome){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.innerHTML=`${esc(nome)}<button type="button" aria-label="Torna alla previsione del comune" title="Torna al comune">×</button>`;el.querySelector('button').addEventListener('click',()=>{const p=S.loc?.parent;if(!p)return;const c=COMUNI?.find(x=>x.n===norm(p.nome)&&x.sigla===p.sigla);if(c&&!p.poly)apriComuneElenco(c);else caricaLuogo(p)})}
 let ultimoVia=[];
 async function cercaVia(){
-  const q=$('cerca').value.trim();if(q.length<2||!S.loc)return;const base=S.loc.punto||S.loc.zona?S.loc.parent:S.loc;
+  const q=$('cerca').value.trim();if(q.length<3||!S.loc)return;const base=S.loc.punto||S.loc.zona?S.loc.parent:S.loc;
   $('risultati').innerHTML='<span class="attesa">Cerco…</span>';
-  try{let u=`${NOM}/search?q=${encodeURIComponent(q+(base?', '+base.nome:''))}&countrycodes=it&format=jsonv2&limit=6&accept-language=it`;
-    if(base?.bbox)u+=`&viewbox=${base.bbox[0]},${base.bbox[3]},${base.bbox[2]},${base.bbox[1]}&bounded=1`;
-    ultimoVia=await fetch(u).then(r=>r.json());
-    $('risultati').innerHTML=ultimoVia.length?ultimoVia.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.display_name.split(',').slice(0,3).join(','))}</button>`).join(''):'<span class="attesa">Nessun indirizzo trovato in questo comune.</span>';
+  try{ultimoVia=await cercaLocalita(q,base);
+    $('risultati').innerHTML=ultimoVia.length?ultimoVia.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.name)} <span>${esc(x.tipo)}</span></button>`).join(''):`<span class="attesa">Nessuna località o frazione con questo nome nel comune di ${esc(base?.nome||'')}.</span>`;
     $('risultati').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const x=ultimoVia[+b.dataset.i];$('risultati').innerHTML='';$('box-via').hidden=true;$('apri-via').setAttribute('aria-expanded','false');
-      caricaLuogo({nome:x.display_name.split(',')[0],comune:base?.nome||'',sigla:base?.sigla||'',regione:base?.regione||'',lat:+x.lat,lon:+x.lon,poly:null,punto:true,parent:base})}));
+      caricaLuogo({nome:x.name,comune:base?.nome||'',sigla:base?.sigla||'',regione:base?.regione||'',lat:+x.lat,lon:+x.lon,poly:null,punto:true,parent:base})}));
   }catch(e){$('risultati').innerHTML='<span class="attesa">Ricerca non riuscita.</span>'}
 }
 function initLuogo(){
@@ -4285,10 +4311,11 @@ function vista(){
   if(v==='percorso'){if(RT.map)setTimeout(()=>RT.map.invalidateSize(),50);return}
   if(v==='dettagli'){setTimeout(()=>{if(RAD?.ok){if(!RD.map)aggiornaRadarMappa();else RD.map.invalidateSize()}},60);try{grafici()}catch(e){console.error(e)}try{renderMare()}catch(e){console.error(e)}caricaDettagli();return}
   try{renderHome()}catch(e){console.error(e)}
+  try{renderHomeEventi()}catch(e){console.error(e)}
 }
 addEventListener('hashchange',vista);
 $('modello').addEventListener('change',async e=>{S.mod=e.target.value;await aggiornaRun(S.mod);tutto();caricaMappa()});
-initMappa();initSpaghi();initSondaggio();try{initEvento()}catch(e){console.error(e)}initScorri();initAttivita();initCielo();
+initMappa();initSpaghi();initSondaggio();try{initEvento();initHomeEventi()}catch(e){console.error(e)}initScorri();initAttivita();initCielo();
 $('g3-prev').addEventListener('click',()=>{S.g3--;tabella3h()});$('g3-next').addEventListener('click',()=>{S.g3++;tabella3h()});
 $('leg-pioggia').innerHTML=CLASSI.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+`<span><i class="sw" style="background:${COL_NEVE}"></i>neve (cm indicati sopra la barra)</span><span><i class="sw" style="background:${COL_MISTA}"></i>pioggia mista a neve</span>`+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone del comune</span>';
 $('leg-saette').innerHTML=[[1,'temporali possibili'],[2,'temporali forti'],[3,'temporali molto forti']].map(([n,t])=>`<span><svg width="${n*9+2}" height="16" viewBox="-1 -1 ${n*9+2} 16" aria-hidden="true">${saettaSvg(n)}</svg>${t}</span>`).join('');
@@ -4402,6 +4429,31 @@ async function aggiornaRun(m=S.mod){
   else{S.runTs[m]=null;S.runLabel[m]=`${formatRun(stimaRun(m))} (stimato)`}
   if(m===S.mod)$('run-info').textContent=`${nomeMod(m)} · run ${S.runLabel[m]} · orario UTC${d?.pub?' · elaborato da MeteoL':''}`;
   if(m===S.mod&&location.hash==='#preannuncio')gPreannuncio();
+}
+
+// ---------- luoghi del percorso: comuni, municipi e quartieri, località; tutti dagli elenchi locali ----------
+async function luoghiLocali(q,max=6){
+  await Promise.all([caricaComuni(),caricaIndiceZone()]);
+  const Z=trovaZone(q,3),C=trovaComuni(q,4),L=await cercaLocalita(q).catch(()=>[]);
+  return[...C.map(c=>({tipo:'c',c,nome:`${c.nome} (${c.sigla})`})),...Z.map(z=>({tipo:'z',z,nome:`${z.nome} · ${z.citta}`})),...L.map(x=>({tipo:'l',x,nome:`${x.name} · ${x.comune}`}))].slice(0,max);
+}
+async function coordLuogo(r){
+  if(r.tipo==='l')return{lat:+r.x.lat,lon:+r.x.lon,nome:r.nome};
+  if(r.tipo==='c'){const p=await evCoordComune(r.c.nome,r.c.sigla,r.c.regione);return p?{lat:p.lat,lon:p.lon,nome:r.c.nome}:null}
+  const F=await fileZone(r.z.slug).catch(()=>null);if(!F)return null;
+  const poly=r.z.tipo==='zona'?F.zone.find(x=>x[0]===r.z.id)?.[3]:F.quartieri.find(x=>x[2]===r.z.cod)?.[6];const p=poly&&polo(poly);
+  return p?{lat:p[0],lon:p[1],nome:r.nome}:null;
+}
+async function geocodifica(q){q=(q||'').trim();if(q.length<3)return null;const R=await luoghiLocali(q,1);return R[0]?coordLuogo(R[0]):null}
+function suggerimenti(inp,box,key){
+  let tm;
+  inp.addEventListener('input',()=>{clearTimeout(tm);RT[key]=null;const q=inp.value.trim();if(q.length<2){box.innerHTML='';return}
+    tm=setTimeout(async()=>{
+      try{const R=await luoghiLocali(q);if(inp.value.trim()!==q)return;
+        box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.nome)}</button>`).join(''):'<span>Nessun luogo trovato: scrivi un comune, un quartiere o una frazione.</span>';
+        box.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const x=R[+b.dataset.i];box.innerHTML='';inp.value=x.nome;RT[key]=await coordLuogo(x)}));
+      }catch(e){box.innerHTML='<span>Ricerca non riuscita, riprova.</span>'}},200)});
+  inp.addEventListener('keydown',e=>{if(e.key==='Escape')box.innerHTML=''});
 }
 
 }
