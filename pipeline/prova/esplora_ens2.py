@@ -91,7 +91,12 @@ def dwd():
         if not T: continue
         runs = [r for r in elenco(u + T + 'r/') if r[:2] == '20']; log('  run T_2M:', runs[-4:])
         if not runs: continue
-        r = runs[-1]; S = elenco(u + T + 'r/' + r + 's/'); log(f'  passi ({len(S)}):', S[:3], '…', S[-3:])
+        S = []
+        for r in reversed(runs):
+            S = [x for x in elenco(u + T + 'r/' + r + 's/') if x.startswith('PT')]
+            if S: break
+        log(f'  run {r}, passi ({len(S)}):', S[:3], '…', S[-3:])
+        if not S: continue
         f = next((s for s in S if 'PT024H' in s), S[0])
         t0 = time.time(); d = prendi(u + T + 'r/' + r + 's/' + f); log(f'  file {f}: {len(d) / 1e6:.1f} MB in {time.time() - t0:.1f} s')
         with tempfile.NamedTemporaryFile(delete=False) as fh: fh.write(d); nome = fh.name
@@ -106,11 +111,13 @@ def dwd():
                     except Exception: pass
                 n += 1; ec.codes_release(h)
         os.unlink(nome); log(f'  messaggi nel file: {n}, primo: {info}')
+        cl = [x for x in elenco(u + 'CLAT/r/' + r + 's/') if x.startswith('PT')] if any(x.rstrip('/') == 'CLAT' for x in V) else []
+        log('  CLAT:', cl[:2])
         for v in ('TOT_PREC', 'U_10M', 'V_10M', 'PMSL', 'T', 'CLAT', 'CLON'):
             log(f'  {v}:', any(x.rstrip('/') == v for x in V))
 
 
 if __name__ == '__main__':
-    for f in (gefs, dwd):
+    for f in (dwd,):
         try: f()
         except Exception as e: log(f.__name__, 'ERRORE', repr(e))
