@@ -16,33 +16,37 @@ jobs:
         with:
           python-version: '3.12'
       - name: Installa le librerie
-        run: pip install xarray zarr fsspec aiohttp requests numpy
+        run: pip install numcodecs numpy
       - name: Leggi la struttura
         env:
           METEOHUB_USER: ${{ secrets.METEOHUB_USER }}
           METEOHUB_ARCO_KEY: ${{ secrets.METEOHUB_ARCO_KEY }}
         run: |
-          python - <<'EOF'
+          python - <<'EOF' 2>&1
           import base64, os, json, time, urllib.request
-          import numpy as np, xarray as xr
+          import numpy as np, numcodecs
           u, k = os.environ['METEOHUB_USER'], os.environ['METEOHUB_ARCO_KEY']
           tok = base64.b64encode(f'{u}:{k}'.encode()).decode()
-          base = 'https://meteohub.agenziaitaliameteo.it/api/arco/ww3.zarr'
-          for p in ('/.zmetadata', '/zarr.json', '/.zgroup'):
-              try:
-                  r = urllib.request.urlopen(urllib.request.Request(base + p, headers={'Authorization': 'Basic ' + tok}), timeout=60)
-                  b = r.read(); print(p, 'HTTP', r.status, len(b), 'byte'); print(b[:3000].decode(errors='replace'))
-              except Exception as e: print(p, 'errore', e)
-          t0 = time.time()
-          ds = xr.open_dataset(base, engine='zarr', chunks={}, consolidated=True, storage_options={'headers': {'Authorization': 'Basic ' + tok}})
-          print(ds); print('aperto in', round(time.time() - t0, 1), 's')
-          for v in ds.variables: print(v, ds[v].dims, ds[v].dtype, ds[v].attrs, getattr(ds[v].data, 'chunksize', None))
-          print('attributi', ds.attrs)
-          frt = ds['forecast_reference_time'].values; print('corse', frt[-5:], len(frt))
-          print('time', ds['time'].values[:8], '...', ds['time'].values[-3:], len(ds['time']))
-          lat = ds['latitude'].values; lon = ds['longitude'].values
-          print('nodi', lat.shape, np.nanmin(lat), np.nanmax(lat), np.nanmin(lon), np.nanmax(lon))
-          t0 = time.time(); hs = ds['hs'].isel(forecast_reference_time=-1).values
-          print('hs ultima corsa', hs.shape, 'letta in', round(time.time() - t0, 1), 's', np.nanmax(hs), np.isnan(hs).mean())
-          it = (lat > 35) & (lat < 47.5) & (lon > 6) & (lon < 19.5); print('nodi intorno all Italia', int(it.sum()))
+          base = 'https://meteohub.agenziaitaliameteo.it/api/arco/ww3.zarr/'
+          get = lambda p: urllib.request.urlopen(urllib.request.Request(base + p, headers={'Authorization': 'Basic ' + tok}), timeout=120).read()
+          M = json.loads(get('.zmetadata'))['metadata']
+          for kk, v in M.items():
+              if kk.endswith('.zarray'): print('ARRAY', kk, v['shape'], v['chunks'], v['dtype'], v.get('compressor', {}).get('id'), v.get('dimension_separator'))
+              else: print('ATTR', kk, json.dumps(v)[:400])
+          def leggi(nome, idx):
+              a = M[nome + '/.zarray']; sep = a.get('dimension_separator', '.')
+              t0 = time.time(); b = get(nome + '/' + sep.join(map(str, idx)))
+              c = numcodecs.get_codec(a['compressor']) if a.get('compressor') else None
+              x = np.frombuffer(c.decode(b) if c else b, dtype=a['dtype']).reshape(a['chunks'])
+              print('  pezzo', nome, idx, len(b), 'byte in', round(time.time() - t0, 2), 's'); return x
+          for nome in ('forecast_reference_time', 'time'):
+              a = M[nome + '/.zarray']; n = -(-a['shape'][0] // a['chunks'][0]) if a['shape'] else 1
+              x = np.concatenate([leggi(nome, [i]) for i in range(n)])[:a['shape'][0]]
+              print(nome, x[:6], '...', x[-6:], M.get(nome + '/.zattrs'))
+          lat = leggi('latitude', [0]); lon = leggi('longitude', [0])
+          it = (lat > 35) & (lat < 47.5) & (lon > 6) & (lon < 19.5); print('nodi', lat.shape, 'intorno all Italia', int(it.sum()))
+          a = M['hs/.zarray']; r = a['shape'][0] - 1
+          hs = leggi('hs', [r, 0, 0]); print('hs ultima corsa, primo pezzo', hs.shape, np.nanmax(hs), np.isnan(hs).mean())
+          for v in ('fp', 'dir', 't02', 'tp', 'sst'):
+              if v + '/.zarray' in M: print('presente', v)
           EOF
