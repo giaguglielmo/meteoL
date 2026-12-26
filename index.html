@@ -2478,7 +2478,7 @@ async function evPrevedi(q){
   if(lead>15.5*24){const ok=addH(t0,-15*24);out.innerHTML=`<div class="ev-card">${titolo}<p>È ancora troppo lontano: le previsioni arrivano fino a 15 giorni. Torna a controllare da <b>${evGiorno(ok)}</b>.</p></div>`;return}
   out.innerHTML=`<div class="ev-card">${titolo}<p class="nota sempre">Preparo la previsione…</p></div>`;
   // ore dell'evento (inizio di ogni ora)
-  const ore=[];for(let t=new Date(t0);t<t1;t=addH(t,1)){const x=new Date(t);x.setMinutes(0,0,0);if(!ore.length||x>ore.at(-1))ore.push(x)}
+  const ore=[];{const x0=new Date(t0);x0.setMinutes(0,0,0);for(let x=x0;x<t1;x=addH(x,1))ore.push(new Date(x))}
   const[hI,hE,hC,eI,eA,eG]=await Promise.all([pubblicatoId('italia_meteo_arpae_icon_2i',q.luogo.id),pubblicatoId('icon_eu',q.luogo.id),pubblicatoId('ecmwf_ifs',q.luogo.id),
     evEns(q.luogo.lat,q.luogo.lon,'ifs'),evEns(q.luogo.lat,q.luogo.lon,'aifs'),evEns(q.luogo.lat,q.luogo.lon,'gefs')]);
   const det=[[hI,'ICON-2I'],[hE,'ICON-EU'],[hC,'ECMWF']].find(([h])=>evCopre(h,ore));
