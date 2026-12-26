@@ -22,7 +22,7 @@ RICHIESTE = {
         (0, 2, 22): 'gust', (0, 19, 25): 'ww', (0, 17, 192): 'lpi'}},
     'triorari': {'passi': list(range(3, 73, 3)), 'prodotti': {
         (0, 7, 6): 'cape', (0, 1, 204): 'snowlim', (0, 3, 6): 'hzero', (0, 6, 22): 'clc',
-        (0, 4, 198): 'rdir', (0, 4, 199): 'rdif'}},
+        (0, 4, 198): 'rdir', (0, 4, 199): 'rdif', (0, 0, 0): 'tg'}},                # tg: temperatura della superficie (sul mare: l'acqua)
     'quota': {'passi': list(range(6, 73, 6)), 'prodotti': {
         (0, 0, 0): 'T', (0, 1, 1): 'RH', (0, 2, 2): 'U', (0, 2, 3): 'V'}},
 }
@@ -31,6 +31,7 @@ def _livello_ok(nome, l):
     d = l.get('desc', '')
     if nome == 'cape': return d == 'Mean layer'                       # CAPE "mixed layer", come ICON-EU
     if nome == 'hzero': return d.startswith('4 Level of 0 degree')
+    if nome == 'tg': return l.get('style') == 'GRIB2S' and l.get('level_type') == 1
     if nome in ('T', 'RH', 'U', 'V'):
         return l.get('style') == 'GRIB2S' and l.get('level_type') == 100 and l.get('value') in LIV_PA
     return True
@@ -134,10 +135,10 @@ class MeteoHub:
         return self._http('GET', f'/api/data/{urllib.parse.quote(nome)}', dest=dest, timeout=600)
 
 
-def leggi(path, sel):
+def leggi(path, sel, chiave=None):
     """(nome, ore, livello, valori sull'Italia) per ogni messaggio del GRIB estratto."""
     import eccodes
-    nomi = {k: v for R in RICHIESTE.values() for k, v in R['prodotti'].items()}
+    nomi = RICHIESTE[chiave]['prodotti'] if chiave else {k: v for R in RICHIESTE.values() for k, v in R['prodotti'].items()}
     with open(path, 'rb') as f:
         while True:
             h = eccodes.codes_grib_new_from_file(f)
@@ -211,21 +212,23 @@ def carica(mh, run, sel, ore, A, cartella, log=print, prova=None):
     F = {}
     # orari
     for nome in ('gust', 'ww', 'lpi'): F[nome] = np.full((T, n), np.nan, np.float32)
-    for nome, h, liv, v in leggi(file['orari'], sel):
+    for nome, h, liv, v in leggi(file['orari'], sel, 'orari'):
         if nome in F and h in pos_ore: F[nome][pos_ore[h]] = v
     # triorari
     P3 = RICHIESTE['triorari']['passi']; i3 = {h: i for i, h in enumerate(P3)}
-    G = {k: np.full((len(P3), n), np.nan, np.float32) for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l', 'rdir', 'rdif')}
+    G = {k: np.full((len(P3), n), np.nan, np.float32) for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l', 'rdir', 'rdif', 'tg')}
     strato = {0: 'clc_h', 40000: 'clc_m', 80000: 'clc_l'}
     conta = {}
-    for nome, h, liv, v in leggi(file['triorari'], sel):
+    for nome, h, liv, v in leggi(file['triorari'], sel, 'triorari'):
         conta[nome] = conta.get(nome, 0) + 1
         if nome == 'snowlim': v = np.where(v > 8000, np.nan, v)          # valore mancante dove non c'è un limite della neve
         if h not in i3: continue
         if nome == 'clc':
             if liv[1] in strato: G[strato[liv[1]]][i3[h]] = v
+        elif nome == 'tg':
+            if liv[0] == 1: G['tg'][i3[h]] = v
         elif nome in G: G[nome][i3[h]] = v
-    for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l'):
+    for k in ('cape', 'snowlim', 'hzero', 'clc_h', 'clc_m', 'clc_l', 'tg'):
         F[k] = a_ore(G[k], P3, ore)
     log('  Meteo-Hub: campi letti ' + ', '.join(f'{k} {v}' for k, v in sorted(conta.items())) +
         f" · quota neve valida nel {np.isfinite(G['snowlim']).mean() * 100:.0f}% dei punti")
@@ -243,7 +246,7 @@ def carica(mh, run, sel, ore, A, cartella, log=print, prova=None):
     PQ = RICHIESTE['quota']['passi']; iq = {h: i for i, h in enumerate(PQ)}; il = {p: i for i, p in enumerate(LIV_PA)}
     S = {'passi': PQ, 'livelli': LIV_PA}
     for k in ('T', 'RH', 'U', 'V'): S[k] = np.full((len(A), len(PQ), len(LIV_PA)), np.nan, np.float32)
-    for nome, h, liv, v in leggi(file['quota'], sel):
+    for nome, h, liv, v in leggi(file['quota'], sel, 'quota'):
         if nome in S and h in iq and liv[0] == 100 and liv[1] in il:
             S[nome][:, iq[h], il[liv[1]]] = media(v)
     if not prova:
