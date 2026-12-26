@@ -23,9 +23,8 @@ RICHIESTE = {
     'triorari': {'passi': list(range(3, 73, 3)), 'prodotti': {
         (0, 7, 6): 'cape', (0, 1, 204): 'snowlim', (0, 3, 6): 'hzero', (0, 6, 22): 'clc',
         (0, 4, 198): 'rdir', (0, 4, 199): 'rdif', (0, 0, 0): 'tg'}},                # tg: temperatura della superficie (sul mare: l'acqua)
-    'quota': {'passi': list(range(6, 73, 6)), 'prodotti': {
-        (0, 0, 0): 'T', (0, 1, 1): 'RH', (0, 2, 2): 'U', (0, 2, 3): 'V'}},
 }
+# il radiosondaggio usa i livelli interni del modello: vedi sondaggi.py
 
 def _livello_ok(nome, l):
     d = l.get('desc', '')
@@ -241,14 +240,7 @@ def carica(mh, run, sel, ore, A, cartella, log=print, prova=None):
             if hh in pos_ore: ghi3[pos_ore[hh]] = m
         prec, hp = tot[j], h
     F['ghi3'] = ghi3
-    # in quota: media per area, subito (sono tanti campi)
-    media = medie_aree(A)
-    PQ = RICHIESTE['quota']['passi']; iq = {h: i for i, h in enumerate(PQ)}; il = {p: i for i, p in enumerate(LIV_PA)}
-    S = {'passi': PQ, 'livelli': LIV_PA}
-    for k in ('T', 'RH', 'U', 'V'): S[k] = np.full((len(A), len(PQ), len(LIV_PA)), np.nan, np.float32)
-    for nome, h, liv, v in leggi(file['quota'], sel, 'quota'):
-        if nome in S and h in iq and liv[0] == 100 and liv[1] in il:
-            S[nome][:, iq[h], il[liv[1]]] = media(v)
+    S = None
     if not prova:
         for p in file.values():
             try: os.remove(p)
