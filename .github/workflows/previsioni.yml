@@ -59,6 +59,7 @@ jobs:
         env:
           METEOHUB_USER: ${{ secrets.METEOHUB_USER }}
           METEOHUB_PASSWORD: ${{ secrets.METEOHUB_PASSWORD }}
+          METEOHUB_ARCO_KEY: ${{ secrets.METEOHUB_ARCO_KEY }}
         run: python pipeline/previsioni.py --sito . --cache cache ${{ inputs.forza && '--forza' || '' }}
 
       - name: Controlla se c'è qualcosa da pubblicare
