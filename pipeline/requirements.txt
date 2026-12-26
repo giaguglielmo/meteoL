@@ -3,3 +3,4 @@ eccodes>=2.38
 shapely>=2.0
 tifffile>=2024.1
 imagecodecs>=2024.1
+numcodecs>=0.12
