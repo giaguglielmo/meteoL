@@ -6,6 +6,8 @@ municipio e quartiere:
   - mediane sull'area (temperatura, vento, pioggia, nuvolosità…)
   - grandezze sull'intorno (area + fascia di R km, ±1 ora): probabilità di precipitazione,
     precipitazione "alta" (90° percentile), probabilità di temporale
+  - per ICON-2I la pioggia (e la neve) di ogni area viene dal campo lisciato su una finestra di
+    circa LISCIA_KM km di lato: a 2 km di risoluzione il valore di pochi punti è troppo variabile
 e scrive file JSON statici in dati/, letti dall'app al posto delle richieste a Open-Meteo.
 
 uso: python3 previsioni.py --sito <cartella del sito> --cache <cartella di cache> [--prova <cartella con GRIB finti>]
@@ -537,6 +539,31 @@ def codice_tempo(p, frazione_neve, tcc, nebbia, temporale, rovesci):
     c = np.where(p >= 0.1, prec, c)
     return np.where(temporale & (p >= 0.3), 95, c)
 
+LISCIA_KM = 12.0   # lato della finestra di media spaziale per la pioggia di ICON-2I
+
+def liscia(P, lat, lon, lato_km=LISCIA_KM):
+    """Media mobile spaziale (finestra quadrata di circa lato_km) di un campo (tempi, celle) su griglia regolare.
+    Le celle selezionate formano un rettangolo della griglia lat/lon; se non è così il campo resta com'è."""
+    ula, ulo = np.unique(lat), np.unique(lon)
+    if len(ula) * len(ulo) != len(lat) or len(ula) < 3 or len(ulo) < 3: return P
+    ny, nx = len(ula), len(ulo)
+    dla, dlo = abs(float(ula[1] - ula[0])), abs(float(ulo[1] - ulo[0]))
+    hy = max(1, int(round(lato_km / 2 / 111.0 / dla)))
+    hx = max(1, int(round(lato_km / 2 / (111.0 * math.cos(math.radians(42))) / dlo)))
+    out = np.empty_like(P)
+    for t in range(P.shape[0]):
+        g = P[t].reshape(ny, nx).astype(np.float64)
+        ok = np.isfinite(g); v = np.where(ok, g, 0.0)
+        def somma(X):
+            S = np.zeros((ny + 1, nx + 1)); S[1:, 1:] = X.cumsum(0).cumsum(1)
+            y0 = np.clip(np.arange(ny) - hy, 0, ny); y1 = np.clip(np.arange(ny) + hy + 1, 0, ny)
+            x0 = np.clip(np.arange(nx) - hx, 0, nx); x1 = np.clip(np.arange(nx) + hx + 1, 0, nx)
+            return S[y1][:, x1] - S[y0][:, x1] - S[y1][:, x0] + S[y0][:, x0]
+        n = somma(ok.astype(np.float64))
+        m = np.where(n > 0, somma(v) / np.maximum(n, 1), np.nan)
+        out[t] = np.where(ok, m, np.nan).ravel().astype(P.dtype)
+    return out
+
 def calcola(M, aree, A, N, extra=None, mh=None):
     """Serie orarie per area. extra: per ICON-2I, grandezze prese da ICON-EU (raffiche, zero termico, temporali)."""
     m = M['modello']; F = M['F']; T = len(M['ore'])
@@ -546,10 +573,13 @@ def calcola(M, aree, A, N, extra=None, mh=None):
         tw = bulbo_umido(t2, np.minimum(td, t2))
         fn = np.clip((1.5 - tw) / 1.0, 0, 1)                  # 1 = neve sotto 0,5 °C di bulbo umido
         SN = P * fn
+        # pioggia e neve per le aree dal campo lisciato: su pochi punti a 2 km il valore cambia troppo da un punto all'altro
+        Ps = liscia(P, M['lat'], M['lon']); SNs = Ps * fn
     else:
         t2 = F['T_2M'] - 273.15; td = F['TD_2M'] - 273.15; u, v = F['U_10M'], F['V_10M']
         P = F['TOT_PREC']; tcc = F['CLCT']; sd = F['H_SNOW']; SN = np.minimum(F['SNOW'], P)
         fn = np.where(P > 0.05, SN / np.maximum(P, 1e-6), 0)
+        Ps, SNs = P, SN
     vel = np.hypot(u, v) * 3.6
     Pw = massimo_mobile(P) >= SOGLIA_P
     if mh is not None:   # temporale: codice del tempo ≥ 95 oppure indice di fulminazione alto, con ±1 ora di tolleranza
@@ -564,8 +594,8 @@ def calcola(M, aree, A, N, extra=None, mh=None):
         r['temperature_2m'] = med(t2); r['dew_point_2m'] = np.minimum(med(td), r['temperature_2m'])
         r['wind_speed_10m'] = med(vel)
         r['wind_direction_10m'] = dir_vento(np.nanmean(u[:, ia], 1), np.nanmean(v[:, ia], 1))
-        r['precipitation'] = med(P)
-        r['snowfall'] = med(SN) * 0.7                                  # come Open-Meteo: cm con rapporto 7:1
+        r['precipitation'] = med(Ps)
+        r['snowfall'] = med(SNs) * 0.7                                  # come Open-Meteo: cm con rapporto 7:1
         r['snow_depth'] = med(sd)
         r['cloud_cover'] = med(tcc)
         r['precipitation_probability'] = np.mean(Pw[:, inn], axis=1) * 100
@@ -625,6 +655,26 @@ def lista(x, nd):
         else: out.append(round(float(v), nd))
     return out
 
+# Grafica social di MeteoRoma: la previsione della corsa delle 12 UTC resta pubblicata per 24 ore
+# (fino alla corsa delle 12 del giorno dopo), anche quando arrivano le corse successive.
+SOCIALE = {'q-roma-qu-xiii-17'}   # Casalotti
+
+def istantanea(dest, m, aid, doc, vecchio):
+    """Salva dati/social/<modello>/<area>.json con la corsa delle 12; le ore di oggi già passate
+    (prima dell'inizio della corsa) si prendono dal file della corsa precedente, se c'è."""
+    try:
+        h = doc['hourly']; t0 = h['time'][0]; oggi = t0[:10]
+        if os.path.exists(vecchio):
+            with open(vecchio) as f: old = json.load(f)['hourly']
+            idx = [i for i, t in enumerate(old.get('time', [])) if t[:10] == oggi and t < t0]
+            if idx:
+                h = {k: ([old[k][i] for i in idx] + v if k in old else [None] * len(idx) + v) for k, v in h.items()}
+        out = os.path.join(dest, 'social', m); os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, aid + '.json'), 'w') as f:
+            json.dump({**doc, 'hourly': h}, f, separators=(',', ':'))
+    except Exception as e:
+        print('istantanea social non riuscita:', aid, e)
+
 def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
     run = M['run']; m = M['modello']
     tempi = [(run + dt.timedelta(hours=h)).astimezone(ROMA).strftime('%Y-%m-%dT%H:%M') for h in M['ore']]
@@ -638,6 +688,7 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
         doc = {'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'modello': m, 'n': int(n), 'raggio_km': RAGGIO[m], 'hourly': h}
         if q: doc['quota'] = q
         if agg and agg.get(a['id']): doc.update(agg[a['id']])
+        if a['id'] in SOCIALE and run.hour == 12: istantanea(dest, m, a['id'], doc, os.path.join(base, 'a', a['id'] + '.json'))
         with open(os.path.join(base, 'a', a['id'] + '.json'), 'w') as f:
             json.dump(doc, f, separators=(',', ':'))
         if mappe and a['gruppo']: gruppi.setdefault(a['gruppo'], []).append((a, r))
