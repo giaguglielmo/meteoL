@@ -528,16 +528,19 @@ def bulbo_umido(t, td):
     return (t * np.arctan(0.151977 * np.sqrt(rh + 8.313659)) + np.arctan(t + rh) - np.arctan(rh - 1.676331)
             + 0.00391838 * rh ** 1.5 * np.arctan(0.023101 * rh) - 4.686035)
 
-def codice_tempo(p, frazione_neve, tcc, nebbia, temporale, rovesci):
-    """Codici WMO come quelli di Open-Meteo, dai valori già mediati sull'area."""
-    c = np.where(tcc < 20, 0, np.where(tcc < 45, 1, np.where(tcc < 75, 2, 3)))
+def codice_tempo(p, frazione_neve, tcc, nebbia, temporale, rovesci, forte=None):
+    """Codici WMO come quelli di Open-Meteo, dai valori già mediati sull'area.
+    In più: 4 coperto, 96 temporale forte (come nei simboli del sito)."""
+    c = np.where(tcc < 12, 0, np.where(tcc < 35, 1, np.where(tcc < 65, 2, np.where(tcc < 90, 3, 4))))
     c = np.where(nebbia, 45, c)
     pioggia = np.where(p < 1, 61, np.where(p < 4, 63, 65))
     pioggia = np.where(rovesci, np.where(p < 2, 80, np.where(p < 8, 81, 82)), pioggia)
     neve = np.where(p < 0.5, 71, np.where(p < 2, 73, 75))
     prec = np.where(frazione_neve >= .8, neve, np.where(frazione_neve >= .2, 68, pioggia))
     c = np.where(p >= 0.1, prec, c)
-    return np.where(temporale & (p >= 0.3), 95, c)
+    c = np.where(temporale & (p >= 0.3), 95, c)
+    if forte is not None: c = np.where((c == 95) & forte, 96, c)
+    return c
 
 LISCIA_KM = 12.0   # lato della finestra di media spaziale per la pioggia di ICON-2I
 
@@ -627,7 +630,8 @@ def calcola(M, aree, A, N, extra=None, mh=None):
             nebbia = (wc == 45) | (wc == 48)
             tp = np.nan_to_num(r['thunderstorm_probability']) >= 30
             rov = np.nan_to_num(r['cape']) >= 300
-            r['weather_code'] = codice_tempo(r['precipitation'], fr, r['cloud_cover'], nebbia, tp, rov).astype(float)
+            forte = (np.nan_to_num(r['precipitation_high']) >= 15) | ((np.nan_to_num(r['cape']) >= 1500) & (np.nan_to_num(r['thunderstorm_probability']) >= 50))
+            r['weather_code'] = codice_tempo(r['precipitation'], fr, r['cloud_cover'], nebbia, tp, rov, forte).astype(float)
         else:
             e = extra[i] if extra else None
             for k in ('wind_gusts_10m', 'freezing_level_height', 'cape', 'thunderstorm_probability'):
