@@ -220,7 +220,7 @@ def carica_2i(path, run):
 
 # ---------------------------------------------------------------- ICON-EU (DWD, griglia nativa)
 DWD = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p'
-VAR_EU = ['T_2M', 'TD_2M', 'U_10M', 'V_10M', 'VMAX_10M', 'TOT_PREC', 'SNOW_GSP', 'SNOW_CON', 'WW', 'HZEROCL', 'CAPE_ML', 'CLCT', 'H_SNOW']
+VAR_EU = ['T_2M', 'TD_2M', 'U_10M', 'V_10M', 'VMAX_10M', 'TOT_PREC', 'SNOW_GSP', 'SNOW_CON', 'WW', 'HZEROCL', 'CAPE_ML', 'CLCT', 'H_SNOW', 'PMSL']
 
 def ultimo_run_eu():
     t = scarica(f'{DWD}/TOT_PREC/r/').decode()
@@ -279,7 +279,7 @@ def carica_eu(cartella, run, rtag, prova=False):
 ECM_COPIE = ['https://storage.googleapis.com/ecmwf-open-data', 'https://data.ecmwf.int/forecasts']
 ECM = ECM_COPIE[0]
 PASSI_ECM = list(range(0, 145, 3)) + list(range(150, 169, 6))      # da 0: serve anche al confronto tra modelli
-PARAM_ECM = ['2t', '2d', '10u', '10v', 'tp', 'sf', 'tcc', 'mucape', 'sd']    # più la raffica: 10fg, 10fg3 o 10fg6 secondo il passo
+PARAM_ECM = ['2t', '2d', '10u', '10v', 'tp', 'sf', 'tcc', 'mucape', 'sd', 'msl']    # più la raffica: 10fg, 10fg3 o 10fg6 secondo il passo
 
 def scarica_pezzo(url, inizio, lunghezza, dest, tentativi=4):
     import urllib.request
@@ -372,9 +372,8 @@ def carica_ecmwf(cartella, run, prova=None):
     nan = np.full(n, np.nan, np.float32)
     def serie(nome): return np.stack([V.get(nome, {}).get(s, nan) for s in passi])
     F = {}
-    for nome in ('2t', '2d', '10u', '10v', 'tcc', 'mucape', 'sd'):
-        X = serie(nome); F[nome] = np.stack([X[k - 1] + (X[k] - X[k - 1]) * (h - passi[k - 1]) / (passi[k] - passi[k - 1])
-                                             for h in ore for k in [np.searchsorted(passi, h)]])
+    for nome in ('2t', '2d', '10u', '10v', 'tcc', 'mucape', 'sd', 'msl'):
+        X = serie(nome); F[nome] = np.stack([interpola(X, passi, h) for h in ore])
     for nome in ('tp', 'sf'):        # cumulate dall'inizio (metri) → mm all'ora, divisi in parti uguali nell'intervallo
         X = serie(nome) * 1000.0
         F[nome] = np.stack([np.clip(X[k] - X[k - 1], 0, None) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
@@ -426,7 +425,14 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
 # ---------------------------------------------------------------- GFS (NOAA, pubblico dominio), per il confronto tra modelli
 GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
 PASSI_GFS = list(range(0, 169, 3))
-CAMPI_GFS = {'TMP:2 m above ground': 't2', 'APCP:surface': 'pr', 'GUST:surface': 'gu'}
+CAMPI_GFS = {'TMP:2 m above ground': 't2', 'APCP:surface': 'pr', 'GUST:surface': 'gu',
+             # solo per le mappe della sezione Modelli
+             'PRMSL:mean sea level': 'msl', 'TCDC:entire atmosphere': 'tcc', 'UGRD:10 m above ground': 'u10', 'VGRD:10 m above ground': 'v10'}
+
+def interpola(X, passi, h):
+    """valore all'ora h tra due passi del modello (sul passo esatto, il suo valore)."""
+    k = int(np.searchsorted(passi, h)); w = (h - passi[k - 1]) / (passi[k] - passi[k - 1])
+    return X[k] if w >= 1 else X[k - 1] + (X[k] - X[k - 1]) * w
 
 def ultimo_run_gfs(prova=None):
     if prova:
@@ -508,9 +514,9 @@ def carica_gfs(cartella, run, prova=None):
         inc[b] = v if a0 == prec else (v - acc[(a0, prec)] if (a0, prec) in acc else nan)
     def serie(nome): return np.stack([V.get(nome, {}).get(x, nan) for x in passi])
     F = {}
-    for nome in ('t2', 'gu'):
+    for nome in ('t2', 'gu', 'msl', 'tcc', 'u10', 'v10'):
         X = serie(nome)
-        F[nome] = np.stack([X[k - 1] + (X[k] - X[k - 1]) * (h - passi[k - 1]) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
+        F[nome] = np.stack([interpola(X, passi, h) for h in ore])
     F['pr'] = np.stack([np.clip(inc.get(passi[k], nan), 0, None) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
     log('  GFS: celle in Italia', n, '· campi', len(lavori))
     return {'modello': 'gfs', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F}
@@ -714,6 +720,36 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
                           lista(r['wind_speed_10m'], 0), lista(r['wind_direction_10m'], 0), lista(r['wind_gusts_10m'], 0)]
         with open(os.path.join(base, 'mappa', g + '.json'), 'w') as f:
             json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'time': tempi, 'campi': ['t', 'p', 'c', 'v', 'd', 'g'], 'aree': v}, f, separators=(',', ':'))
+
+def campi_modello(dest, M):
+    """mappe su tutta Italia per la sezione Modelli del sito (vedi campi.py)."""
+    try:
+        import campi
+        m = M['modello']; F = M['F']; kmh = lambda x: x * 3.6; hpa = lambda x: x / 100.0
+        if m == 'icon2i':
+            t2 = F['t2m'] - 273.15; P = np.clip(F['tp'], 0, None)
+            tw = bulbo_umido(t2, np.minimum(F['td2m'] - 273.15, t2))
+            S = {'t': (t2, 'istante'), 'p': (P, 'somma'), 'n': (P * np.clip((1.5 - tw) / 1.0, 0, 1) * 0.7, 'somma'),
+                 'c': (F['tcc'], 'istante'), 'w': ((kmh(F['u10']), kmh(F['v10'])), 'istante')}
+            ris = None
+        elif m == 'iconeu':
+            S = {'t': (F['T_2M'] - 273.15, 'istante'), 'p': (F['TOT_PREC'], 'somma'), 'n': (np.minimum(F['SNOW'], F['TOT_PREC']) * 0.7, 'somma'),
+                 'c': (F['CLCT'], 'istante'), 'w': ((kmh(F['U_10M']), kmh(F['V_10M'])), 'istante'), 'm': (hpa(F['PMSL']), 'istante')}
+            ris = 0.0625
+        elif m == 'ecmwf':
+            S = {'t': (F['2t'] - 273.15, 'istante'), 'p': (F['tp'], 'somma'), 'n': (F['sf'] * 0.7, 'somma'), 'c': (F['tcc'], 'istante'),
+                 'w': ((kmh(F['10u']), kmh(F['10v'])), 'istante')}
+            if 'msl' in F: S['m'] = (hpa(F['msl']), 'istante')
+            ris = 0.25
+        else:
+            S = {'t': (F['t2'] - 273.15, 'istante'), 'p': (F['pr'], 'somma')}
+            if 'tcc' in F: S['c'] = (F['tcc'], 'istante')
+            if 'u10' in F: S['w'] = ((kmh(F['u10']), kmh(F['v10'])), 'istante')
+            if 'msl' in F: S['m'] = (hpa(F['msl']), 'istante')
+            ris = 0.25
+        campi.scrivi(dest, M, S, ris, log)
+    except Exception as e:
+        log('  campi per la sezione Modelli non scritti:', m if 'm' in dir() else '', e)
 
 DEM = 'https://copernicus-dem-90m.s3.amazonaws.com'
 def nome_dem(la, lo):
@@ -928,6 +964,7 @@ def main():
         Aeu, Neu = appartenenze_in_cache(a.cache, impr, 'iconeu', aree, Meu)
         ris_eu = calcola(Meu, aree, Aeu, Neu)
         scrivi(dest, Meu, aree, ris_eu, quote, [len(x) for x in Aeu])
+        campi_modello(dest, Meu)
         # riassunto per ICON-2I: raffiche, zero termico, CAPE e temporali, ora per ora
         tempi = np.array([(reu + dt.timedelta(hours=h)).timestamp() for h in Meu['ore']])
         K = ('wind_gusts_10m', 'freezing_level_height', 'cape', 'thunderstorm_probability')
@@ -1005,6 +1042,7 @@ def main():
                 if pa: agg.setdefault(ar['id'], {})['passato'] = pa
         except Exception as e: log('  pioggia passata non aggiornata:', e)
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
+        campi_modello(dest, M2)
         # radiosondaggi sui livelli del modello, quadrati di 0,25° (file a parte, letti solo in Mappe e grafici)
         liv_prova = a.prova and os.path.exists(os.path.join(a.prova, 'mh_livelli_0.grib'))
         if Fmh is not None or liv_prova:
@@ -1052,6 +1090,7 @@ def main():
                 with np.load(fr) as z: RE = {'tempi': z['tempi'], 'X': z['X']}
             ris_e = calcola_ecmwf(Mecm, aree, Ae, Ne, RE)
             scrivi(dest, Mecm, aree, ris_e, quote, [len(x) for x in Ae], mappe=False)
+            campi_modello(dest, Mecm)
             stato['ecmwf'] = {'run': recm.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
             json.dump(stato, open(stato_f, 'w'))
             log('ECMWF scritto in %.0f s' % (time.time() - t0))
@@ -1062,6 +1101,7 @@ def main():
         try:
             t0 = time.time(); cart = os.path.join(a.cache, 'grib_gfs')
             Mg = carica_gfs(cart, rgfs, a.prova)
+            campi_modello(dest, Mg)
             import shutil; shutil.rmtree(cart, ignore_errors=True)
             Ag, _ = appartenenze_in_cache(a.cache, impr, 'gfs', aree, Mg)
             scrivi(dest, Mg, aree, calcola_gfs(Mg, aree, Ag), [None] * len(aree), [len(x) for x in Ag], mappe=False)
