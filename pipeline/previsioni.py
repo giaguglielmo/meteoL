@@ -837,8 +837,9 @@ def main():
     ap.add_argument('--sito', required=True); ap.add_argument('--cache', required=True)
     ap.add_argument('--uscita', default=None); ap.add_argument('--prova', default=None)
     ap.add_argument('--forza', action='store_true')
-    # 'modelli': previsioni, mare e radiosondaggi (si pubblicano subito); 'spaghi': solo gli ensemble; 'tutto': entrambi
-    ap.add_argument('--parte', choices=['tutto', 'modelli', 'spaghi'], default='tutto')
+    # si elabora a passi, ognuno pubblicato appena pronto: 'icon' (ICON-2I con radiosondaggi, ICON-EU),
+    # 'globali' (ECMWF, GFS, mare WW3), 'spaghi' (ensemble); 'tutto' fa tutto insieme
+    ap.add_argument('--parte', choices=['tutto', 'icon', 'globali', 'spaghi', 'modelli'], default='tutto')
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
     dest = a.uscita or os.path.join(a.cache, 'dati')
@@ -891,7 +892,11 @@ def main():
             log(f'{chiave}:', r_, '(nuovo)' if nuovo_ else '')
             if nuovo_: altre_ens[chiave] = (r_, b_)
         except Exception as e: log(f'  {chiave} non disponibile:', e)
-    if a.parte == 'modelli': nuovoens = False; altre_ens = {}
+    ecm_rinviato = False
+    if a.parte in ('icon', 'globali', 'modelli'): nuovoens = False; altre_ens = {}
+    if a.parte == 'icon':
+        ecm_rinviato = nuovoecm; nuovoecm = nuovogfs = nuovoww3 = False
+    if a.parte == 'globali': nuovo2i = nuovoeu = False
     if a.parte == 'spaghi': nuovo2i = nuovoeu = nuovoecm = nuovogfs = nuovoww3 = False
     log('parte:', a.parte)
     if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3 or nuovoens or altre_ens):
@@ -1023,7 +1028,8 @@ def main():
         stato['icon2i'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'fatto': adesso()}
         json.dump(stato, open(stato_f, 'w'))
     # ECMWF: giorni oltre le 72 ore. Si rielabora anche quando ICON-EU porta raffiche nuove (senza riscaricare)
-    if nuovoecm or (recm is not None and nuovoeu):
+    # (al passo 'icon' si riscrive ECMWF solo con le raffiche nuove, senza scaricarlo: un run ECMWF nuovo va al passo dopo)
+    if nuovoecm or (recm is not None and nuovoeu and not ecm_rinviato):
         try:
             t0 = time.time()
             f_ecm = os.path.join(a.cache, 'ecmwf_campi.npz')
