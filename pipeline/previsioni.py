@@ -275,7 +275,9 @@ def carica_eu(cartella, run, rtag, prova=False):
 
 
 # ---------------------------------------------------------------- ECMWF IFS (dati aperti, 0,25°), giorni oltre le 72 ore
-ECM = 'https://data.ecmwf.int/forecasts'
+# copie dei dati aperti ECMWF: prima il mirror di Google (più veloce e stabile), poi il server ECMWF
+ECM_COPIE = ['https://storage.googleapis.com/ecmwf-open-data', 'https://data.ecmwf.int/forecasts']
+ECM = ECM_COPIE[0]
 PASSI_ECM = list(range(0, 145, 3)) + list(range(150, 169, 6))      # da 0: serve anche al confronto tra modelli
 PARAM_ECM = ['2t', '2d', '10u', '10v', 'tp', 'sf', 'tcc', 'mucape', 'sd']    # più la raffica: 10fg, 10fg3 o 10fg6 secondo il passo
 
@@ -293,6 +295,7 @@ def scarica_pezzo(url, inizio, lunghezza, dest, tentativi=4):
             log('  riprovo', url, e); time.sleep(5 * (k + 1))
 
 def ultimo_run_ecmwf(prova=None):
+    global ECM
     if prova:
         return dt.datetime.fromisoformat(json.load(open(os.path.join(prova, 'prova.json')))['ecmwf']).replace(tzinfo=dt.timezone.utc)
     oggi = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
@@ -300,10 +303,12 @@ def ultimo_run_ecmwf(prova=None):
         for hh in (12, 0):
             run = (oggi - dt.timedelta(days=d)).replace(hour=hh)
             if run > oggi: continue
-            u = f"{ECM}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000-{PASSI_ECM[-1]}h-oper-fc.index"
-            try:
-                scarica(u, tentativi=1); return run
-            except Exception: pass
+            for copia in ECM_COPIE:
+                u = f"{copia}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000-{PASSI_ECM[-1]}h-oper-fc.index"
+                try:
+                    scarica(u, tentativi=1)
+                    ECM = copia; return run
+                except Exception: pass
     raise RuntimeError('nessun run ECMWF completo')
 
 def carica_ecmwf(cartella, run, prova=None):
@@ -311,9 +316,12 @@ def carica_ecmwf(cartella, run, prova=None):
     import eccodes
     os.makedirs(cartella, exist_ok=True)
     base = f"{ECM}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000"
+    altra = f"{[c for c in ECM_COPIE if c != ECM][0]}/{run:%Y%m%d}/{run:%H}z/ifs/0p25/oper/{run:%Y%m%d%H}0000"
     def indice(s):
         if prova: return open(os.path.join(prova, 'ecmwf', f'{s}h.index')).read()
-        return scarica(f'{base}-{s}h-oper-fc.index').decode()
+        try: return scarica(f'{base}-{s}h-oper-fc.index').decode()
+        except Exception:
+            return scarica(f'{altra}-{s}h-oper-fc.index').decode()
     def pezzo(s, nome, j):
         p = os.path.join(cartella, f'{s:03d}_{nome}.grib2')
         if os.path.exists(p): return p
@@ -321,7 +329,9 @@ def carica_ecmwf(cartella, run, prova=None):
             with open(os.path.join(prova, 'ecmwf', f'{s}h.grib2'), 'rb') as f:
                 f.seek(j['_offset']); open(p, 'wb').write(f.read(j['_length']))
             return p
-        return scarica_pezzo(f'{base}-{s}h-oper-fc.grib2', j['_offset'], j['_length'], p)
+        try: return scarica_pezzo(f'{base}-{s}h-oper-fc.grib2', j['_offset'], j['_length'], p, tentativi=2)
+        except Exception:
+            return scarica_pezzo(f'{altra}-{s}h-oper-fc.grib2', j['_offset'], j['_length'], p)
     lavori = []
     for s in PASSI_ECM:
         try:
