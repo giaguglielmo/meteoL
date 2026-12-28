@@ -732,7 +732,7 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
         with open(os.path.join(base, 'mappa', g + '.json'), 'w') as f:
             json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'time': tempi, 'campi': ['t', 'p', 'c', 'v', 'd', 'g'], 'aree': v}, f, separators=(',', ':'))
 
-def campi_modello(dest, M, Fmh=None):
+def campi_modello(dest, M, Fmh=None, quota=None):
     """mappe su tutta Italia per la sezione Modelli del sito (vedi campi.py)."""
     try:
         import campi
@@ -743,6 +743,13 @@ def campi_modello(dest, M, Fmh=None):
             S = {'t': (t2, 'istante'), 'p': (P, 'somma'), 'n': (P * np.clip((1.5 - tw) / 1.0, 0, 1) * 0.7, 'somma'),
                  'c': (F['tcc'], 'istante'), 'w': ((kmh(F['u10']), kmh(F['v10'])), 'istante')}
             if Fmh is not None and 'gust' in Fmh: S['g'] = (kmh(Fmh['gust']), 'massimo')
+            if quota:          # dai livelli del modello (radiosondaggi), ogni 6 ore
+                pos = {h: i for i, h in enumerate(M['ore'])}
+                for k, nome in (('t850', 't8'), ('t500', 't5')):
+                    X = np.full((len(M['ore']), len(M['lat'])), np.nan, np.float32)
+                    for j, h in enumerate(quota['passi']):
+                        if h in pos and quota[k].shape[1] == X.shape[1]: X[pos[h]] = quota[k][j] - 273.15
+                    if np.isfinite(X).any(): S[nome] = (X, 'istante')
             ris = None
         elif m == 'iconeu':
             S = {'t': (F['T_2M'] - 273.15, 'istante'), 'p': (F['TOT_PREC'], 'somma'), 'n': (np.minimum(F['SNOW'], F['TOT_PREC']) * 0.7, 'somma'),
@@ -1065,7 +1072,6 @@ def main():
                 if pa: agg.setdefault(ar['id'], {})['passato'] = pa
         except Exception as e: log('  pioggia passata non aggiornata:', e)
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
-        campi_modello(dest, M2, Fmh)
         # radiosondaggi sui livelli del modello, quadrati di 0,25° (file a parte, letti solo in Mappe e grafici)
         liv_prova = a.prova and os.path.exists(os.path.join(a.prova, 'mh_livelli_0.grib'))
         if Fmh is not None or liv_prova:
@@ -1080,6 +1086,11 @@ def main():
             except Exception as e:
                 log('  radiosondaggi non calcolati:', e)
                 stato['sondaggi'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': str(e)[:200], 'fatto': adesso()}
+        # mappe della sezione Modelli (dopo i radiosondaggi, che danno anche la temperatura in quota)
+        try:
+            import sondaggi as _so; q2 = _so.QUOTA
+        except Exception: q2 = None
+        campi_modello(dest, M2, Fmh, q2)
         # temperatura dell'acqua per le aree costiere (serve il mare WW3 già calcolato almeno una volta)
         if Fmh is not None and np.isfinite(Fmh.get('tg', np.array([np.nan]))).any():
             try:
