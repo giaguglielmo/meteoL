@@ -582,6 +582,57 @@ p.nota.chiusa{display:none}
 .ev-apri:focus-visible,.ev-nuovo:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
 .ev-home .ev-nuovo.sec{justify-self:start}
 
+/* sezione Modelli */
+.mo-intro{margin:4px 0 6px;color:var(--mute);max-width:68ch}
+#mo-mod .seg small,#mo-var .seg small{font-weight:400;opacity:.8}
+.seg:disabled{opacity:.4;cursor:default}
+#mo-iso-wrap{display:inline-flex;margin:2px 0 4px}
+.mo-box{position:relative;margin-top:10px}
+.mo-mappe.mo-uno .mo-mappa{height:min(72vh,620px)}
+.mo-mappe.mo-tutti{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mo-mappe.mo-tutti .mo-mappa{height:min(46vw,380px);background:#e3ecf4}
+.mo-mappe.mo-tutti{padding-bottom:58px}
+.mo-pan{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.mo-mappa{width:100%}
+.mo-etich{position:absolute;top:6px;left:6px;z-index:500;font-size:13px;background:rgba(255,255,255,.92);border-radius:6px;padding:2px 7px;pointer-events:none;line-height:1.3}
+.mo-etich:empty{display:none}
+.mo-etich span{color:var(--mute);font-size:12px}
+.mo-barra{bottom:30px}
+.mo-mappe.mo-tutti~.mo-barra{bottom:6px}
+#mo-ora{font-weight:600;font-size:15px;padding:0 8px;white-space:nowrap;min-width:9.5em;text-align:center}
+.mo-barra .mo-play{font-size:15px;background:#fff;color:var(--blu);border:2px solid var(--blu)}
+.mo-leg{align-items:center}
+.mo-leg .mo-u{color:var(--mute);font-size:13px}
+.mo-grad{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.mo-grad i{display:inline-block;width:180px;height:11px;border-radius:3px;border:1px solid #0002}
+.mo-valore:empty{display:none}
+.mo-valore{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:#f7f9fc}
+.mo-v-testa{font-size:14px;margin-bottom:6px}
+.mo-valore dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;margin:0}
+.mo-valore dl div{display:flex;flex-direction:column}
+.mo-valore dl div.on dd{color:var(--blu)}
+.mo-valore dt{font-size:12.5px;color:var(--mute)}
+.mo-valore dd{margin:0;font-weight:600;font-size:15px}
+.mo-iso-et{font-size:10.5px;font-weight:600;color:#2b2f36;background:rgba(255,255,255,.8);border-radius:3px;padding:0 2px;transform:translate(-50%,-50%);white-space:nowrap}
+.mo-centro{transform:translate(-50%,-50%);text-align:center;line-height:1;white-space:nowrap}
+.mo-centro b{display:block;font-size:20px;font-weight:800;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.mo-centro span{font-size:10.5px;font-weight:600;background:rgba(255,255,255,.8);border-radius:3px;padding:0 2px}
+.mo-A b{color:#1f4fa8}.mo-B b{color:#c0302a}
+.mo-tutti .mo-centro b{font-size:15px}
+@media (max-width:560px){#mo-ora{font-size:13.5px;min-width:8em;padding:0 4px}.mo-mappe.mo-tutti .mo-mappa{height:52vw}.mo-etich{font-size:12px}}
+.mo-riga{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.mo-riga .segs{margin:5px 0}
+.mo-et{flex:0 0 5.6em;font-size:13px;color:var(--mute);font-weight:600}
+.mo-ore{margin:12px 0 8px;display:flex;flex-direction:column;gap:4px}
+.mo-giorno{display:flex;align-items:center;gap:8px}
+.mo-gn{flex:0 0 4.6em;font-size:13px;font-weight:600;color:var(--ink)}
+.mo-hh{display:flex;flex-wrap:wrap;gap:3px}
+.mo-hh button{min-width:34px;min-height:30px;padding:2px 4px;border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}
+.mo-hh button:hover{border-color:var(--blu)}
+.mo-hh button.on{background:var(--blu);border-color:var(--blu);color:#fff;font-weight:600}
+.mo-hh button:focus-visible{outline:3px solid var(--giallo);outline-offset:1px}
+@media (max-width:560px){.mo-et{flex-basis:100%;margin-top:4px}.mo-gn{flex-basis:3.9em;font-size:12.5px}.mo-hh button{min-width:31px;min-height:32px;font-size:12.5px}}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -607,6 +658,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
       <a href="#percorso" id="tab-route">Percorso</a>
       <a href="#allerte" id="tab-all">Allerte</a>
       <a href="#dettagli" id="tab-det"><span class="t-lungo">Mappe e grafici</span><span class="t-corto">Mappe</span></a>
+      <a href="#modelli" id="tab-mod">Modelli</a>
     </nav>
     <button type="button" class="installa" id="installa" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Installa l'app</button>
   </div>
@@ -880,6 +932,34 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 </div>
 
 <!-- ===================== ALLERTE ===================== -->
+<div id="v-mod" hidden>
+<section class="blocco">
+  <h1 class="tit-pagina">Modelli meteo</h1>
+  <p class="mo-intro">Le ultime corse dei modelli che MeteoL elabora, viste su tutta l'Italia: un colpo d'occhio sul tempo che arriva, prima di guardare il singolo comune.</p>
+  <div class="mo-riga"><span class="mo-et">Modello</span><div class="segs" id="mo-mod" role="group" aria-label="Modello"></div></div>
+  <div class="mo-riga"><span class="mo-et">Parametro</span><div class="segs" id="mo-var" role="group" aria-label="Parametro"></div></div>
+  <div class="mo-riga"><span class="mo-et">Zona</span><div class="segs" id="mo-zona" role="group" aria-label="Zona"></div></div>
+  <label class="chk" id="mo-iso-wrap"><input type="checkbox" id="mo-iso" checked> Isobare (pressione al livello del mare)</label>
+  <div class="mo-box">
+    <div id="mo-mappe" class="mo-mappe"></div>
+    <div class="mappa-barra mo-barra" aria-label="Scorri nel tempo">
+      <button type="button" class="freccia" id="mo-prev" title="3 ore prima" aria-label="3 ore prima">‹</button>
+      <button type="button" class="freccia mo-play" id="mo-play" title="Anima" aria-label="Anima">▶</button>
+      <span id="mo-ora" aria-live="polite"></span>
+      <button type="button" class="freccia" id="mo-next" title="3 ore dopo" aria-label="3 ore dopo">›</button>
+    </div>
+  </div>
+  <div class="mo-ore" id="mo-ore" role="group" aria-label="Ora della previsione"></div>
+  <div class="leg mo-leg" id="mo-leg"></div>
+  <div id="mo-valore" class="mo-valore" aria-live="polite"></div>
+  <p class="nota sempre" id="mo-corse"></p>
+  <details class="espandi"><summary>Come leggere le mappe</summary>
+    <p class="nota sempre">Ogni mappa mostra il campo del modello così come esce dalla sua griglia: circa 2 km per ICON-2I, 7 km per ICON-EU, 25 km per ECMWF e GFS. Le precipitazioni e la neve sono la somma delle 3 ore che finiscono all'ora indicata; temperatura, vento, nuvolosità e pressione sono il valore a quell'ora. La neve è stimata in centimetri di neve fresca. Tocca la mappa per leggere il valore in un punto: nel confronto vedi il valore di tutti i modelli nello stesso punto.</p>
+    <p class="nota sempre">ICON-2I: ItaliaMeteo, licenza CC BY 4.0. ICON-EU: Deutscher Wetterdienst. ECMWF IFS: dati aperti ECMWF, licenza CC BY 4.0. GFS: NOAA. Elaborazione MeteoL.</p>
+  </details>
+</section>
+</div>
+
 <div id="v-all" hidden>
 <section class="blocco">
   <h1 class="tit-pagina" id="al-tit">Allerte meteo</h1>
@@ -1391,7 +1471,7 @@ function initScorri(){
   addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'previsioni',i=ordine.indexOf(v);if(i<0)return;
     const sez=[...box.children].find(x=>x.id&&!x.hidden&&x.id.startsWith('v-'));
     if(sez&&SCORRI.dir&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sez.classList.remove('entra-d','entra-s');void sez.offsetWidth;sez.classList.add(SCORRI.dir>0?'entra-d':'entra-s')}
-    SCORRI.dir=0;$('tab-'+({previsioni:'home',attivita:'att',percorso:'route',allerte:'all',dettagli:'det'})[v])?.scrollIntoView({block:'nearest',inline:'center'})});
+    SCORRI.dir=0;$('tab-'+({previsioni:'home',attivita:'att',percorso:'route',allerte:'all',dettagli:'det',modelli:'mod'})[v])?.scrollIntoView({block:'nearest',inline:'center'})});
   // la prima volta, da telefono, un suggerimento discreto
   let visto=false;try{visto=localStorage.getItem('meteol:scorri')==='1'}catch(_){}
   if(!visto&&matchMedia('(pointer:coarse)').matches){const d=document.createElement('div');d.id='scorri-aiuto';d.className='scorri-aiuto';
@@ -4361,15 +4441,18 @@ function radarPercorso(){
 }
 
 // ---------- viste e avvio ----------
-const VISTE={previsioni:['v-home','tab-home'],attivita:['v-att','tab-att'],percorso:['v-route','tab-route'],allerte:['v-all','tab-all'],dettagli:['v-det','tab-det']};
+const VISTE={previsioni:['v-home','tab-home'],attivita:['v-att','tab-att'],percorso:['v-route','tab-route'],allerte:['v-all','tab-all'],dettagli:['v-det','tab-det'],modelli:['v-mod','tab-mod']};
 let VISTA_PREC=null;
 function vista(){
   let v=location.hash.slice(1);if(!VISTE[v])v='previsioni';
   // cambiando scheda si riparte dall'inizio della pagina
   if(VISTA_PREC&&VISTA_PREC!==v)scrollTo({top:0});VISTA_PREC=v;
   for(const[k,[sez,tab]]of Object.entries(VISTE)){$(sez).hidden=k!==v;$(tab).classList.toggle('on',k===v);if(k===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')}
-  $('barra-luogo').hidden=v==='percorso';
+  $('barra-luogo').hidden=v==='percorso'||v==='modelli';
+  try{$(VISTE[v][1]).scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
+  if(v!=='modelli')try{moFerma()}catch(e){}
   if(v==='allerte'){caricaAllerte();return}
+  if(v==='modelli'){setTimeout(()=>initModelli().catch(e=>console.error(e)),30);return}
   if(v==='attivita'){try{renderAttivita()}catch(e){console.error(e)}caricaExtraAtt();return}
   if(v==='percorso'){if(RT.map)setTimeout(()=>RT.map.invalidateSize(),50);return}
   if(v==='dettagli'){setTimeout(()=>{if(RAD?.ok){if(!RD.map)aggiornaRadarMappa();else RD.map.invalidateSize()}},60);try{grafici()}catch(e){console.error(e)}try{renderMare()}catch(e){console.error(e)}caricaDettagli();return}
@@ -4480,6 +4563,271 @@ function renderMare(){
       [g[4]||'#0b3d78',`Onde: <b>${fmt(v,1)} m</b> · ${g[3].toLowerCase()} (Douglas ${g[0]})`],
       Number.isFinite(DR[o])?['',`Provengono da ${dir16(DR[o])}`]:null,
       Number.isFinite(sst)?['',`<span class="estr">Acqua a ${fmt(sst,0)} °C</span>`]:null]}}).filter(Boolean),{y0:f.m.t,y1:f.m.t+f.h});
+}
+
+const MO_CONFINI_T='1302,4208,1,4,6,2,0,4,10,-2,6,-3,13,5,-14,9,-1,5,-8,4,4,3,-7,5,6,4,-2,6,3,5,10,-2,9,1,3,6,-6,3,1,3,8,0,1,3,4,1,5,8,3,-2,5,2,4,-1,6,4,20,5,7,-19,13,-16,13,-11,17,-9,1,-2,8,-8,20,-7,1,-7,6,-4,-2,-3,2,-1,-6,-3,-15,-18,-8,-6,-3,0,-2,8,-7,4,-3,-2,-2,4,-4,1,-8,-7,-5,-1,3,-6,2,0,-1,-2,-2,2,-5,-3,-1,-3,-2,3,-2,0,-5,-6,-8,1,-5,4,-12,2,-4,5,-2,-1,-6,2,-2,-3,-6,-2,-12,6,-4,2,-3,-2,-2,5,2,3,-2,2,-25,11,-1,-2,-4,1,-4,6;1534,4083,4,1,0,3,-3,1,11,-1,1,2,6,2,4,6,-1,6,-2,4,2,2,18,1,3,-2,6,5,5,1,7,-3,9,-8,-1,-4,-6,-2,1,-1,14,-6,4,3,4,-1,4,-8,16,-13,3,-1,7,6,4,-3,0,2,3,-1,0,2,2,0,6,-1,0,-1,1,1,6,-4,-2,-1,3,-1,-2,-6,2,-3,-2,-5,3,-4,-2,-3,8,-2,1,-3,6,-3,-8,-10,-6,-10,-9,-8,-22,2,-2,-12,-6,-8,2,-2,-1,-2,-4,3,-4,0,-5,0,-1,-3,-5,2,-2,-2,-9,0,-4,6,2,3,-5,-1,-5,2,-3,-2,-5,3,-8,-5,-1,-4,-9,11,-3,1,4,2,-3,2,5,4,1,6,9,4,0,5,-7,5,-3,6,-4,1,-12,10,0,8,-9,4,5,5,-12,6,1,7,-5,4;1563,3810,3,4,-2,9,15,5,9,14,3,2,-2,1,4,10,-10,7,1,2,16,9,11,-2,4,1,4,4,3,9,-1,8,-5,2,-6,8,-4,13,-1,13,-5,14,-7,10,-5,2,-6,13,-5,16,2,2,-1,3,-2,3,1,4,5,4,8,-2,3,2,5,-2,4,2,1,-2,-2,-2,4,-6,9,0,2,2,5,-2,0,3,6,0,4,0,4,-3,1,2,-2,2,6,8,2,12,11,-2,9,1,2,-1,-3,-4,-1,-4,3,-8,-13,-13,-1,-4,1,-4,3,-3,-1,-5,10,-5,15,0,10,-8,14,-5,7,-7,8,-2,-5,-9,0,-6,4,-5,-4,-9,4,-6,6,-2,-4,-3,0,-4,-7,-7,-4,3,-4,-1,-4,3,-9,-1,-9,-3,-19,-9,-7,-9,2,-4,1,-9,0,-16,-10,-9,-15,-5,-15,-15,-3,-11,-8,-10,-33,0,-8,6,-2,3,3,2,-3,6;1376,4122,1,2,6,1,0,3,6,1,-2,7,1,4,-2,2,12,4,3,-1,-1,-2,4,-4,7,0,-3,6,4,6,4,-3,1,2,11,-1,5,-4,15,-3,3,-4,6,1,3,-3,7,5,8,0,3,4,8,-2,15,6,2,-4,7,-2,0,-4,-4,-2,1,-4,6,-1,2,-4,5,1,8,-5,-3,0,1,-4,-4,-2,-1,-3,7,-5,9,-1,3,2,14,-5,2,-3,1,-6,-4,-6,-6,-2,-1,-2,-10,1,2,-1,0,-3,-4,-1,4,-2,-1,-1,2,-1,-1,-7,12,-6,-5,-5,9,-4,0,-8,17,-11,0,-4,2,-3,8,-4,-1,-5,-9,-4,0,-6,-6,-4,3,-3,-4,-1,-1,3,-10,0,-11,-8,-7,1,-4,3,-4,-1,1,2,-2,4,-13,9,-9,0,-5,5,-8,2,3,4,1,6,4,1,1,3,-12,20,-7,7,-6,3,-6,-4,-6,1,-10,-4,-4,2,-16,-6,1,6,6,1,1,2,7,4,-2,4,-6,2,-13,8,-8,-5,-8,4,-4,-1,2,-4,-5,1,1,3,0,2,-3,9,-10,10,-9,14,-7,5;1385,4071,2,5,7,-1,2,-3,-1,-2,-6,0,-4,1;920,4461,0,8,4,0,0,3,2,-4,7,1,-2,1,2,4,-4,3,7,5,-2,5,-6,3,1,3,3,1,5,8,0,3,4,3,9,2,3,-2,2,1,-1,3,1,1,4,-3,4,3,0,-4,8,-3,4,2,0,3,1,0,6,-6,2,5,6,-2,-2,5,4,1,0,-4,6,3,4,-3,0,-2,3,-4,3,1,1,-3,7,2,5,-1,15,-6,5,1,3,-4,13,-3,6,2,6,6,0,-3,4,3,2,-4,15,-3,-1,-1,11,4,7,1,8,-3,10,2,2,-1,5,2,11,-1,0,-2,11,1,8,-5,11,4,2,3,6,2,24,0,6,-2,3,-3,3,1,5,-2,6,2,1,-8,5,-1,2,-3,4,-3,-1,0,-2,-1,-5,1,6,0,-6,5,-3,0,-3,-2,2,0,-4,-11,4,-12,1,-13,8,-21,16,-15,22,-14,-2,-4,0,-5,-5,-2,-1,-2,-5,-1,-3,7,-5,-2,0,3,-5,2,2,2,0,5,-10,-4,2,-8,-4,2,-4,-2,-1,-4,-6,-4,0,-2,-7,-1,-2,-3,-3,3,-9,-2,-12,4,-4,3,-7,0,-13,7,1,4,-4,2,1,2,-4,3,10,13,-7,0,-3,-2,-7,1,3,5,-9,0,-7,3,0,3,-3,2,-14,-8,-8,-1,6,-3,-2,-2,-9,1,-10,-2,-5,2,1,3,-9,-8,-4,4,-3,0,-9,5,-12,1,-2,-4,-3,0,-6,4,-4,6,-6,1,-5,4,-7,1,-6,-1,-11,8,-4,0,-9,4,-2,1,1,4,-5,3,-13,0,-6,-6,0,-2,-7,-2,-3,4,-5,3,-5,0,-8,-3,-4,1,3,6,3,0,-1,8,-7,2,-1,2,-3,-2,-8,3,-5,-1,0,2,-5,-1;1232,4627,4,5,5,1,1,2,4,2,0,2,4,2,3,5,13,1,-3,3,0,6,13,9,7,-2,2,-2,31,-2,7,-4,9,0,5,3,34,-6,-2,-8,-9,0,-3,-4,-13,-4,1,-3,-7,-3,4,-7,-1,-1,1,-1,3,1,5,0,6,-2,1,-1,9,-1,-2,-4,-14,-8,1,-3,-3,-2,6,-4,5,2,5,-1,0,-5,-7,-8,3,-4,7,-1,13,-6,3,-5,9,-6,-7,-4,-13,1,8,1,-5,3,2,1,-4,5,-10,7,-8,2,-3,-5,3,-1,-12,-5,-8,0,-10,4,-6,-1,-4,-1,-5,-6,-4,2,-3,8,-2,-1,0,4,-3,2,0,4,-2,2,-1,-3,-2,0,-4,0,-3,3,-5,-3,-3,3,-11,-6,-6,5,-2,-2,-3,1,-5,9,-8,3,0,5,-3,4,8,7,1,4,-4,3,-1,3,-8,2,-4,4;1145,4238,4,6,13,0,0,5,-6,3,3,2,-1,3,7,0,6,4,3,0,1,3,6,0,-3,6,2,1,2,4,-7,4,2,3,4,-2,0,2,4,2,5,-1,3,-5,5,-2,-5,-5,1,-3,9,-4,8,2,1,-1,4,3,4,-2,4,-3,0,-5,3,-2,1,-5,7,-4,4,3,3,-1,0,-7,4,1,-1,-3,6,0,2,-4,8,4,1,7,5,-3,7,3,-3,3,18,6,-1,5,13,1,1,2,4,-2,6,4,3,-1,2,2,2,6,6,-1,4,2,7,-5,-1,-2,2,-2,4,-1,-2,-5,-10,-2,-10,2,-3,-5,2,-6,-6,-4,7,-5,-3,-3,7,-4,1,-4,4,-4,6,-2,0,-2,4,-2,-13,-5,-6,3,-10,2,0,-4,-6,-2,0,-7,3,-3,4,-1,0,2,26,-11,2,-2,-2,-3,2,-5,3,2,16,-9,9,6,5,-2,2,1,3,-5,14,-2,9,-8,2,-4,-1,-4,3,-1,-2,-2,2,-2,-5,-2,1,-2,-1,-2,-12,-4,2,-2,-1,-4,2,-6,-6,-2,0,-2,-6,-2,-1,-2,-5,3,-9,1,-5,-2,0,-2,2,-1,-2,-1,-17,7,-12,3,-11,-3,-8,-4,-4,0,-7,10,-10,7,-12,1,-10,5,-4,-1,-7,8,-13,13,-20,8,-2,10,-6,7,-23,13,-8,-1,-2,5,-3,1,-2,2,-2,6,-8,10,-11,7,-10,4;750,4386,6,4,1,4,8,3,2,3,0,3,8,5,-3,2,1,3,3,1,12,-3,13,-1,0,2,-2,2,2,2,6,-1,2,5,-2,2,1,2,-2,1,3,2,-3,3,2,1,2,-1,1,3,4,2,0,3,6,2,1,3,-2,3,2,3,0,2,3,2,10,-5,1,-2,6,5,3,-1,2,2,10,-1,4,3,-1,3,2,2,10,-1,5,-6,0,-3,2,0,4,7,9,0,-1,5,-3,3,5,4,8,-1,4,-5,5,-1,1,-3,3,-1,10,5,1,-2,5,1,5,-3,7,2,0,-2,7,-2,1,-3,0,-5,-3,0,-3,-6,4,-1,8,3,9,-3,2,-4,4,-1,2,-3,12,-6,2,-5,-1,-4,5,3,2,-1,-4,-3,8,0,2,-7,3,2,5,-3,-5,-5,-6,0,-12,7,-2,-2,3,-3,-1,-1,1,0,0,-2,-18,11,-4,-1,-2,4,-12,7,-9,1,-4,5,-12,5,-3,-2,1,-3,-7,2,0,3,-5,2,-17,3,-1,1,1,-2,-5,1,-6,1,3,1,-2,0,-3,-1,-6,2,-23,-10,-6,-4,1,-3,-4,-4,0,-2,-15,-6,-4,-5,-1,-5,-6,-5,1,-3,-10,-7,-23,-7,-14,-2,-3,-2,-14,0,-3,8;850,4529,4,3,-1,2,2,2,8,-1,4,-6,2,0,7,6,-4,3,12,1,-5,10,-8,3,-2,6,1,2,-4,4,3,0,-2,2,1,2,-4,0,1,4,-6,1,-4,6,4,4,-2,7,16,12,-2,6,2,3,1,1,2,-2,9,-2,-6,-9,10,-3,0,-3,5,-6,-3,-4,4,1,8,-2,6,8,-7,3,-1,3,-2,1,4,2,-2,5,7,3,1,2,-2,3,11,5,4,6,3,0,5,10,-2,4,0,4,-3,3,3,2,0,4,8,1,5,-4,5,4,0,-13,3,-2,6,-6,15,-1,4,6,4,-1,13,4,2,-1,2,1,5,-3,-2,-3,2,-4,6,-2,-1,-3,8,0,5,3,-6,5,-1,4,6,6,-4,2,-5,-1,-4,2,0,10,6,4,0,3,14,2,2,-2,-2,-3,5,-1,1,-2,12,0,6,-5,7,-1,7,-4,1,-5,-11,-5,4,-2,2,-3,-2,-2,2,-3,-4,-6,2,-2,-2,-7,-5,-4,-1,-4,-3,-3,4,-2,0,-3,2,-2,-2,-3,1,-6,4,-1,-1,-3,3,-1,8,2,2,3,4,1,14,-1,-21,-23,2,-18,2,1,5,-2,-2,-3,1,-1,-2,-3,2,-1,3,-4,4,2,7,-5,9,-3,1,-2,4,-1,1,-5,5,0,-2,-2,1,-2,5,-1,6,3,5,-2,-2,-1,0,-4,6,-2,2,2,2,-4,13,-5,1,-1,1,-1,-11,1,-5,-2,-2,1,-10,-2,-8,3,-7,-1,-11,-4,-14,4,-2,4,-4,-3,0,3,-6,-7,-6,-1,-13,3,-3,4,-5,-1,-15,6,-5,1,-7,-2,-1,3,-3,-1,-3,4,1,1,-5,4,-6,-3,0,4,-4,-1,2,-5,-2,0,-4,2,-2,-5,-6,6,-1,-3,-4,-2,-7,2,-1,5,-4,-3,-4,3,-1,-1,1,-3,-2,-1,-4,2,-8,-2,-4,-3,1,-3,-6,-8,-3,-1,-1,-3,6,-3,2,-5,-7,-5,4,-4,-2,-2,2,-2,-7,-1,-2,3,0,-2,-2,-1,-2,1,1,6,-4,2,-1,4,-9,1,-2,3,2,2,-1,2,-6,2,-4,8,-4,0,-3,7,-9,-2,-2,-3,-7,3,-5,-2,-2,2,0,4,-3,3,0,2,-7,4,4,3,-5,-1,2,2,-3,1,2,1,-2,2,2,0,-1,3,-3,1;1219,4364,4,2,2,2,4,0,2,5,1,-5,2,0,-1,3,4,0,-4,4,-5,2,0,2,6,4,1,4,4,2,4,-2,-1,3,7,0,1,1,4,-2,0,-2,5,2,4,-7,5,1,0,2,5,2,0,4,2,6,16,-5,39,-25,15,-6,6,2,12,-8,-1,-5,19,-33,11,-27,-19,-4,-7,-5,-9,-1,-3,2,-5,-8,-4,-1,-1,-3,-5,-1,-11,5,-3,-2,-6,1,1,3,4,0,2,5,-2,6,-8,-4,-5,6,-6,3,-5,-1,-2,-4,0,6,-8,4,0,12,-2,3,-4,0,-1,2,3,3,0,4,-2,1,-2,5,-3,1,0,5,-4,6,3,2,-1,5,-3,0,-2,-1,-1,-2,-5,1,-4,-2,-12,10,-4,0,-2,2,-5,-3,-2,2,-4,0,-1,2,5,3,0,3,-7,-2,-7,0,-4,5;1394,4169,8,-1,5,6,2,0,2,-3,1,3,5,2,2,-1,1,2,-3,1,-2,5,7,3,6,5,4,-1,2,-4,4,2,6,-4,2,-8,3,0,8,6,16,18,5,3,-2,2,2,2,12,-5,10,-1,8,-7,6,-1,0,-5,-4,-4,2,-4,-2,-3,2,-5,4,-1,-11,-5,-2,-4,-7,2,-3,-2,2,-3,-1,-6,7,-4,-16,-6,-7,2,-3,-4,-8,0,-7,-5,-3,3,-6,-1,-3,4,-15,3,-5,4,-11,1,-1,-2,-4,3,-4,-6,3,-6,-7,0,-4,4,1,2,-3,1,1,2,-2,1,5,3,-1,2,1,2,-2,2,1,3,-2,4,-5,4;663,4510,5,4,6,0,3,2,8,-3,4,1,0,3,5,0,3,4,8,2,2,-2,6,4,1,3,-3,5,2,0,6,7,-9,5,4,7,0,-4,8,-1,5,4,11,1,11,6,8,1,4,-3,12,-1,10,5,7,-1,0,2,4,3,-4,4,4,4,-8,7,2,18,3,2,8,1,4,4,0,6,8,1,4,3,1,4,-2,5,-6,3,6,4,6,0,6,6,5,2,-2,3,2,2,14,3,2,-2,0,-7,-1,-4,-3,-3,3,-4,-2,-1,9,-3,7,-7,1,-3,10,-2,0,-2,2,-5,-16,-13,2,-7,-3,-3,0,-2,3,-5,6,-1,-1,-4,4,0,-1,-2,2,-2,-3,0,4,-4,1,-8,8,-3,5,-10,-12,-1,4,-3,-7,-6,-2,0,-5,6,-7,1,-2,-2,1,-2,-4,-3,1,-2,2,1,1,-3,-2,0,4,-1,-4,-1,3,-3,-2,0,5,0,-4,-3,7,-4,5,-11,5,2,6,-3,3,3,9,2,3,-7,4,0,4,-8,5,-2,2,-2,-2,-2,2,-3,9,-1,1,-4,4,-2,-1,-15,-5,-3,-4,1,-1,3,-5,1,-4,5,-8,1,-5,-4,4,-7,-3,-2,-6,1,-4,-7,-2,0,0,3,-5,6,-10,1,-2,-2,1,-2,-3,-4,-11,1,-2,-2,-3,1,-3,-3,-3,-1,-1,2,-10,4,-5,-6,2,-4,-1,-3,-6,-2,0,-3,-4,-2,-1,-3,-2,1,-2,-1,3,-3,-2,-2,1,-1,-1,-2,2,-2,0,-2,-2,-3,-5,1,-4,-2,3,-2,-1,-2,-12,1,-12,3,-3,-1,-1,-3,4,-2,-5,-2,1,2,-5,5,0,5,-3,0,-2,-3,-12,-1,-7,-1,-1,-2,-6,1,-2,3,-6,-1,-9,6,-18,3,-2,5,-10,8,0,6,6,1,-7,5,-3,5,8,4,1,3,3,2,-2,3,1,2,12,2,-5,4,-3,6,2,3,-1,2,-8,2,-2,-2,-4,1,-12,6,1,2,-2,1,3,2,-3,3,1,2,-8,1,-1,5,-3,3;1493,4162,3,2,6,-2,3,4,11,5,-4,1,-2,5,2,3,-2,3,4,5,0,5,28,-3,20,3,20,-1,19,3,13,-4,4,-3,1,-10,-15,-10,-10,-4,1,-2,-1,2,-4,-2,0,-7,5,-8,64,-26,26,-8,2,1,1,-2,30,-9,29,-20,21,-6,16,-8,10,0,4,-3,-3,-1,7,-1,2,-4,0,-4,4,-3,16,-9,19,-15,6,-14,2,-1,1,-3,-11,-13,-2,-16,-4,-3,-8,5,-10,1,-12,8,-6,7,3,0,0,3,-5,2,3,2,1,4,-8,7,0,4,-3,3,1,0,-5,3,-18,2,-17,0,-30,11,3,2,1,3,-10,4,-2,2,-14,-3,-12,-9,-4,1,-3,5,-8,2,2,3,-3,4,2,14,-3,1,2,2,-13,4,-2,0,0,-2,-3,1,0,-2,-4,3,-7,-6,-3,1,-16,13,-4,8,-4,1,-4,-3,-14,6,-1,1,5,2,2,4,-9,8,-8,3,-10,-6,-3,2,-15,0,-5,-3,0,-1,-14,5,-3,-2,-9,1,-7,5,5,5,-1,4,2,1,-7,4,-5,-1,-2,4,-6,1,-1,4,4,2,0,4,-7,2,-1,3,-8,5,1,6,-2,3;813,4073,9,14,0,2,-4,5,2,3,4,-2,1,-6,6,-4,11,-1,4,-2,8,1,16,9,9,0,8,7,1,4,5,1,8,8,8,1,8,4,-2,3,2,3,-3,0,1,2,2,-1,6,2,5,-3,0,-4,1,3,0,-3,3,1,1,-1,3,2,1,-3,5,0,-1,-2,3,-3,0,-3,3,4,4,0,1,2,3,-3,-1,-2,3,1,-6,-11,5,3,0,-4,3,2,7,-3,-2,-1,-3,2,-2,-1,-1,-6,-6,0,-2,-2,6,1,3,-2,5,2,-2,-3,3,-1,2,-3,5,0,-3,-1,0,-3,-2,-2,5,-4,-1,-1,1,-3,3,-3,0,-8,8,-7,-7,-14,-7,-4,-7,-10,4,-11,7,-6,-4,-9,0,-4,3,-2,-4,-2,2,-6,-3,-6,1,-8,-3,-6,1,-7,-3,-7,1,-5,-4,-11,1,-3,2,-2,-3,-1,-3,-4,-1,-6,2,-1,-2,-4,-4,-2,0,-2,-2,3,-6,-1,-12,8,-11,3,-4,-3,-1,-2,-5,3,-7,-4,-3,-5,1,-3,0,-1,2,1,1,0,0,-1,-2,0,2,-2,-2,-6,-18,-12,-4,2,-1,-2,-2,3,-6,3,-6,-3,0,-4,-2,0,1,2,-4,0,1,6,-3,1,-2,4,0,3,-4,3,-6,0,-3,-9,-4,-1,-5,14,2,1,2,-1,4,1,4,-5,2,2,-2,4,-3,0,0,3,-3,2,0,-2,-1,5,-3,2,7,7,-7,8,4,6,-3,3,9,14,-2,3,-1,13,2,1,4,-6,5,14,-3,5,-5,0,-3,-4,-1,3,-3,1,-1,7,2,5,-3,1,7,2,4,4,-3,6,2,13,-5,5,-5,1,2,9,-3,6,-3,1,-3,9,-11,-2,2,3,-3,2,-3,-6,-2,6,5,2,1,4,-7,5;821,4099,2,3,-1,2,6,4,0,2,4,2,2,-2,-1,-4,-5,0,-4,-3,2,-3,-1,-1,-4,0;822,3915,1,1,8,3,-1,-9,-5,1,0,2,-3,2;1243,3780,3,2,3,5,-3,4,6,10,-3,1,7,4,8,2,2,3,5,0,3,3,-2,3,1,2,4,-1,4,-10,8,-6,9,2,10,5,-3,5,6,5,8,-2,13,5,5,-4,0,-5,-1,0,2,-2,7,-1,6,2,3,-1,0,-4,2,-3,18,-7,28,7,4,-2,9,1,14,-2,13,3,11,0,11,4,11,9,4,-2,13,4,5,-4,8,0,5,-3,11,6,3,6,-2,3,3,-2,-1,-3,5,-1,14,3,11,6,11,-3,-7,-3,-2,-4,1,-1,-8,-11,-11,-12,-3,-5,-5,-3,0,-3,-9,-10,1,-4,-4,-8,0,-5,-6,-5,-3,-5,1,-16,6,-3,5,0,5,-5,-4,0,1,-4,-2,5,-2,-1,0,-4,2,-5,2,1,1,-1,-2,-1,2,-2,6,-1,0,-6,-2,2,-1,-2,1,-2,4,0,2,-3,-7,1,-1,-4,-5,-1,-6,-5,-5,-11,4,-12,-6,-4,-6,6,-6,-1,-8,4,-10,-3,-9,2,-10,6,-10,1,-13,19,-10,8,-19,5,-18,-1,-7,4,-7,1,-9,4,-2,4,-8,5,-11,2,-18,9,-10,10,-9,2,-6,-1,-6,6,-4,2,-14,0,-11,-2,-6,8,-5,2,-4,0,-4,4,-1,5,-4,5;1490,3848,1,3,2,1,3,0,0,-3,2,-1,-2,-1,-1,-3,-5,4;1193,3680,0,2,2,2,6,-2,4,-3,0,-3,-3,-3,-3,1,-6,6;969,4437,5,1,8,9,13,0,5,-3,-1,-4,2,-1,9,-4,4,0,11,-8,6,1,7,-1,5,-4,6,-1,4,-6,6,-4,3,0,2,4,10,0,14,-6,4,-4,9,8,-1,-3,5,-2,10,2,9,-1,2,2,-6,3,8,1,6,4,4,0,4,4,3,-2,0,-3,7,-3,9,0,-2,-5,6,-1,3,2,7,0,-10,-13,4,-3,-1,-2,4,-2,-1,-4,2,-2,11,-5,7,0,4,-3,12,-4,9,2,3,-3,2,2,7,1,9,-5,-4,0,1,-3,-2,0,-1,5,-2,-4,-4,-1,-2,-3,-4,-1,2,-3,-6,-8,-5,0,-1,-2,5,-4,-11,-5,0,-2,5,0,0,-3,4,-1,1,-7,5,-1,2,3,2,-1,-13,-6,-5,1,-2,-6,-10,-4,0,-8,2,-2,2,2,2,-1,-5,-15,3,-2,0,-2,-3,0,-4,-4,-8,-1,0,-2,-3,2,-3,-2,0,-1,3,-3,4,-1,-2,-4,-2,0,3,-6,-6,-1,-1,-3,-3,0,-3,-3,-7,-2,-3,1,1,-3,-3,-2,6,-3,0,-5,-13,0,-4,-6,-22,4,-2,-1,-2,-4,-4,-1,-2,3,-3,0,-1,4,1,2,6,-2,1,2,2,4,-1,4,-2,3,-4,0,-3,7,-8,3,-6,8,-22,6,4,3,2,6,-2,2,-12,4,-9,0,-2,-3,-4,1,-2,6,4,1,2,11,-1,12,-10,17,-10,7,-4,8,-2,13,1,6,-4,13,-10,11,-12,6,5,6,-5,2,-3,-2,-2,7,-8,0,4,3,-2,1,-4,-3,0,4,-2,5,-9,4,-5,5,-2,1;1010,4278,8,3,6,-2,3,3,-1,1,10,-3,5,7,3,-2,-1,-7,-4,-2,4,-3,-1,-2,-5,1,-3,4,-2,0,0,-3,-2,3,-1,-2,-5,1,0,-2,-9,0,-3,1,-2,4;1039,4668,3,3,-2,2,4,2,-1,4,5,7,7,-2,12,4,9,-6,-3,-3,6,1,9,-4,14,1,2,3,4,2,-1,2,3,7,7,3,0,2,15,3,9,-2,7,4,6,-3,8,3,13,-4,18,7,26,5,5,-2,-4,-4,-8,-2,1,-5,4,-2,-2,-3,4,-1,3,-3,5,1,4,-4,-3,-2,0,-4,8,-1,2,-5,10,-4,-10,-4,1,-2,-13,1,-7,-3,0,2,-12,5,-2,-9,-5,-5,-3,1,-16,-5,0,-1,8,-2,0,-2,-4,-1,-1,-6,-2,1,-4,-2,5,-4,1,-5,4,1,1,-3,4,0,-2,-3,5,-2,-1,-3,-2,0,-4,-5,-21,-3,2,-4,-3,-1,2,-7,-10,0,-1,4,-3,0,-6,0,-4,-3,-8,0,1,-3,-2,-1,-1,-3,-5,2,0,-1,-4,0,-2,-6,-5,-5,1,-3,-2,1,0,-5,-4,-4,-13,2,-7,-5,-3,2,1,1,-8,2,4,6,0,4,-6,2,-12,0,-4,-1,-2,-3,-8,-2,-3,1,1,3,-4,1,-1,6,2,3,-2,5,-4,1,1,3,2,1,1,4,5,4,2,7,-2,2,4,6,-2,3,2,2,-2,3,-4,1,11,6,-3,7,-14,4,3,10,-4,3,-5,0,-1,4;1189,4284,7,3,-3,4,5,14,-2,2,-2,-2,-2,3,0,7,11,4,0,6,6,-1,13,6,-2,1,-2,-3,-5,1,-1,7,-4,1,0,3,-5,0,0,2,11,5,-5,4,1,2,5,0,5,7,10,-1,6,3,1,-3,-5,-4,1,-3,4,1,3,-2,2,2,4,-1,2,1,14,-11,4,2,5,-1,2,3,4,0,0,-3,1,-2,-3,-2,4,-6,0,-5,4,-2,1,-4,3,-2,-4,-6,5,-2,2,-3,0,-13,8,-3,0,-6,2,4,5,1,6,-3,5,-6,5,1,3,3,2,-6,-2,-5,-5,0,-2,-9,-2,-2,-3,1,-6,-4,-4,2,-1,-2,-8,-2,-4,2,-1,-1,1,-5,-18,-6,3,-3,-2,-1,-5,-2,-5,3,-1,-6,-8,-5,-2,4,-6,0,1,3,-5,0,1,6,-3,1,-4,-3,-6,2,2,1,-3,1,0,5,-4,1,1,3,-2,1,1,2,-4,3,-4,2,-4,-3,-1,1,-8,-2,-9,4,-1,3,5,5,-5,2,-4,6;680,4578,2,5,17,4,4,5,3,-1,4,-5,5,2,4,-2,10,6,10,-2,8,3,1,2,6,1,1,3,2,0,2,-2,7,1,6,-5,3,1,5,-2,6,0,0,-13,7,-5,1,-2,-4,-4,4,-4,-4,-3,0,-2,-7,1,-10,-5,-12,1,-4,3,-8,-1,-11,-6,-11,-1,-5,-4,-8,1,0,4,-4,-5,-5,0,0,3,-5,0,-1,3,0,5,-1,1,2,5,-8,1,-2,3,-5,1,-4,3,-1,6;1062,4544,3,1,-2,16,21,22,5,-2,-2,-2,1,-1,-4,-6,9,-2,-1,-2,2,-1,3,3,0,-2,4,4,12,-3,5,5,-1,5,3,-1,-1,3,5,5,2,6,4,0,0,1,5,-2,1,3,2,1,-1,3,8,0,6,3,7,0,1,-4,9,0,-1,7,3,1,-1,4,20,3,7,8,-5,2,2,3,-3,0,-1,3,-5,-1,-1,5,-6,4,6,1,2,6,4,1,0,3,-8,1,4,4,12,2,3,-1,5,6,2,8,12,-5,0,-2,7,3,13,-1,-1,2,10,4,8,-3,13,1,4,-3,-2,-1,0,-2,-7,-3,-2,-3,4,-7,-13,-1,-3,-5,-4,-2,0,-2,-4,-2,-1,-2,-5,-1,-4,-5,4,-4,9,-2,0,-3,5,-4,-2,-3,-8,-7,3,-4,0,-5,8,-3,5,-9,3,-1,2,2,5,-5,12,6,3,-3,5,3,3,-3,3,1,1,-1,3,3,3,-4,-1,0,1,-1,-1,-1,3,-2,0,-4,2,1,3,-8,4,-2,-19,-3,-48,-19,-3,1,-4,-3,-6,-15,1,-2,0,-4,2,-3,0,-7,22,-13,-4,-3,-4,-9,-7,-5,-4,3,-2,3,-5,1,-1,8,-6,-2,-5,2,-3,-1,-3,3,-6,2,-24,0,-7,-2,-1,-3,-11,-4,-8,5,-11,-1,-1,3,-15,6,-1,4,-2,-2,-6,2,0,4,2,1,-5,2,-2,-3,-6,0,-4,2,2,3,-6,0,0,5,-4,1,-2,2,-8,3,-7,6,-5,-3,0,2,-2,1,0,1,-2,1,2,3,-1,1,2,4,-8,0,1,2,-3,0';
+// ---------- sezione Modelli: i campi dei modelli su tutta Italia ----------
+// I dati sono immagini PNG con i valori codificati (vedi pipeline/campi.py): qui si leggono i pixel,
+// si colorano e si disegnano sulla mappa. Così si può toccare un punto e leggere il valore.
+const MO={vista:'uno',mod:'icon2i',var:'p',zona:'italia',iso:true,T:null,idx:{},pan:[],dati:new Map(),play:null,confini:null,init:false,tok:0,punto:null};
+const MO_MOD=[['icon2i','ICON-2I','2 km'],['iconeu','ICON-EU','7 km'],['ecmwf','ECMWF','25 km'],['gfs','GFS','25 km']];
+const MO_VAR=[['p','Precipitazioni'],['n','Neve'],['t','Temperatura'],['w','Vento'],['c','Nuvolosità']];
+const MO_ZONE=[['italia','Italia',[[35.6,6.7],[47.1,18.6]]],['nord','Nord',[[43.7,6.7],[47.1,13.9]]],['centro','Centro',[[41.0,9.7],[44.4,15.0]]],
+  ['sud','Sud',[[37.9,13.9],[42.0,18.6]]],['sicilia','Sicilia',[[36.6,12.3],[38.35,15.7]]],['sardegna','Sardegna',[[38.85,8.1],[41.3,9.9]]]];
+const MO_NOME=Object.fromEntries(MO_MOD.map(m=>[m[0],m[1]]));
+const MO_H=3*3600e3;
+
+// valore dal codice del pixel (0…254; 255 = nessun dato)
+function moValore(v,c){if(c===255)return NaN;
+  if(v==='t')return c/3-40;if(v==='p'||v==='n'){const x=c/18;return x*x}if(v==='c')return c/2.5;if(v==='m')return c/2+950;return c-127}
+
+// ---- colori
+const MO_SCALE={
+  p:[[.2,'#a9dcf3'],[1,'#62b6ea'],[3,'#2c7fd3'],[6,'#1f9a4b'],[10,'#8cc63e'],[15,'#f2d02b'],[25,'#f29a1f'],[40,'#de3b1f'],[60,'#b01f6b'],[100,'#6a2a99']],
+  n:[[.5,'#dcd6f7'],[1,'#b9acee'],[3,'#957fe0'],[5,'#7458c7'],[10,'#5636a4'],[20,'#3a1e7a'],[40,'#22104d']],
+  w:[[10,'#d8eedd'],[20,'#a9dbb5'],[30,'#7cc68f'],[40,'#e9dc6c'],[50,'#f2b24c'],[60,'#ec8237'],[75,'#dc4b36'],[90,'#b82648'],[120,'#701b66']]};
+const MO_TSTOP=[[-20,[118,62,160]],[-10,[60,46,140]],[-5,[52,84,170]],[0,[60,122,200]],[5,[98,168,220]],[10,[136,198,214]],[15,[160,208,148]],
+  [20,[200,218,112]],[25,[246,212,84]],[30,[245,168,58]],[35,[226,104,44]],[40,[192,44,44]],[45,[118,20,46]]];
+const moHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const MO_SC={};for(const k in MO_SCALE)MO_SC[k]=MO_SCALE[k].map(([s,h])=>[s,moHex(h)]);
+function moColore(v,x,out){   // scrive [r,g,b,a] in out; a=0 per trasparente
+  if(!(x===x)){out[3]=0;return}
+  if(v==='t'){let a=MO_TSTOP[0],b=MO_TSTOP.at(-1);const y=Math.max(-20,Math.min(45,x));
+    for(let i=1;i<MO_TSTOP.length;i++)if(y<=MO_TSTOP[i][0]){a=MO_TSTOP[i-1];b=MO_TSTOP[i];break}
+    const f=(y-a[0])/((b[0]-a[0])||1);for(let i=0;i<3;i++)out[i]=a[1][i]+(b[1][i]-a[1][i])*f;out[3]=205;return}
+  if(v==='c'){if(x<8){out[3]=0;return}const f=Math.min(1,x/100);out[0]=out[1]=118-38*f;out[2]=132-36*f;out[3]=40+175*f;return}
+  const S=MO_SC[v];if(x<S[0][0]){if(v==='w'){out[0]=244;out[1]=250;out[2]=245;out[3]=70;return}out[3]=0;return}
+  let k=0;while(k+1<S.length&&x>=S[k+1][0])k++;out[0]=S[k][1][0];out[1]=S[k][1][1];out[2]=S[k][1][2];out[3]=v==='w'?175:215}
+
+// ---- lettura dei file
+function moImmagine(blob){
+  const leggi=im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);return x.getImageData(0,0,im.width,im.height).data};
+  if(self.createImageBitmap)return createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(leggi).catch(()=>moImmagineVecchia(blob,leggi));
+  return moImmagineVecchia(blob,leggi)}
+function moImmagineVecchia(blob,leggi){return new Promise((ok,ko)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(leggi(im))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('immagine'))};im.src=u})}
+async function moIndici(){
+  await Promise.all(MO_MOD.map(async([m])=>{try{const r=await fetch(`dati/${m}/campi/indice.json`,{cache:'no-cache'});if(!r.ok)return;const I=await r.json();
+    I.t=I.tempi.map(s=>Date.parse(s));MO.idx[m]=I}catch(e){}}));
+}
+// campo: valori su griglia (Float32Array nx*ny); per il vento anche u e v
+function moCampo(m,v,passo){
+  const I=MO.idx[m];if(!I||!I.strati.includes(v))return Promise.resolve(null);
+  const k=`${m}|${I.run}|${v}|${passo}`;if(MO.dati.has(k))return MO.dati.get(k);
+  const p=fetch(`dati/${m}/campi/${String(passo).padStart(3,'0')}/${v}.png`).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(moImmagine).then(d=>{
+    const n=I.nx*I.ny,val=new Float32Array(n);let u=null,w=null;
+    if(v==='w'){u=new Float32Array(n);w=new Float32Array(n);for(let i=0;i<n;i++){if(d[i*4+2]===255){u[i]=w[i]=val[i]=NaN;continue}u[i]=d[i*4]-127;w[i]=d[i*4+1]-127;val[i]=Math.hypot(u[i],w[i])}}
+    else for(let i=0;i<n;i++)val[i]=moValore(v,d[i*4]);
+    return{I,val,u,v:w}}).catch(()=>null);
+  MO.dati.set(k,p);if(MO.dati.size>90)MO.dati.delete(MO.dati.keys().next().value);
+  return p}
+// valore interpolato in un punto
+function moIn(C,arr,lat,lon){const I=C.I,r=(I.nord-lat)/I.ris,c=(lon-I.ovest)/I.ris;if(r<0||c<0||r>I.ny-1||c>I.nx-1)return NaN;
+  const r0=Math.floor(r),c0=Math.floor(c),r1=Math.min(r0+1,I.ny-1),c1=Math.min(c0+1,I.nx-1),fr=r-r0,fc=c-c0,A=arr;
+  const a=A[r0*I.nx+c0],b=A[r0*I.nx+c1],d=A[r1*I.nx+c0],e=A[r1*I.nx+c1];
+  if(!(a===a&&b===b&&d===d&&e===e)){const q=A[Math.round(r)*I.nx+Math.round(c)];return q}
+  return (a*(1-fc)+b*fc)*(1-fr)+(d*(1-fc)+e*fc)*fr}
+
+// ---- disegno: immagine in proiezione di Mercatore, come lo sfondo della mappa
+const moMerc=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360));
+const moInvMerc=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
+function moImmagineCampo(C,v){
+  const I=C.I,f=Math.max(1,Math.round(I.ris/0.05)),W=(I.nx-1)*f+1,H=(I.ny-1)*f+1;
+  const sud=I.nord-(I.ny-1)*I.ris,yN=moMerc(I.nord),yS=moMerc(sud);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),D=im.data,col=[0,0,0,0],A=C.val;
+  for(let j=0;j<H;j++){const la=moInvMerc(yN+(yS-yN)*j/(H-1)),r=Math.min(I.ny-1,Math.max(0,(I.nord-la)/I.ris)),r0=Math.floor(r),r1=Math.min(r0+1,I.ny-1),fr=r-r0;
+    for(let i=0;i<W;i++){const c=i/f,c0=Math.floor(c),c1=Math.min(c0+1,I.nx-1),fc=c-c0;
+      const a=A[r0*I.nx+c0],b=A[r0*I.nx+c1],d=A[r1*I.nx+c0],e=A[r1*I.nx+c1];
+      const x=(a===a&&b===b&&d===d&&e===e)?(a*(1-fc)+b*fc)*(1-fr)+(d*(1-fc)+e*fc)*fr:A[Math.round(r)*I.nx+Math.round(c)];
+      moColore(v,x,col);const o=(j*W+i)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=col[3]}}
+  g.putImageData(im,0,0);
+  const est=I.ovest+(I.nx-1)*I.ris,h=I.ris/2;
+  return{cv,bounds:[[sud-h,I.ovest-h],[I.nord+h,est+h]]}}
+
+// linee di livello (quadrati in marcia) su una griglia infittita: segmenti [lat,lon]
+function moIsolinee(C,livelli,fitto){
+  const I=C.I,f=fitto||1,nx=(I.nx-1)*f+1,ny=(I.ny-1)*f+1,G=new Float32Array(nx*ny);
+  // prima si liscia il campo (media 3×3): i valori arrivano a gradini e le linee farebbero le scalette
+  const V=C.val,S=new Float32Array(V.length);
+  for(let j=0;j<I.ny;j++)for(let i=0;i<I.nx;i++){let s=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=j+dj,ii=i+di;if(jj<0||ii<0||jj>=I.ny||ii>=I.nx)continue;const x=V[jj*I.nx+ii];if(x===x){s+=x;n++}}S[j*I.nx+i]=V[j*I.nx+i]===V[j*I.nx+i]&&n?s/n:NaN}
+  const Cs={I,val:S};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const la=I.nord-j/f*I.ris,lo=I.ovest+i/f*I.ris;G[j*nx+i]=f>1?moIn(Cs,S,la,lo):S[j*nx+i]}
+  const ris=I.ris/f,P=(j,i)=>[I.nord-j*ris,I.ovest+i*ris],out=new Map();
+  for(const L0 of livelli){const L=L0+1e-3,Sg=[];
+    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=G[j*nx+i],b=G[j*nx+i+1],c=G[(j+1)*nx+i+1],d=G[(j+1)*nx+i];
+      if(!(a===a&&b===b&&c===c&&d===d))continue;
+      const k=(a>L?8:0)|(b>L?4:0)|(c>L?2:0)|(d>L?1:0);if(k===0||k===15)continue;
+      const T=()=>{const t=(L-a)/(b-a);return P(j,i+t)},R=()=>{const t=(L-b)/(c-b);return P(j+t,i+1)},B=()=>{const t=(L-d)/(c-d);return P(j+1,i+t)},Le=()=>{const t=(L-a)/(d-a);return P(j+t,i)};
+      switch(k){case 1:case 14:Sg.push([Le(),B()]);break;case 2:case 13:Sg.push([B(),R()]);break;case 3:case 12:Sg.push([Le(),R()]);break;
+        case 4:case 11:Sg.push([T(),R()]);break;case 6:case 9:Sg.push([T(),B()]);break;case 7:case 8:Sg.push([Le(),T()]);break;
+        case 5:Sg.push([Le(),T()],[B(),R()]);break;case 10:Sg.push([Le(),B()],[T(),R()]);break}}
+    if(Sg.length)out.set(L0,Sg)}
+  return out}
+// centri di alta e bassa pressione
+function moCentri(C){
+  const I=C.I,st=Math.max(1,Math.round(.25/I.ris)),nx=Math.floor((I.nx-1)/st)+1,ny=Math.floor((I.ny-1)/st)+1,R=8,D=new Float32Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let t=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=(j+dj)*st,ii=(i+di)*st;if(jj<0||ii<0||jj>=I.ny||ii>=I.nx)continue;const x=C.val[jj*I.nx+ii];if(x===x){t+=x;n++}}D[j*nx+i]=n?t/n:NaN}
+  const out=[];
+  for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){const x=D[j*nx+i];if(!(x===x))continue;let mx=true,mn=true,s=0,n=0;
+    for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){if(!dj&&!di)continue;const jj=j+dj,ii=i+di;if(jj<0||ii<0||jj>=ny||ii>=nx)continue;const y=D[jj*nx+ii];if(!(y===y))continue;
+      if(y>x)mx=false;if(y<x)mn=false;s+=y;n++}
+    if(n<40)continue;const m=s/n;
+    const la=I.nord-j*st*I.ris,lo=I.ovest+i*st*I.ris,vic=t=>out.some(o=>o[0]===t&&Math.abs(o[1]-la)<2&&Math.abs(o[2]-lo)<2);
+    if(mx&&x-m>=1.5&&!vic('A'))out.push(['A',la,lo,x]);
+    if(mn&&m-x>=1.5&&!vic('B'))out.push(['B',la,lo,x])}
+  return out}
+
+// ---- tempo
+function moTempi(){
+  const now=Date.now();let L;
+  if(MO.vista==='uno')L=MO.idx[MO.mod]?.t||[];
+  else L=[...new Set(MO_MOD.flatMap(([m])=>MO.idx[m]?.t||[]))].sort((a,b)=>a-b);
+  // dalle ultime 3 ore in poi: le ore già passate di una corsa vecchia non servono
+  const F=L.filter(t=>t>=now-MO_H);return F.length?F:L}
+function moPasso(m,T){const I=MO.idx[m];if(!I)return null;const k=I.t.indexOf(T);return k<0?null:I.passi[k]}
+const moFmt=t=>new Date(t).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace(',','');
+const moCorsa=I=>{const d=new Date(I.run);return`corsa delle ${String(d.getUTCHours()).padStart(2,'0')} UTC del ${d.getUTCDate()}/${d.getUTCMonth()+1}`};
+
+// ---- interfaccia
+function moSegs(id,L,cur,dis){$(id).innerHTML=L.map(([k,t,s])=>`<button type="button" class="seg${k===cur?' on':''}" data-k="${k}" aria-pressed="${k===cur}"${dis&&dis(k)?' disabled':''}>${t}${s?` <small>${s}</small>`:''}</button>`).join('')}
+function moControlli(){
+  // il confronto è l'ultima scelta tra i modelli
+  moSegs('mo-mod',MO_MOD.concat([['tutti','Tutti e 4','']]),MO.vista==='tutti'?'tutti':MO.mod,m=>m==='tutti'?!Object.keys(MO.idx).length:!MO.idx[m]);
+  const ok=v=>MO.vista==='uno'?!(MO.idx[MO.mod]?.strati||[]).includes(v):!MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes(v));
+  if(ok(MO.var))MO.var=(MO_VAR.find(([v])=>!ok(v))||['p'])[0];
+  moSegs('mo-var',MO_VAR,MO.var,ok);moSegs('mo-zona',MO_ZONE.map(z=>[z[0],z[1]]),MO.zona);
+  const conIso=MO.vista==='uno'?(MO.idx[MO.mod]?.strati||[]).includes('m'):MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes('m'));
+  $('mo-iso-wrap').hidden=!conIso;
+  $('mo-corse').textContent=MO_MOD.filter(([m])=>MO.idx[m]).map(([m,n])=>`${n}: ${moCorsa(MO.idx[m])}`).join(' · ')||'Nessuna corsa disponibile per ora.';
+}
+function moLegenda(){
+  const v=MO.var;let h='';
+  if(v==='t'){const g=MO_TSTOP.map(([t,c])=>`rgb(${c}) ${((t+20)/65*100).toFixed(1)}%`).join(',');
+    h=`<div class="mo-grad"><span>−20</span><i style="background:linear-gradient(90deg,${g})"></i><span>45 °C</span></div><span><i class="sw" style="height:2px;background:#fff;outline:1px solid #2c5aa0"></i>linea dello zero</span>`}
+  else if(v==='c')h=`<div class="mo-grad"><span>sereno</span><i style="background:linear-gradient(90deg,rgba(118,118,132,0),rgba(80,80,96,.85))"></i><span>coperto</span></div>`;
+  else{const S=MO_SCALE[v],u=v==='w'?'km/h':v==='n'?'cm':'mm';
+    h=S.map(([s,c],i)=>`<span><i class="sw" style="background:${c}"></i>${i<S.length-1?`${String(s).replace('.',',')}–${S[i+1][0]}`:`oltre ${s}`}</span>`).join('')+`<span class="mo-u">${u}${v==='w'?'':' in 3 ore'}${v==='w'?' · frecce: verso dove soffia':''}</span>`}
+  if(MO.iso&&!$('mo-iso-wrap').hidden)h+=`<span><i class="sw" style="height:2px;background:#333"></i>isobare ogni 4 hPa · A alta, B bassa pressione</span>`;
+  $('mo-leg').innerHTML=h}
+// confini delle regioni: anelli di coordinate in centesimi di grado, a differenze (vedi confini.txt)
+async function moConfini(){if(MO.confini)return MO.confini;
+  MO.confini=MO_CONFINI_T.split(';').map(r=>{const v=r.split(',').map(Number),o=[];let x=0,y=0;for(let i=0;i<v.length;i+=2){x+=v[i];y+=v[i+1];o.push([x/100,y/100])}return o});return MO.confini}
+function moSync(src){if(MO.sync)return;MO.sync=true;const c=src.getCenter(),z=src.getZoom();for(const P of MO.pan)if(P.map!==src)P.map.setView(c,z,{animate:false});MO.sync=false}
+async function moCreaMappe(){
+  for(const P of MO.pan){try{P.map.remove()}catch(e){}if(P.url)URL.revokeObjectURL(P.url)}MO.pan=[];
+  const box=$('mo-mappe');box.className='mo-mappe '+(MO.vista==='uno'?'mo-uno':'mo-tutti');
+  const mods=MO.vista==='uno'?[MO.mod]:MO_MOD.map(m=>m[0]);
+  box.innerHTML=mods.map((m,i)=>`<div class="mo-pan"><div class="mo-mappa" id="mo-m${i}"></div><div class="mo-etich" id="mo-e${i}"></div></div>`).join('');
+  const conf=await moConfini();
+  mods.forEach((m,i)=>{
+    const map=L.map(`mo-m${i}`,{scrollWheelZoom:false,zoomSnap:.25,zoomDelta:.5,minZoom:4,maxZoom:11,attributionControl:MO.vista==='uno',zoomControl:MO.vista==='uno'});
+    if(MO.vista==='uno')sfondoMappa(map);
+    map.createPane('mo-campo').style.zIndex=380;map.createPane('mo-confini').style.zIndex=400;map.createPane('mo-linee').style.zIndex=420;
+    map.getPane('mo-confini').style.pointerEvents='none';
+    L.polyline(conf.map(r=>r.map(([x,y])=>[y,x])),{pane:'mo-confini',renderer:L.canvas({padding:.2,pane:'mo-confini'}),color:'#3d4652',weight:MO.vista==='uno'?.9:.8,opacity:.75,interactive:false}).addTo(map);
+    const P={map,mod:m,i,ov:null,url:null,frecce:L.layerGroup().addTo(map),linee:L.layerGroup().addTo(map),mk:null,C:null};
+    map.on('moveend',()=>{moFrecce(P)});
+    if(MO.vista!=='uno')map.on('move',()=>moSync(map));
+    map.on('click',e=>moTocca(e.latlng));
+    MO.pan.push(P)});
+  moZona(false)}
+function moZona(anima){const z=MO_ZONE.find(x=>x[0]===MO.zona)||MO_ZONE[0];
+  for(const P of MO.pan){P.map.invalidateSize();P.map.fitBounds(z[2],{animate:!!anima,padding:[4,4]})}}
+function moOra(){
+  const L=moTempi(),k=L.indexOf(MO.T);
+  $('mo-prev').disabled=k<=0;$('mo-next').disabled=k<0||k>=L.length-1;
+  let t=MO.T?moFmt(MO.T):'nessun dato';
+  if(MO.vista==='uno'&&MO.T&&MO.idx[MO.mod]){const p=moPasso(MO.mod,MO.T);if(p!=null)t+=` · +${p} h`}
+  $('mo-ora').textContent=t;
+  // griglia delle ore, una riga per giorno (come le finestre dei siti dei modelli)
+  const G=[];for(const t of L){const d=new Date(t),c=d.toDateString();if(!G.length||G.at(-1).c!==c)G.push({c,d,t:[]});G.at(-1).t.push(t)}
+  const oggi=new Date().toDateString(),dom=new Date(Date.now()+864e5).toDateString(),hh=t=>String(new Date(t).getHours()).padStart(2,'0');
+  $('mo-ore').innerHTML=G.map(g=>`<div class="mo-giorno"><span class="mo-gn">${g.c===oggi?'Oggi':g.c===dom?'Domani':g.d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})}</span><div class="mo-hh">${
+    g.t.map(t=>`<button type="button" class="${t===MO.T?'on':''}" data-t="${t}" aria-pressed="${t===MO.T}" title="${moFmt(t)}">${hh(t)}</button>`).join('')}</div></div>`).join('');
+  $('mo-ore').onclick=e=>{const b=e.target.closest('button');if(!b)return;moFerma();moVai(+b.dataset.t)}}
+function moVai(T){MO.T=T;moOra();moDisegna()}
+function moScegliT(){const L=moTempi();if(!L.length){MO.T=null;return}
+  if(MO.T==null||!L.includes(MO.T)){const now=Date.now(),ref=MO.T??now;MO.T=L.reduce((a,t)=>Math.abs(t-ref)<Math.abs(a-ref)?t:a,L[0])}}
+
+async function moDisegna(){
+  const tok=++MO.tok,v=MO.var;moLegenda();
+  await Promise.all(MO.pan.map(async P=>{
+    const m=P.mod,p=MO.T==null?null:moPasso(m,MO.T),E=$('mo-e'+P.i),I=MO.idx[m];
+    const testo=MO.vista==='uno'?'':`<b>${MO_NOME[m]}</b>`;
+    if(!I){E.innerHTML=`${testo} <span>nessuna corsa</span>`;moTogli(P);return}
+    if(p==null){E.innerHTML=`${testo} <span>fuori dalla corsa</span>`;moTogli(P);return}
+    if(!I.strati.includes(v)){E.innerHTML=`${testo} <span>dato non fornito</span>`;moTogli(P);return}
+    const [C,Cm]=await Promise.all([moCampo(m,v,p),MO.iso&&I.strati.includes('m')?moCampo(m,'m',p):null]);
+    if(tok!==MO.tok)return;
+    E.innerHTML=testo?`${testo} <span>+${p} h</span>`:'';
+    if(!C){moTogli(P);E.innerHTML+=' <span>non caricato</span>';return}
+    const{cv,bounds}=moImmagineCampo(C,v);
+    const url=await new Promise(ok=>cv.toBlob(b=>ok(b?URL.createObjectURL(b):cv.toDataURL())));
+    if(tok!==MO.tok){URL.revokeObjectURL(url);return}
+    if(P.ov){P.ov.setUrl(url);P.ov.setBounds(L.latLngBounds(bounds))}else P.ov=L.imageOverlay(url,bounds,{pane:'mo-campo',opacity:1,interactive:false}).addTo(P.map);
+    if(P.url)setTimeout(((u)=>()=>URL.revokeObjectURL(u))(P.url),2000);P.url=url;P.C=C;
+    // linee: isobare, centri di pressione, zero termico
+    P.linee.clearLayers();
+    if(Cm){const lv=[];for(let x=960;x<=1060;x+=4)lv.push(x);const Ls=moIsolinee(Cm,lv,Math.max(1,Math.round(Cm.I.ris/0.0625)));
+      for(const[l,S]of Ls){L.polyline(S,{pane:'mo-linee',color:'#2b2f36',weight:l===1012?1.6:1,opacity:.75,interactive:false}).addTo(P.linee);
+        if(MO.vista==='uno'){const s=S[Math.floor(S.length/2)][0];L.marker(s,{pane:'mo-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-iso-et',html:String(l),iconSize:null})}).addTo(P.linee)}}
+      for(const[t,la,lo,x]of moCentri(Cm))L.marker([la,lo],{pane:'mo-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-centro mo-'+t,html:`<b>${t}</b>${MO.vista==='uno'?`<span>${Math.round(x)}</span>`:''}`,iconSize:null})}).addTo(P.linee)}
+    if(v==='t'){const z=moIsolinee(C,[0],Math.max(1,Math.round(C.I.ris/0.05))).get(0);
+      if(z){L.polyline(z,{pane:'mo-linee',color:'#fff',weight:3,opacity:.85,interactive:false}).addTo(P.linee);L.polyline(z,{pane:'mo-linee',color:'#2c5aa0',weight:1.3,dashArray:'4 3',interactive:false}).addTo(P.linee)}}
+    moFrecce(P)}));
+  if(MO.punto)moTocca(MO.punto,true);
+  // carica in anticipo l'ora dopo, per scorrere senza attese
+  const Lt=moTempi(),k=Lt.indexOf(MO.T);if(k>=0&&k+1<Lt.length)for(const P of MO.pan){const p=moPasso(P.mod,Lt[k+1]);if(p!=null)moCampo(P.mod,MO.var,p)}}
+function moTogli(P){if(P.ov){P.ov.remove();P.ov=null}P.linee.clearLayers();P.frecce.clearLayers();P.C=null}
+// frecce del vento, a passo fisso sullo schermo
+function moFrecce(P){
+  P.frecce.clearLayers();const C=P.C;if(!C||MO.var!=='w'||!C.u)return;
+  const map=P.map,sz=map.getSize(),passo=MO.vista==='uno'?44:30,S=[];
+  for(let y=passo/2;y<sz.y;y+=passo)for(let x=passo/2;x<sz.x;x+=passo){const ll=map.containerPointToLatLng([x,y]),u=moIn(C,C.u,ll.lat,ll.lng),v=moIn(C,C.v,ll.lat,ll.lng);
+    if(!(u===u&&v===v))continue;const s=Math.hypot(u,v);if(s<3)continue;
+    const l=(MO.vista==='uno'?9:6)+Math.min(s,80)/80*(MO.vista==='uno'?14:9),dx=u/s*l,dy=-v/s*l,x0=x-dx/2,y0=y-dy/2,x1=x+dx/2,y1=y+dy/2;
+    const a=Math.atan2(dy,dx),h=Math.max(4,l*.38),pt=(px,py)=>map.containerPointToLatLng([px,py]);
+    S.push([pt(x0,y0),pt(x1,y1)],[pt(x1-h*Math.cos(a-.45),y1-h*Math.sin(a-.45)),pt(x1,y1),pt(x1-h*Math.cos(a+.45),y1-h*Math.sin(a+.45))])}
+  if(S.length)L.polyline(S,{pane:'mo-linee',color:'#1d2630',weight:1.3,opacity:.85,interactive:false}).addTo(P.frecce)}
+// tocco sulla mappa: valori nel punto
+const MO_DIR=['N','NE','E','SE','S','SO','O','NO'];
+function moTesto(v,x,C,lat,lon){if(!(x===x))return'—';const f=(n,d=0)=>n.toLocaleString('it-IT',{maximumFractionDigits:d,minimumFractionDigits:d});
+  if(v==='t')return`${f(x,1)} °C`;if(v==='p')return x<.1?'asciutto':`${f(x,x<10?1:0)} mm`;if(v==='n')return x<.2?'niente neve':`${f(x,x<10?1:0)} cm`;
+  if(v==='c')return`${f(x)} %`;if(v==='m')return`${f(x)} hPa`;
+  if(v==='w'){const u=moIn(C,C.u,lat,lon),w=moIn(C,C.v,lat,lon),d=(Math.atan2(-u,-w)*180/Math.PI+360)%360;return`${f(x)} km/h da ${MO_DIR[Math.round(d/45)%8]}`}return''}
+async function moTocca(ll,quieto){
+  MO.punto=ll;for(const P of MO.pan){if(P.mk)P.mk.setLatLng(ll);else P.mk=L.circleMarker(ll,{radius:5,color:'#fff',weight:2,fillColor:'#0d3b66',fillOpacity:1,pane:'mo-linee',interactive:false}).addTo(P.map)}
+  const lat=ll.lat,lon=ll.lng,el=$('mo-valore'),dove=`${lat.toFixed(2).replace('.',',')}° N, ${lon.toFixed(2).replace('.',',')}° E`;
+  if(MO.vista==='uno'){const m=MO.mod,p=moPasso(m,MO.T),I=MO.idx[m];if(p==null||!I){el.innerHTML='';return}
+    const R=await Promise.all(MO_VAR.concat([['m','Pressione']]).filter(([v])=>I.strati.includes(v)).map(async([v,n])=>{const C=await moCampo(m,v,p);return C?[v,n,moTesto(v,moIn(C,C.val,lat,lon),C,lat,lon)]:null}));
+    el.innerHTML=`<div class="mo-v-testa"><b>${dove}</b> · ${moFmt(MO.T)}</div><dl>${R.filter(Boolean).map(([v,n,t])=>`<div class="${v===MO.var?'on':''}"><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`}
+  else{const n=MO_VAR.find(x=>x[0]===MO.var)[1];
+    const R=await Promise.all(MO_MOD.map(async([m,nm])=>{const p=moPasso(m,MO.T);if(p==null)return[nm,'fuori dalla corsa'];const C=await moCampo(m,MO.var,p);return[nm,C?moTesto(MO.var,moIn(C,C.val,lat,lon),C,lat,lon):'dato non fornito']}));
+    el.innerHTML=`<div class="mo-v-testa"><b>${n}</b> · ${dove} · ${moFmt(MO.T)}</div><dl>${R.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
+  if(!quieto)el.scrollIntoView({block:'nearest'})}
+
+function moFerma(){if(MO.play){clearInterval(MO.play);MO.play=null;$('mo-play').textContent='▶';$('mo-play').setAttribute('aria-label','Anima')}}
+function moPassoT(d){const L=moTempi(),k=L.indexOf(MO.T)+d;if(k<0||k>=L.length)return false;moVai(L[k]);return true}
+async function initModelli(){
+  if(MO.init){for(const P of MO.pan)P.map.invalidateSize();return}
+  MO.init=true;
+  try{const s=JSON.parse(localStorage.getItem('meteol:modelli')||'{}');for(const k of['vista','mod','var','zona'])if(s[k])MO[k]=s[k];if(s.iso===false)MO.iso=false}catch(e){}
+  $('mo-iso').checked=MO.iso;
+  await moIndici();
+  if(!MO.idx[MO.mod])MO.mod=(MO_MOD.find(([m])=>MO.idx[m])||['icon2i'])[0];
+  const salva=()=>{try{localStorage.setItem('meteol:modelli',JSON.stringify({vista:MO.vista,mod:MO.mod,var:MO.var,zona:MO.zona,iso:MO.iso}))}catch(e){}};
+  const tutto=async nuove=>{moFerma();moControlli();moScegliT();if(nuove)await moCreaMappe();moOra();moDisegna();salva()};
+  $('mo-mod').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;
+    if(k==='tutti'){if(MO.vista==='tutti')return;MO.vista='tutti'}else{if(MO.vista==='uno'&&k===MO.mod)return;MO.vista='uno';MO.mod=k}
+    MO.punto=null;$('mo-valore').innerHTML='';tutto(true)};
+  $('mo-var').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;MO.var=b.dataset.k;tutto(false)};
+  $('mo-zona').onclick=e=>{const b=e.target.closest('button');if(!b)return;MO.zona=b.dataset.k;moSegs('mo-zona',MO_ZONE.map(z=>[z[0],z[1]]),MO.zona);moZona(true);salva()};
+  $('mo-iso').onchange=e=>{MO.iso=e.target.checked;moDisegna();salva()};
+  $('mo-prev').onclick=()=>{moFerma();moPassoT(-1)};$('mo-next').onclick=()=>{moFerma();moPassoT(1)};
+  $('mo-play').onclick=()=>{if(MO.play){moFerma();return}
+    const L=moTempi();if(L.indexOf(MO.T)>=L.length-1&&L.length)moVai(L[0]);
+    $('mo-play').textContent='❚❚';$('mo-play').setAttribute('aria-label','Ferma');
+    MO.play=setInterval(()=>{if(!moPassoT(1))moFerma()},900)};
+  await tutto(true);
 }
 
 // ---------- MeteoL usa solo dati elaborati da sé: nessuna chiamata a servizi meteo esterni ----------
