@@ -4697,8 +4697,10 @@ function moImmagineCampo(C,v){
 function moIsolinee(C,livelli,fitto){
   const I=C.I,f=fitto||1,nx=(I.nx-1)*f+1,ny=(I.ny-1)*f+1,G=new Float32Array(nx*ny);
   // prima si liscia il campo (media 3×3): i valori arrivano a gradini e le linee farebbero le scalette
-  const V=C.val,S=new Float32Array(V.length);
-  for(let j=0;j<I.ny;j++)for(let i=0;i<I.nx;i++){let s=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=j+dj,ii=i+di;if(jj<0||ii<0||jj>=I.ny||ii>=I.nx)continue;const x=V[jj*I.nx+ii];if(x===x){s+=x;n++}}S[j*I.nx+i]=V[j*I.nx+i]===V[j*I.nx+i]&&n?s/n:NaN}
+  // sulla griglia di 2 km si liscia di più, se no sulle montagne le linee si spezzettano
+  let V=C.val,S=new Float32Array(V.length);
+  for(let g=0,ng=I.ris<0.05?5:1;g<ng;g++){if(g){V=S;S=new Float32Array(V.length)}
+  for(let j=0;j<I.ny;j++)for(let i=0;i<I.nx;i++){let s=0,n=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=j+dj,ii=i+di;if(jj<0||ii<0||jj>=I.ny||ii>=I.nx)continue;const x=V[jj*I.nx+ii];if(x===x){s+=x;n++}}S[j*I.nx+i]=V[j*I.nx+i]===V[j*I.nx+i]&&n?s/n:NaN}}
   const Cs={I,val:S};
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const la=I.nord-j/f*I.ris,lo=I.ovest+i/f*I.ris;G[j*nx+i]=f>1?moIn(Cs,S,la,lo):S[j*nx+i]}
   const ris=I.ris/f,P=(j,i)=>[I.nord-j*ris,I.ovest+i*ris],out=new Map();
