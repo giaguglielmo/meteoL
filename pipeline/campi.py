@@ -82,7 +82,7 @@ def scrivi(dest, M, strati, ris=None, log=print):
     pos = {h: i for i, h in enumerate(ore)}
     passi = [h for h in range(PASSO, ore[-1] + 1, PASSO) if h in pos]
     nuovo = base + '.nuovo'; shutil.rmtree(nuovo, ignore_errors=True)
-    presenti = set(); byte = 0
+    presenti = set(); byte = 0; ps = {}
     for h in passi:
         i = pos[h]; d = os.path.join(nuovo, f'{h:03d}'); os.makedirs(d, exist_ok=True)
         for nome, (X, modo) in strati.items():
@@ -100,10 +100,11 @@ def scrivi(dest, M, strati, ris=None, log=print):
                 g = codifica(nome, G.porta(x))
             b = imagecodecs.png_encode(g, level=9)
             open(os.path.join(d, nome + '.png'), 'wb').write(b); byte += len(b)
-            presenti.add(nome)
+            presenti.add(nome); ps.setdefault(nome, []).append(h)
     tempi = [(run + dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ') for h in passi]
     json.dump({'run': rs, 'modello': m, 'ris': G.ris, 'nord': round(G.n, 4), 'ovest': round(G.o, 4), 'nx': G.nx, 'ny': G.ny,
-               'passi': passi, 'tempi': tempi, 'strati': sorted(presenti), 'chiesti': sorted(strati)},
+               'passi': passi, 'tempi': tempi, 'strati': sorted(presenti), 'chiesti': sorted(strati),
+               'ps': {k: v for k, v in ps.items() if len(v) < len(passi)}},     # strati che non ci sono a ogni passo
               open(os.path.join(nuovo, 'indice.json'), 'w'), separators=(',', ':'))
     shutil.rmtree(base, ignore_errors=True); os.rename(nuovo, base)
     log(f'  campi {m}: {len(passi)} passi, {sorted(presenti)}, griglia {G.nx}×{G.ny} a {G.ris}°, {byte / 1e6:.1f} MB')
