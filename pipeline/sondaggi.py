@@ -103,6 +103,23 @@ def quadrati(aree, M2, centro):
     return [k for k, _ in Q], [c for _, c in Q]
 
 
+def quota_t(TL, PL, p0):
+    """temperatura alla pressione p0 (Pa), interpolando in ln p tra i livelli (TL, PL: livelli × celle).
+    Dove la pressione p0 è sotto il suolo (850 hPa sulle Alpi) resta vuota."""
+    out = np.full(TL.shape[1], np.nan, np.float32); lp0 = math.log(p0); lp = np.log(np.maximum(PL, 1.0))
+    for k in range(len(TL) - 1):
+        a, b = lp[k], lp[k + 1]
+        m = ((a - lp0) * (b - lp0) <= 0) & np.isnan(out) & (a != b)
+        if not m.any(): continue
+        w = (lp0 - a[m]) / (b[m] - a[m])
+        out[m] = TL[k][m] + w * (TL[k + 1][m] - TL[k][m])
+    return out
+
+
+# temperatura a 850 e 500 hPa su tutte le celle di ICON-2I, ogni 6 ore (per le mappe della sezione Modelli)
+QUOTA = None
+
+
 def calcola(mh, run, M2, aree, centro, cache, cartella, log, prova=None):
     """scarica i livelli e restituisce le medie per quadrato: dict variabile → array (quadrati, passi, livelli)."""
     from meteohub import medie_aree
@@ -113,10 +130,26 @@ def calcola(mh, run, M2, aree, centro, cache, cartella, log, prova=None):
     chiavi, celle = quadrati(aree, M2, centro)
     media = medie_aree(celle)
     S = {v: np.full((len(chiavi), len(PASSI), len(LIV)), np.nan, np.float32) for v in ('T', 'QV', 'QC', 'QI', 'U', 'V', 'P')}
+    global QUOTA
+    try:
+        pm = {int(k): v for k, v in json.load(open(os.path.join(cache, 'livelli_icon2i.json')))['pressione_media'].items()}
+    except Exception: pm = {}
+    VIC = sorted([l for l in LIV if 400 <= pm.get(l, 0) <= 1050], key=lambda l: -pm[l])      # dal suolo verso l'alto
+    QUOTA = {'t850': np.full((len(PASSI), len(sel)), np.nan, np.float32), 't500': np.full((len(PASSI), len(sel)), np.nan, np.float32), 'passi': PASSI}
     for k, gruppo in enumerate(GRUPPI):
         g = os.path.join(prova, f'mh_livelli_{k}.grib') if prova else estrai(mh, run, f'livelli{k}', set(NOMI), set(LIV), set(gruppo), cartella, log)
+        buf = {}
         for nome, h, liv, v in leggi(g, sel):
             if h in ip and liv in il: S[nome][:, ip[h], il[liv]] = media(v)
+            if nome in ('T', 'P') and h in ip and liv in VIC: buf.setdefault(h, {}).setdefault(nome, {})[liv] = v
+        for h, d in buf.items():
+            try:
+                L2 = [l for l in VIC if l in d.get('T', {}) and l in d.get('P', {})]
+                if len(L2) < 2: continue
+                TL = np.stack([d['T'][l] for l in L2]); PL = np.stack([d['P'][l] for l in L2])
+                QUOTA['t850'][ip[h]] = quota_t(TL, PL, 85000.0); QUOTA['t500'][ip[h]] = quota_t(TL, PL, 50000.0)
+            except Exception as e: log('  temperatura in quota non calcolata:', h, e)
+        del buf
         if not prova: os.remove(g)
     log(f'  radiosondaggi: {len(chiavi)} quadrati di 0,25°, {len(LIV)} livelli')
     return chiavi, S
