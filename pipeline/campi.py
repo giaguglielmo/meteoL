@@ -10,6 +10,10 @@ Il sito legge i pixel, li colora e li disegna sulla mappa: così si può toccare
   c  nuvolosità totale (%)           codice = c × 2,5
   w  vento a 10 m (km/h), RGB        rosso = u + 127, verde = v + 127
   m  pressione al livello del mare   codice = (hPa − 950) × 2
+  g  raffica più forte nelle 3 ore    codice = km/h
+  t8 temperatura a 850 hPa (°C)      codice = (t + 45) × 3
+  t5 temperatura a 500 hPa (°C)      codice = (t + 60) × 4
+  z5 geopotenziale a 500 hPa (dam)   codice = (dam − 470) × 2
 """
 import datetime as dt, json, os, shutil
 import numpy as np
@@ -22,6 +26,10 @@ def codifica(nome, X):
         elif nome in ('p', 'n'): c = np.sqrt(np.clip(X, 0, None)) * 18
         elif nome == 'c': c = np.clip(X, 0, 100) * 2.5
         elif nome == 'm': c = (X - 950) * 2
+        elif nome == 'g': c = X
+        elif nome == 't8': c = (X + 45) * 3
+        elif nome == 't5': c = (X + 60) * 4
+        elif nome == 'z5': c = (X - 470) * 2
         else: c = X + 127
         out = np.clip(np.rint(c), 0, 254)
     out[~np.isfinite(X)] = 255
@@ -60,13 +68,14 @@ def risoluzione(lat, lon, ris=None):
     return round(float(np.median(d[d > 1e-4])), 4) if len(d) else 0.25
 
 def scrivi(dest, M, strati, ris=None, log=print):
-    """strati: nome → (serie oraria T×punti, 'somma' o 'istante'); 'w' vuole una coppia (u, v) in km/h."""
+    """strati: nome → (serie oraria T×punti, 'somma', 'massimo' o 'istante'); 'w' vuole una coppia (u, v) in km/h."""
     m, run, ore = M['modello'], M['run'], list(M['ore'])
     base = os.path.join(dest, m, 'campi')
     fi = os.path.join(base, 'indice.json')
     rs = run.strftime('%Y-%m-%dT%H:%MZ')
     try:
-        if json.load(open(fi)).get('run') == rs: return False       # già scritti per questo run
+        V = json.load(open(fi))
+        if V.get('run') == rs and V.get('chiesti') == sorted(strati): return False       # già scritti per questo run
     except Exception: pass
     import imagecodecs
     G = Griglia(M['lat'], M['lon'], risoluzione(M['lat'], M['lon'], ris))
@@ -83,9 +92,9 @@ def scrivi(dest, M, strati, ris=None, log=print):
                 g[..., 2] = np.where(g[..., 0] == 255, 255, 0)
                 if (g[..., 0] == 255).all(): continue
             else:
-                if modo == 'somma':
+                if modo in ('somma', 'massimo'):
                     j = [pos[k] for k in range(h - PASSO + 1, h + 1) if k in pos]
-                    with np.errstate(invalid='ignore'): x = np.sum(X[j], axis=0)
+                    with np.errstate(invalid='ignore'): x = np.sum(X[j], axis=0) if modo == 'somma' else np.fmax.reduce(X[j], axis=0)
                 else: x = X[i]
                 if not np.isfinite(x).any(): continue
                 g = codifica(nome, G.porta(x))
@@ -94,7 +103,7 @@ def scrivi(dest, M, strati, ris=None, log=print):
             presenti.add(nome)
     tempi = [(run + dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%MZ') for h in passi]
     json.dump({'run': rs, 'modello': m, 'ris': G.ris, 'nord': round(G.n, 4), 'ovest': round(G.o, 4), 'nx': G.nx, 'ny': G.ny,
-               'passi': passi, 'tempi': tempi, 'strati': sorted(presenti)},
+               'passi': passi, 'tempi': tempi, 'strati': sorted(presenti), 'chiesti': sorted(strati)},
               open(os.path.join(nuovo, 'indice.json'), 'w'), separators=(',', ':'))
     shutil.rmtree(base, ignore_errors=True); os.rename(nuovo, base)
     log(f'  campi {m}: {len(passi)} passi, {sorted(presenti)}, griglia {G.nx}×{G.ny} a {G.ris}°, {byte / 1e6:.1f} MB')
