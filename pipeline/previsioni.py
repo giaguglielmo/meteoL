@@ -837,6 +837,8 @@ def main():
     ap.add_argument('--sito', required=True); ap.add_argument('--cache', required=True)
     ap.add_argument('--uscita', default=None); ap.add_argument('--prova', default=None)
     ap.add_argument('--forza', action='store_true')
+    # 'modelli': previsioni, mare e radiosondaggi (si pubblicano subito); 'spaghi': solo gli ensemble; 'tutto': entrambi
+    ap.add_argument('--parte', choices=['tutto', 'modelli', 'spaghi'], default='tutto')
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
     dest = a.uscita or os.path.join(a.cache, 'dati')
@@ -889,6 +891,9 @@ def main():
             log(f'{chiave}:', r_, '(nuovo)' if nuovo_ else '')
             if nuovo_: altre_ens[chiave] = (r_, b_)
         except Exception as e: log(f'  {chiave} non disponibile:', e)
+    if a.parte == 'modelli': nuovoens = False; altre_ens = {}
+    if a.parte == 'spaghi': nuovo2i = nuovoeu = nuovoecm = nuovogfs = nuovoww3 = False
+    log('parte:', a.parte)
     if not (nuovo2i or nuovoeu or nuovoecm or nuovogfs or nuovoww3 or nuovoens or altre_ens):
         log('niente di nuovo'); open(os.path.join(a.cache, 'NIENTE_DI_NUOVO'), 'w').close(); return
     if os.path.exists(os.path.join(a.cache, 'NIENTE_DI_NUOVO')): os.remove(os.path.join(a.cache, 'NIENTE_DI_NUOVO'))
