@@ -632,6 +632,8 @@ p.nota.chiusa{display:none}
 .mo-hh button.on{background:var(--blu);border-color:var(--blu);color:#fff;font-weight:600}
 .mo-hh button:focus-visible{outline:3px solid var(--giallo);outline-offset:1px}
 @media (max-width:560px){.mo-et{flex-basis:100%;margin-top:4px}.mo-gn{flex-basis:3.9em;font-size:12.5px}.mo-hh button{min-width:31px;min-height:32px;font-size:12.5px}}
+.mo-tip{position:absolute;z-index:600;pointer-events:none;background:rgba(20,30,45,.88);color:#fff;font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.avviso-radar{margin:8px 0;padding:10px 12px;border-radius:var(--r);background:#fff6dc;border:1px solid #f0d58a;color:#5a4300;font-size:14.5px}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -814,6 +816,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
     <button type="button" class="sec" id="rd-play">Anima l'ultima ora</button>
     <label class="chk"><input type="checkbox" id="rd-lampi" checked> Fulmini degli ultimi 30 minuti</label>
   </div>
+  <p class="avviso-radar" id="rd-avviso" hidden></p>
   <div class="rd-tempo"><input type="range" id="rd-slider" min="0" max="12" value="12" aria-label="Ora dell'immagine radar"><span id="rd-ora"></span></div>
   <div class="leg" id="rd-leg"></div>
   <div id="rd-mappa"></div>
@@ -939,7 +942,8 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <div class="mo-riga"><span class="mo-et">Modello</span><div class="segs" id="mo-mod" role="group" aria-label="Modello"></div></div>
   <div class="mo-riga"><span class="mo-et">Parametro</span><div class="segs" id="mo-var" role="group" aria-label="Parametro"></div></div>
   <div class="mo-riga"><span class="mo-et">Zona</span><div class="segs" id="mo-zona" role="group" aria-label="Zona"></div></div>
-  <label class="chk" id="mo-iso-wrap"><input type="checkbox" id="mo-iso" checked> Isobare (pressione al livello del mare)</label>
+  <div class="mo-riga" id="mo-dur-riga" hidden><span class="mo-et">Intervallo</span><div class="segs" id="mo-dur" role="group" aria-label="Intervallo che finisce all'ora scelta"></div></div>
+  <label class="chk" id="mo-iso-wrap"><input type="checkbox" id="mo-iso" checked> <span id="mo-iso-t">Isobare (pressione al livello del mare)</span></label>
   <div class="mo-box">
     <div id="mo-mappe" class="mo-mappe"></div>
     <div class="mappa-barra mo-barra" aria-label="Scorri nel tempo">
@@ -954,7 +958,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <div id="mo-valore" class="mo-valore" aria-live="polite"></div>
   <p class="nota sempre" id="mo-corse"></p>
   <details class="espandi"><summary>Come leggere le mappe</summary>
-    <p class="nota sempre">Ogni mappa mostra il campo del modello così come esce dalla sua griglia: circa 2 km per ICON-2I, 7 km per ICON-EU, 25 km per ECMWF e GFS. Le precipitazioni e la neve sono la somma delle 3 ore che finiscono all'ora indicata; temperatura, vento, nuvolosità e pressione sono il valore a quell'ora. La neve è stimata in centimetri di neve fresca. Tocca la mappa per leggere il valore in un punto: nel confronto vedi il valore di tutti i modelli nello stesso punto.</p>
+    <p class="nota sempre">Ogni mappa mostra il campo del modello così come esce dalla sua griglia: circa 2 km per ICON-2I, 7 km per ICON-EU, 25 km per ECMWF e GFS. Le precipitazioni e la neve sono la somma delle 3 ore che finiscono all'ora indicata; temperatura, vento, nuvolosità e pressione sono il valore a quell'ora. La pioggia cumulata e la raffica massima valgono per l'intervallo scelto, che finisce all'ora indicata: se l'intervallo comincia prima della corsa, si contano solo le ore della corsa. Le mappe a 850 e 500 hPa (circa 1500 e 5500 metri) mostrano la temperatura in quota con le linee del geopotenziale a 500 hPa; ICON-2I non le fornisce. La neve è stimata in centimetri di neve fresca. Passa con il mouse o tocca la mappa per leggere il valore in un punto: nel confronto lo vedi su tutte e quattro le mappe, e sotto trovi il riepilogo.</p>
     <p class="nota sempre">ICON-2I: ItaliaMeteo, licenza CC BY 4.0. ICON-EU: Deutscher Wetterdienst. ECMWF IFS: dati aperti ECMWF, licenza CC BY 4.0. GFS: NOAA. Elaborazione MeteoL.</p>
   </details>
 </section>
@@ -4344,7 +4348,19 @@ async function caricaRadarHome(){
   try{const ar=RAD&&RAD.lat0===lat&&RAD.lon0===lon?RAD:areaRadar(lat,lon,lat,lon,1);await caricaRadarArea(ar);if(g!==S.gen)return;RAD=ar}
   catch(e){RAD=null}
   try{renderRadarHome()}catch(e){console.error(e)}
-  if(RD.map)aggiornaRadarMappa();
+  if(RD.map||(RAD?.ok&&location.hash==='#dettagli'))aggiornaRadarMappa();
+  avvisoRadar();
+}
+// se la Protezione Civile smette di pubblicare il radar, lo si dice al posto di lasciare la mappa vuota
+async function avvisoRadar(){
+  const el=$('rd-avviso');if(!el)return;
+  let t=RAD?.ok?RAD.t:null;if(!t){try{t=await ultimoRadar()}catch(e){t=null}}
+  const vecchio=t?Date.now()-t>30*6e4:true,hm2=x=>new Date(x).toLocaleString('it-IT',{weekday:Date.now()-x>20*36e5?'long':undefined,hour:'2-digit',minute:'2-digit'});
+  if(!vecchio&&RAD?.ok){el.hidden=true;$('rd-mappa').hidden=false;document.querySelector('.rd-tempo').hidden=false;return}
+  el.textContent=!t?'Il radar della Protezione Civile non risponde in questo momento: la mappa tornerà appena il servizio riprende.'
+    :RAD?.ok?`Il radar della Protezione Civile non pubblica nuovi dati dalle ${hm2(t)}: la mappa mostra l'ultimo dato disponibile e tornerà ad aggiornarsi appena il servizio riprende.`
+    :`Il radar della Protezione Civile non pubblica nuovi dati dalle ${hm2(t)}: la mappa tornerà appena il servizio riprende.`;
+  el.hidden=false;const senza=!RAD?.ok;$('rd-mappa').hidden=senza;document.querySelector('.rd-tempo').hidden=senza;
 }
 async function caricaRadarPercorso(){
   const C=(RT.alts||[{route:RT.route}]).flatMap(x=>tagliaCoords(x.route.coords,trattoRadar(x.route.dur/60,65)));let a=90,b=180,c=-90,d=-180;C.forEach(([la,lo])=>{if(la<a)a=la;if(lo<b)b=lo;if(la>c)c=la;if(lo>d)d=lo});
@@ -4455,7 +4471,7 @@ function vista(){
   if(v==='modelli'){setTimeout(()=>initModelli().catch(e=>console.error(e)),30);return}
   if(v==='attivita'){try{renderAttivita()}catch(e){console.error(e)}caricaExtraAtt();return}
   if(v==='percorso'){if(RT.map)setTimeout(()=>RT.map.invalidateSize(),50);return}
-  if(v==='dettagli'){setTimeout(()=>{if(RAD?.ok){if(!RD.map)aggiornaRadarMappa();else RD.map.invalidateSize()}},60);try{grafici()}catch(e){console.error(e)}try{renderMare()}catch(e){console.error(e)}caricaDettagli();return}
+  if(v==='dettagli'){setTimeout(()=>{if(RAD?.ok){if(!RD.map)aggiornaRadarMappa();else RD.map.invalidateSize()}avvisoRadar()},60);try{grafici()}catch(e){console.error(e)}try{renderMare()}catch(e){console.error(e)}caricaDettagli();return}
   try{renderHome()}catch(e){console.error(e)}
   try{renderHomeEventi()}catch(e){console.error(e)}
 }
@@ -4569,9 +4585,14 @@ const MO_CONFINI_T='1302,4208,1,4,6,2,0,4,10,-2,6,-3,13,5,-14,9,-1,5,-8,4,4,3,-7
 // ---------- sezione Modelli: i campi dei modelli su tutta Italia ----------
 // I dati sono immagini PNG con i valori codificati (vedi pipeline/campi.py): qui si leggono i pixel,
 // si colorano e si disegnano sulla mappa. Così si può toccare un punto e leggere il valore.
-const MO={vista:'uno',mod:'icon2i',var:'p',zona:'italia',iso:true,T:null,idx:{},pan:[],dati:new Map(),play:null,confini:null,init:false,tok:0,punto:null};
+const MO={vista:'uno',mod:'icon2i',var:'p',zona:'italia',iso:true,dur:{g:'corsa',pc:24},T:null,idx:{},pan:[],dati:new Map(),play:null,confini:null,init:false,tok:0,punto:null};
 const MO_MOD=[['icon2i','ICON-2I','2 km'],['iconeu','ICON-EU','7 km'],['ecmwf','ECMWF','25 km'],['gfs','GFS','25 km']];
-const MO_VAR=[['p','Precipitazioni'],['n','Neve'],['t','Temperatura'],['w','Vento'],['c','Nuvolosità']];
+const MO_VAR=[['p','Precipitazioni'],['pc','Pioggia cumulata'],['n','Neve'],['t','Temperatura'],['t8','T 850 hPa'],['t5','T 500 hPa'],['w','Vento'],['g','Raffica max'],['c','Nuvolosità']];
+// pioggia cumulata e raffica max si calcolano qui dai file di 3 ore, sull'intervallo scelto
+const MO_AGG={pc:['p','somma'],g:['g','massimo']};
+const moBase=v=>MO_AGG[v]?MO_AGG[v][0]:v;
+const MO_DUR=[['corsa',"dall'inizio della corsa"],[3,'3 ore'],[6,'6 ore'],[12,'12 ore'],[24,'24 ore'],[48,'48 ore'],[72,'72 ore']];
+const moSopra=v=>v==='t8'||v==='t5'?'z5':'m';     // linee sopra il campo: geopotenziale per le mappe in quota, isobare per le altre
 const MO_ZONE=[['italia','Italia',[[35.6,6.7],[47.1,18.6]]],['nord','Nord',[[43.7,6.7],[47.1,13.9]]],['centro','Centro',[[41.0,9.7],[44.4,15.0]]],
   ['sud','Sud',[[37.9,13.9],[42.0,18.6]]],['sicilia','Sicilia',[[36.6,12.3],[38.35,15.7]]],['sardegna','Sardegna',[[38.85,8.1],[41.3,9.9]]]];
 const MO_NOME=Object.fromEntries(MO_MOD.map(m=>[m[0],m[1]]));
@@ -4579,25 +4600,32 @@ const MO_H=3*3600e3;
 
 // valore dal codice del pixel (0…254; 255 = nessun dato)
 function moValore(v,c){if(c===255)return NaN;
-  if(v==='t')return c/3-40;if(v==='p'||v==='n'){const x=c/18;return x*x}if(v==='c')return c/2.5;if(v==='m')return c/2+950;return c-127}
+  if(v==='t')return c/3-40;if(v==='p'||v==='n'){const x=c/18;return x*x}if(v==='c')return c/2.5;if(v==='m')return c/2+950;
+  if(v==='g')return c;if(v==='t8')return c/3-45;if(v==='t5')return c/4-60;if(v==='z5')return c/2+470;return c-127}
 
 // ---- colori
 const MO_SCALE={
   p:[[.2,'#a9dcf3'],[1,'#62b6ea'],[3,'#2c7fd3'],[6,'#1f9a4b'],[10,'#8cc63e'],[15,'#f2d02b'],[25,'#f29a1f'],[40,'#de3b1f'],[60,'#b01f6b'],[100,'#6a2a99']],
   n:[[.5,'#dcd6f7'],[1,'#b9acee'],[3,'#957fe0'],[5,'#7458c7'],[10,'#5636a4'],[20,'#3a1e7a'],[40,'#22104d']],
-  w:[[10,'#d8eedd'],[20,'#a9dbb5'],[30,'#7cc68f'],[40,'#e9dc6c'],[50,'#f2b24c'],[60,'#ec8237'],[75,'#dc4b36'],[90,'#b82648'],[120,'#701b66']]};
+  w:[[10,'#d8eedd'],[20,'#a9dbb5'],[30,'#7cc68f'],[40,'#e9dc6c'],[50,'#f2b24c'],[60,'#ec8237'],[75,'#dc4b36'],[90,'#b82648'],[120,'#701b66']],
+  g:[[20,'#d8eedd'],[30,'#a9dbb5'],[40,'#7cc68f'],[50,'#e9dc6c'],[60,'#f2b24c'],[75,'#ec8237'],[90,'#dc4b36'],[110,'#b82648'],[130,'#701b66']],
+  pc:[[1,'#a9dcf3'],[5,'#62b6ea'],[10,'#2c7fd3'],[20,'#1f9a4b'],[30,'#8cc63e'],[50,'#f2d02b'],[75,'#f29a1f'],[100,'#de3b1f'],[150,'#b01f6b'],[200,'#6a2a99']]};
 const MO_TSTOP=[[-20,[118,62,160]],[-10,[60,46,140]],[-5,[52,84,170]],[0,[60,122,200]],[5,[98,168,220]],[10,[136,198,214]],[15,[160,208,148]],
   [20,[200,218,112]],[25,[246,212,84]],[30,[245,168,58]],[35,[226,104,44]],[40,[192,44,44]],[45,[118,20,46]]];
+const MO_GRAD={t:MO_TSTOP,
+  t8:[[-30,[100,40,140]],[-20,[70,50,160]],[-15,[50,80,180]],[-10,[60,120,205]],[-5,[100,170,225]],[0,[150,210,220]],[5,[170,215,150]],[10,[215,220,110]],[15,[248,205,80]],[20,[244,150,55]],[25,[220,80,45]],[30,[170,30,50]]],
+  t5:[[-50,[100,40,140]],[-45,[70,50,160]],[-40,[50,80,180]],[-35,[60,120,205]],[-30,[100,170,225]],[-25,[150,210,220]],[-20,[170,215,150]],[-15,[215,220,110]],[-10,[248,205,80]],[-5,[240,130,50]],[0,[200,50,45]]]};
 const moHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const MO_SC={};for(const k in MO_SCALE)MO_SC[k]=MO_SCALE[k].map(([s,h])=>[s,moHex(h)]);
 function moColore(v,x,out){   // scrive [r,g,b,a] in out; a=0 per trasparente
   if(!(x===x)){out[3]=0;return}
-  if(v==='t'){let a=MO_TSTOP[0],b=MO_TSTOP.at(-1);const y=Math.max(-20,Math.min(45,x));
-    for(let i=1;i<MO_TSTOP.length;i++)if(y<=MO_TSTOP[i][0]){a=MO_TSTOP[i-1];b=MO_TSTOP[i];break}
+  const GS=MO_GRAD[v];
+  if(GS){let a=GS[0],b=GS.at(-1);const y=Math.max(GS[0][0],Math.min(GS.at(-1)[0],x));
+    for(let i=1;i<GS.length;i++)if(y<=GS[i][0]){a=GS[i-1];b=GS[i];break}
     const f=(y-a[0])/((b[0]-a[0])||1);for(let i=0;i<3;i++)out[i]=a[1][i]+(b[1][i]-a[1][i])*f;out[3]=205;return}
   if(v==='c'){if(x<8){out[3]=0;return}const f=Math.min(1,x/100);out[0]=out[1]=118-38*f;out[2]=132-36*f;out[3]=40+175*f;return}
   const S=MO_SC[v];if(x<S[0][0]){if(v==='w'){out[0]=244;out[1]=250;out[2]=245;out[3]=70;return}out[3]=0;return}
-  let k=0;while(k+1<S.length&&x>=S[k+1][0])k++;out[0]=S[k][1][0];out[1]=S[k][1][1];out[2]=S[k][1][2];out[3]=v==='w'?175:215}
+  let k=0;while(k+1<S.length&&x>=S[k+1][0])k++;out[0]=S[k][1][0];out[1]=S[k][1][1];out[2]=S[k][1][2];out[3]=v==='w'||v==='g'?180:215}
 
 // ---- lettura dei file
 function moImmagine(blob){
@@ -4620,6 +4648,18 @@ function moCampo(m,v,passo){
     return{I,val,u,v:w}}).catch(()=>null);
   MO.dati.set(k,p);if(MO.dati.size>90)MO.dati.delete(MO.dati.keys().next().value);
   return p}
+// pioggia cumulata e raffica max sull'intervallo che finisce all'ora T
+function moAggrega(m,v,T){
+  const I=MO.idx[m],[b,modo]=MO_AGG[v];if(!I||!I.strati.includes(b))return Promise.resolve(null);
+  const d=MO.dur[v],k=`${m}|${I.run}|${v}|${T}|${d}`;if(MO.dati.has(k))return MO.dati.get(k);
+  const K=I.t.map((t,i)=>i).filter(i=>I.t[i]<=T&&(d==='corsa'||I.t[i]>T-d*3600e3));
+  const p=K.length?Promise.all(K.map(i=>moCampo(m,b,I.passi[i]))).then(L=>{L=L.filter(Boolean);if(!L.length)return null;
+    const n=I.nx*I.ny,val=new Float32Array(n);
+    for(let j=0;j<n;j++){let a=modo==='somma'?0:-Infinity,ok=false;for(const C of L){const x=C.val[j];if(x===x){ok=true;a=modo==='somma'?a+x:Math.max(a,x)}}val[j]=ok?a:NaN}
+    return{I,val,u:null,v:null,da:I.t[K[0]]-MO_H,a:T,n:L.length}}):Promise.resolve(null);
+  MO.dati.set(k,p);if(MO.dati.size>90)MO.dati.delete(MO.dati.keys().next().value);
+  return p}
+const moDato=(m,v,T)=>MO_AGG[v]?moAggrega(m,v,T):moCampo(m,v,moPasso(m,T));
 // valore interpolato in un punto
 function moIn(C,arr,lat,lon){const I=C.I,r=(I.nord-lat)/I.ris,c=(lon-I.ovest)/I.ris;if(r<0||c<0||r>I.ny-1||c>I.nx-1)return NaN;
   const r0=Math.floor(r),c0=Math.floor(c),r1=Math.min(r0+1,I.ny-1),c1=Math.min(c0+1,I.nx-1),fr=r-r0,fc=c-c0,A=arr;
@@ -4692,21 +4732,24 @@ function moSegs(id,L,cur,dis){$(id).innerHTML=L.map(([k,t,s])=>`<button type="bu
 function moControlli(){
   // il confronto è l'ultima scelta tra i modelli
   moSegs('mo-mod',MO_MOD.concat([['tutti','Tutti e 4','']]),MO.vista==='tutti'?'tutti':MO.mod,m=>m==='tutti'?!Object.keys(MO.idx).length:!MO.idx[m]);
-  const ok=v=>MO.vista==='uno'?!(MO.idx[MO.mod]?.strati||[]).includes(v):!MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes(v));
+  const ok=v=>MO.vista==='uno'?!(MO.idx[MO.mod]?.strati||[]).includes(moBase(v)):!MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes(moBase(v)));
   if(ok(MO.var))MO.var=(MO_VAR.find(([v])=>!ok(v))||['p'])[0];
   moSegs('mo-var',MO_VAR,MO.var,ok);moSegs('mo-zona',MO_ZONE.map(z=>[z[0],z[1]]),MO.zona);
-  const conIso=MO.vista==='uno'?(MO.idx[MO.mod]?.strati||[]).includes('m'):MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes('m'));
-  $('mo-iso-wrap').hidden=!conIso;
+  const so=moSopra(MO.var),conIso=MO.vista==='uno'?(MO.idx[MO.mod]?.strati||[]).includes(so):MO_MOD.some(([m])=>(MO.idx[m]?.strati||[]).includes(so));
+  $('mo-iso-wrap').hidden=!conIso;$('mo-iso-t').textContent=so==='z5'?'Geopotenziale a 500 hPa (decametri)':'Isobare (pressione al livello del mare)';
+  $('mo-dur-riga').hidden=!MO_AGG[MO.var];
+  if(MO_AGG[MO.var])moSegs('mo-dur',MO_DUR.map(([k,t])=>[String(k),t]),String(MO.dur[MO.var]));
   $('mo-corse').textContent=MO_MOD.filter(([m])=>MO.idx[m]).map(([m,n])=>`${n}: ${moCorsa(MO.idx[m])}`).join(' · ')||'Nessuna corsa disponibile per ora.';
 }
 function moLegenda(){
   const v=MO.var;let h='';
-  if(v==='t'){const g=MO_TSTOP.map(([t,c])=>`rgb(${c}) ${((t+20)/65*100).toFixed(1)}%`).join(',');
-    h=`<div class="mo-grad"><span>−20</span><i style="background:linear-gradient(90deg,${g})"></i><span>45 °C</span></div><span><i class="sw" style="height:2px;background:#fff;outline:1px solid #2c5aa0"></i>linea dello zero</span>`}
+  if(MO_GRAD[v]){const GS=MO_GRAD[v],a=GS[0][0],b=GS.at(-1)[0],g=GS.map(([t,c])=>`rgb(${c}) ${((t-a)/(b-a)*100).toFixed(1)}%`).join(',');
+    h=`<div class="mo-grad"><span>${String(a).replace('-','−')}</span><i style="background:linear-gradient(90deg,${g})"></i><span>${String(b).replace('-','−')} °C</span></div>`+(v==='t5'?'':`<span><i class="sw" style="height:2px;background:#fff;outline:1px solid #2c5aa0"></i>linea dello zero</span>`)}
   else if(v==='c')h=`<div class="mo-grad"><span>sereno</span><i style="background:linear-gradient(90deg,rgba(118,118,132,0),rgba(80,80,96,.85))"></i><span>coperto</span></div>`;
-  else{const S=MO_SCALE[v],u=v==='w'?'km/h':v==='n'?'cm':'mm';
-    h=S.map(([s,c],i)=>`<span><i class="sw" style="background:${c}"></i>${i<S.length-1?`${String(s).replace('.',',')}–${S[i+1][0]}`:`oltre ${s}`}</span>`).join('')+`<span class="mo-u">${u}${v==='w'?'':' in 3 ore'}${v==='w'?' · frecce: verso dove soffia':''}</span>`}
-  if(MO.iso&&!$('mo-iso-wrap').hidden)h+=`<span><i class="sw" style="height:2px;background:#333"></i>isobare ogni 4 hPa · A alta, B bassa pressione</span>`;
+  else{const S=MO_SCALE[v],u=v==='w'||v==='g'?'km/h':v==='n'?'cm':'mm';
+    const coda=v==='w'?' · frecce: verso dove soffia':v==='pc'||v==='g'?(MO.dur[v]==='corsa'?" dall'inizio della corsa all'ora scelta":` nelle ${MO.dur[v]} ore fino all'ora scelta`):' in 3 ore';
+    h=S.map(([s,c],i)=>`<span><i class="sw" style="background:${c}"></i>${i<S.length-1?`${String(s).replace('.',',')}–${S[i+1][0]}`:`oltre ${s}`}</span>`).join('')+`<span class="mo-u">${u}${coda}</span>`}
+  if(MO.iso&&!$('mo-iso-wrap').hidden)h+=moSopra(v)==='z5'?`<span><i class="sw" style="height:2px;background:#333"></i>geopotenziale a 500 hPa ogni 4 decametri</span>`:`<span><i class="sw" style="height:2px;background:#333"></i>isobare ogni 4 hPa · A alta, B bassa pressione</span>`;
   $('mo-leg').innerHTML=h}
 // confini delle regioni: anelli di coordinate in centesimi di grado, a differenze (vedi confini.txt)
 async function moConfini(){if(MO.confini)return MO.confini;
@@ -4716,7 +4759,7 @@ async function moCreaMappe(){
   for(const P of MO.pan){try{P.map.remove()}catch(e){}if(P.url)URL.revokeObjectURL(P.url)}MO.pan=[];
   const box=$('mo-mappe');box.className='mo-mappe '+(MO.vista==='uno'?'mo-uno':'mo-tutti');
   const mods=MO.vista==='uno'?[MO.mod]:MO_MOD.map(m=>m[0]);
-  box.innerHTML=mods.map((m,i)=>`<div class="mo-pan"><div class="mo-mappa" id="mo-m${i}"></div><div class="mo-etich" id="mo-e${i}"></div></div>`).join('');
+  box.innerHTML=mods.map((m,i)=>`<div class="mo-pan"><div class="mo-mappa" id="mo-m${i}"></div><div class="mo-etich" id="mo-e${i}"></div><div class="mo-tip" id="mo-t${i}" hidden></div></div>`).join('');
   const conf=await moConfini();
   mods.forEach((m,i)=>{
     const map=L.map(`mo-m${i}`,{scrollWheelZoom:false,zoomSnap:.25,zoomDelta:.5,minZoom:4,maxZoom:11,attributionControl:MO.vista==='uno',zoomControl:MO.vista==='uno'});
@@ -4727,7 +4770,11 @@ async function moCreaMappe(){
     const P={map,mod:m,i,ov:null,url:null,frecce:L.layerGroup().addTo(map),linee:L.layerGroup().addTo(map),mk:null,C:null};
     map.on('moveend',()=>{moFrecce(P)});
     if(MO.vista!=='uno')map.on('move',()=>moSync(map));
-    map.on('click',e=>moTocca(e.latlng));
+    map.on('click',e=>{MO.fisso=e.latlng;moTip(e.latlng);moTocca(e.latlng)});
+    // con il mouse il valore segue il puntatore; col dito resta dove si è toccato
+    map.on('mousemove',e=>{if(MO.raf)return;MO.raf=requestAnimationFrame(()=>{MO.raf=0;moTip(e.latlng)})});
+    map.on('mouseout',()=>{if(MO.fisso)moTip(MO.fisso);else for(const Q of MO.pan)$('mo-t'+Q.i).hidden=true});
+    map.on('move',()=>{if(MO.fisso)moTip(MO.fisso)});
     MO.pan.push(P)});
   moZona(false)}
 function moZona(anima){const z=MO_ZONE.find(x=>x[0]===MO.zona)||MO_ZONE[0];
@@ -4755,10 +4802,12 @@ async function moDisegna(){
     const testo=MO.vista==='uno'?'':`<b>${MO_NOME[m]}</b>`;
     if(!I){E.innerHTML=`${testo} <span>nessuna corsa</span>`;moTogli(P);return}
     if(p==null){E.innerHTML=`${testo} <span>fuori dalla corsa</span>`;moTogli(P);return}
-    if(!I.strati.includes(v)){E.innerHTML=`${testo} <span>dato non fornito</span>`;moTogli(P);return}
-    const [C,Cm]=await Promise.all([moCampo(m,v,p),MO.iso&&I.strati.includes('m')?moCampo(m,'m',p):null]);
+    if(!I.strati.includes(moBase(v))){E.innerHTML=`${testo} <span>dato non fornito</span>`;moTogli(P);return}
+    const so=moSopra(v),[C,Cm]=await Promise.all([moDato(m,v,MO.T),MO.iso&&I.strati.includes(so)?moCampo(m,so,p):null]);
     if(tok!==MO.tok)return;
-    E.innerHTML=testo?`${testo} <span>+${p} h</span>`:'';
+    let et=testo?`${testo} <span>+${p} h</span>`:'';
+    if(C&&C.da!=null){const da=new Date(C.da),hm=x=>String(x.getHours()).padStart(2,'0')+':00';et+=`${et?'<br>':''}<span>dalle ${hm(da)} di ${da.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})}</span>`}
+    E.innerHTML=et;
     if(!C){moTogli(P);E.innerHTML+=' <span>non caricato</span>';return}
     const{cv,bounds}=moImmagineCampo(C,v);
     const url=await new Promise(ok=>cv.toBlob(b=>ok(b?URL.createObjectURL(b):cv.toDataURL())));
@@ -4767,16 +4816,25 @@ async function moDisegna(){
     if(P.url)setTimeout(((u)=>()=>URL.revokeObjectURL(u))(P.url),2000);P.url=url;P.C=C;
     // linee: isobare, centri di pressione, zero termico
     P.linee.clearLayers();
-    if(Cm){const lv=[];for(let x=960;x<=1060;x+=4)lv.push(x);const Ls=moIsolinee(Cm,lv,Math.max(1,Math.round(Cm.I.ris/0.0625)));
-      for(const[l,S]of Ls){L.polyline(S,{pane:'mo-linee',color:'#2b2f36',weight:l===1012?1.6:1,opacity:.75,interactive:false}).addTo(P.linee);
+    if(Cm){const lv=[];if(so==='z5')for(let x=480;x<=600;x+=4)lv.push(x);else for(let x=960;x<=1060;x+=4)lv.push(x);const Ls=moIsolinee(Cm,lv,Math.max(1,Math.round(Cm.I.ris/0.0625)));
+      for(const[l,S]of Ls){L.polyline(S,{pane:'mo-linee',color:'#2b2f36',weight:l===1012||l===552?1.6:1,opacity:.75,interactive:false}).addTo(P.linee);
         if(MO.vista==='uno'){const s=S[Math.floor(S.length/2)][0];L.marker(s,{pane:'mo-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-iso-et',html:String(l),iconSize:null})}).addTo(P.linee)}}
-      for(const[t,la,lo,x]of moCentri(Cm))L.marker([la,lo],{pane:'mo-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-centro mo-'+t,html:`<b>${t}</b>${MO.vista==='uno'?`<span>${Math.round(x)}</span>`:''}`,iconSize:null})}).addTo(P.linee)}
-    if(v==='t'){const z=moIsolinee(C,[0],Math.max(1,Math.round(C.I.ris/0.05))).get(0);
+      if(so==='m')for(const[t,la,lo,x]of moCentri(Cm))L.marker([la,lo],{pane:'mo-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-centro mo-'+t,html:`<b>${t}</b>${MO.vista==='uno'?`<span>${Math.round(x)}</span>`:''}`,iconSize:null})}).addTo(P.linee)}
+    if(v==='t'||v==='t8'){const z=moIsolinee(C,[0],Math.max(1,Math.round(C.I.ris/0.05))).get(0);
       if(z){L.polyline(z,{pane:'mo-linee',color:'#fff',weight:3,opacity:.85,interactive:false}).addTo(P.linee);L.polyline(z,{pane:'mo-linee',color:'#2c5aa0',weight:1.3,dashArray:'4 3',interactive:false}).addTo(P.linee)}}
     moFrecce(P)}));
-  if(MO.punto)moTocca(MO.punto,true);
+  if(MO.punto)moTocca(MO.punto,true);if(MO.fisso)moTip(MO.fisso);
   // carica in anticipo l'ora dopo, per scorrere senza attese
-  const Lt=moTempi(),k=Lt.indexOf(MO.T);if(k>=0&&k+1<Lt.length)for(const P of MO.pan){const p=moPasso(P.mod,Lt[k+1]);if(p!=null)moCampo(P.mod,MO.var,p)}}
+  const Lt=moTempi(),k=Lt.indexOf(MO.T);if(k>=0&&k+1<Lt.length)for(const P of MO.pan){const p=moPasso(P.mod,Lt[k+1]);if(p!=null&&!MO_AGG[MO.var])moCampo(P.mod,MO.var,p)}}
+// valore del parametro scelto nel punto, scritto sulla mappa (in tutte le mappe del confronto)
+function moTip(ll){
+  for(const P of MO.pan){const el=$('mo-t'+P.i);if(!el)continue;const C=P.C;
+    if(!C){el.hidden=true;continue}
+    const x=moIn(C,C.val,ll.lat,ll.lng);if(!(x===x)){el.hidden=true;continue}
+    const pt=P.map.latLngToContainerPoint(ll),sz=P.map.getSize();
+    if(pt.x<0||pt.y<0||pt.x>sz.x||pt.y>sz.y){el.hidden=true;continue}
+    el.textContent=moTesto(MO.var,x,C,ll.lat,ll.lng);el.hidden=false;
+    const w=el.offsetWidth;el.style.left=Math.min(sz.x-w-4,Math.max(4,pt.x+12))+'px';el.style.top=Math.max(4,pt.y-30)+'px'}}
 function moTogli(P){if(P.ov){P.ov.remove();P.ov=null}P.linee.clearLayers();P.frecce.clearLayers();P.C=null}
 // frecce del vento, a passo fisso sullo schermo
 function moFrecce(P){
@@ -4793,15 +4851,17 @@ const MO_DIR=['N','NE','E','SE','S','SO','O','NO'];
 function moTesto(v,x,C,lat,lon){if(!(x===x))return'—';const f=(n,d=0)=>n.toLocaleString('it-IT',{maximumFractionDigits:d,minimumFractionDigits:d});
   if(v==='t')return`${f(x,1)} °C`;if(v==='p')return x<.1?'asciutto':`${f(x,x<10?1:0)} mm`;if(v==='n')return x<.2?'niente neve':`${f(x,x<10?1:0)} cm`;
   if(v==='c')return`${f(x)} %`;if(v==='m')return`${f(x)} hPa`;
+  if(v==='t8'||v==='t5')return`${f(x,1)} °C`;if(v==='z5')return`${f(x)} dam`;if(v==='g')return`${f(x)} km/h`;if(v==='pc')return x<.1?'asciutto':`${f(x,x<10?1:0)} mm`;
   if(v==='w'){const u=moIn(C,C.u,lat,lon),w=moIn(C,C.v,lat,lon),d=(Math.atan2(-u,-w)*180/Math.PI+360)%360;return`${f(x)} km/h da ${MO_DIR[Math.round(d/45)%8]}`}return''}
 async function moTocca(ll,quieto){
   MO.punto=ll;for(const P of MO.pan){if(P.mk)P.mk.setLatLng(ll);else P.mk=L.circleMarker(ll,{radius:5,color:'#fff',weight:2,fillColor:'#0d3b66',fillOpacity:1,pane:'mo-linee',interactive:false}).addTo(P.map)}
   const lat=ll.lat,lon=ll.lng,el=$('mo-valore'),dove=`${lat.toFixed(2).replace('.',',')}° N, ${lon.toFixed(2).replace('.',',')}° E`;
   if(MO.vista==='uno'){const m=MO.mod,p=moPasso(m,MO.T),I=MO.idx[m];if(p==null||!I){el.innerHTML='';return}
-    const R=await Promise.all(MO_VAR.concat([['m','Pressione']]).filter(([v])=>I.strati.includes(v)).map(async([v,n])=>{const C=await moCampo(m,v,p);return C?[v,n,moTesto(v,moIn(C,C.val,lat,lon),C,lat,lon)]:null}));
+    const voci=MO_VAR.filter(([v])=>!MO_AGG[v]||v===MO.var).concat([['m','Pressione'],['z5','Geopotenziale 500 hPa']]).filter(([v])=>I.strati.includes(moBase(v)));
+    const R=await Promise.all(voci.map(async([v,n])=>{const C=await moDato(m,v,MO.T);if(MO_AGG[v]&&C)n+=MO.dur[v]==='corsa'?" (dall'inizio della corsa)":` (${MO.dur[v]} ore)`;return C?[v,n,moTesto(v,moIn(C,C.val,lat,lon),C,lat,lon)]:null}));
     el.innerHTML=`<div class="mo-v-testa"><b>${dove}</b> · ${moFmt(MO.T)}</div><dl>${R.filter(Boolean).map(([v,n,t])=>`<div class="${v===MO.var?'on':''}"><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>`}
   else{const n=MO_VAR.find(x=>x[0]===MO.var)[1];
-    const R=await Promise.all(MO_MOD.map(async([m,nm])=>{const p=moPasso(m,MO.T);if(p==null)return[nm,'fuori dalla corsa'];const C=await moCampo(m,MO.var,p);return[nm,C?moTesto(MO.var,moIn(C,C.val,lat,lon),C,lat,lon):'dato non fornito']}));
+    const R=await Promise.all(MO_MOD.map(async([m,nm])=>{const p=moPasso(m,MO.T);if(p==null)return[nm,'fuori dalla corsa'];const C=await moDato(m,MO.var,MO.T);return[nm,C?moTesto(MO.var,moIn(C,C.val,lat,lon),C,lat,lon):'dato non fornito']}));
     el.innerHTML=`<div class="mo-v-testa"><b>${n}</b> · ${dove} · ${moFmt(MO.T)}</div><dl>${R.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
   if(!quieto)el.scrollIntoView({block:'nearest'})}
 
@@ -4810,18 +4870,19 @@ function moPassoT(d){const L=moTempi(),k=L.indexOf(MO.T)+d;if(k<0||k>=L.length)r
 async function initModelli(){
   if(MO.init){for(const P of MO.pan)P.map.invalidateSize();return}
   MO.init=true;
-  try{const s=JSON.parse(localStorage.getItem('meteol:modelli')||'{}');for(const k of['vista','mod','var','zona'])if(s[k])MO[k]=s[k];if(s.iso===false)MO.iso=false}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('meteol:modelli')||'{}');for(const k of['vista','mod','var','zona'])if(s[k])MO[k]=s[k];if(s.iso===false)MO.iso=false;if(s.dur)Object.assign(MO.dur,s.dur)}catch(e){}
   $('mo-iso').checked=MO.iso;
   await moIndici();
   if(!MO.idx[MO.mod])MO.mod=(MO_MOD.find(([m])=>MO.idx[m])||['icon2i'])[0];
-  const salva=()=>{try{localStorage.setItem('meteol:modelli',JSON.stringify({vista:MO.vista,mod:MO.mod,var:MO.var,zona:MO.zona,iso:MO.iso}))}catch(e){}};
+  const salva=()=>{try{localStorage.setItem('meteol:modelli',JSON.stringify({vista:MO.vista,mod:MO.mod,var:MO.var,zona:MO.zona,iso:MO.iso,dur:MO.dur}))}catch(e){}};
   const tutto=async nuove=>{moFerma();moControlli();moScegliT();if(nuove)await moCreaMappe();moOra();moDisegna();salva()};
   $('mo-mod').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;
     if(k==='tutti'){if(MO.vista==='tutti')return;MO.vista='tutti'}else{if(MO.vista==='uno'&&k===MO.mod)return;MO.vista='uno';MO.mod=k}
-    MO.punto=null;$('mo-valore').innerHTML='';tutto(true)};
+    MO.punto=MO.fisso=null;$('mo-valore').innerHTML='';tutto(true)};
   $('mo-var').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;MO.var=b.dataset.k;tutto(false)};
   $('mo-zona').onclick=e=>{const b=e.target.closest('button');if(!b)return;MO.zona=b.dataset.k;moSegs('mo-zona',MO_ZONE.map(z=>[z[0],z[1]]),MO.zona);moZona(true);salva()};
   $('mo-iso').onchange=e=>{MO.iso=e.target.checked;moDisegna();salva()};
+  $('mo-dur').onclick=e=>{const b=e.target.closest('button');if(!b||!MO_AGG[MO.var])return;const k=b.dataset.k;MO.dur[MO.var]=k==='corsa'?'corsa':+k;moControlli();moDisegna();salva()};
   $('mo-prev').onclick=()=>{moFerma();moPassoT(-1)};$('mo-next').onclick=()=>{moFerma();moPassoT(1)};
   $('mo-play').onclick=()=>{if(MO.play){moFerma();return}
     const L=moTempi();if(L.indexOf(MO.T)>=L.length-1&&L.length)moVai(L[0]);
