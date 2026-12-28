@@ -958,7 +958,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <div id="mo-valore" class="mo-valore" aria-live="polite"></div>
   <p class="nota sempre" id="mo-corse"></p>
   <details class="espandi"><summary>Come leggere le mappe</summary>
-    <p class="nota sempre">Ogni mappa mostra il campo del modello così come esce dalla sua griglia: circa 2 km per ICON-2I, 7 km per ICON-EU, 25 km per ECMWF e GFS. Le precipitazioni e la neve sono la somma delle 3 ore che finiscono all'ora indicata; temperatura, vento, nuvolosità e pressione sono il valore a quell'ora. La pioggia cumulata e la raffica massima valgono per l'intervallo scelto, che finisce all'ora indicata: se l'intervallo comincia prima della corsa, si contano solo le ore della corsa. Le mappe a 850 e 500 hPa (circa 1500 e 5500 metri) mostrano la temperatura in quota con le linee del geopotenziale a 500 hPa. Per ICON-2I la temperatura in quota viene dai livelli interni del modello (gli stessi del radiosondaggio), ogni 6 ore e senza geopotenziale; dove 850 hPa è sotto il suolo, come sulle Alpi, la mappa resta vuota. La neve è stimata in centimetri di neve fresca. Passa con il mouse o tocca la mappa per leggere il valore in un punto: nel confronto lo vedi su tutte e quattro le mappe, e sotto trovi il riepilogo.</p>
+    <p class="nota sempre">Ogni mappa mostra il campo del modello così come esce dalla sua griglia: circa 2 km per ICON-2I, 7 km per ICON-EU, 25 km per ECMWF e GFS. Le precipitazioni e la neve sono la somma delle 3 ore che finiscono all'ora indicata; temperatura, vento, nuvolosità e pressione sono il valore a quell'ora. La pioggia cumulata e la raffica massima valgono per l'intervallo scelto, che finisce all'ora indicata: se l'intervallo comincia prima della corsa, si contano solo le ore della corsa. Le mappe a 850 e 500 hPa (circa 1500 e 5500 metri) mostrano la temperatura in quota con le linee del geopotenziale a 500 hPa. Per ICON-2I la temperatura in quota viene dai livelli interni del modello (gli stessi del radiosondaggio), ogni 6 ore e senza geopotenziale; dove 850 hPa è sotto il suolo, come sulle Alpi, si mostra la temperatura al suolo. La neve è stimata in centimetri di neve fresca. Passa con il mouse o tocca la mappa per leggere il valore in un punto: nel confronto lo vedi su tutte e quattro le mappe, e sotto trovi il riepilogo.</p>
     <p class="nota sempre">ICON-2I: ItaliaMeteo, licenza CC BY 4.0. ICON-EU: Deutscher Wetterdienst. ECMWF IFS: dati aperti ECMWF, licenza CC BY 4.0. GFS: NOAA. Elaborazione MeteoL.</p>
   </details>
 </section>
@@ -4717,10 +4717,13 @@ function moCentri(C){
   return out}
 
 // ---- tempo
+// ore in cui il modello ha il parametro scelto (ICON-2I in quota: solo ogni 6 ore)
+function moTempiMod(m,v){const I=MO.idx[m];if(!I)return[];const b=moBase(v);if(!I.strati.includes(b))return[];
+  const ps=I.ps?.[b];return ps&&!MO_AGG[v]?I.t.filter((t,i)=>ps.includes(I.passi[i])):I.t}
 function moTempi(){
   const now=Date.now();let L;
-  if(MO.vista==='uno')L=MO.idx[MO.mod]?.t||[];
-  else L=[...new Set(MO_MOD.flatMap(([m])=>MO.idx[m]?.t||[]))].sort((a,b)=>a-b);
+  if(MO.vista==='uno')L=moTempiMod(MO.mod,MO.var);
+  else L=[...new Set(MO_MOD.flatMap(([m])=>moTempiMod(m,MO.var)))].sort((a,b)=>a-b);
   // dalle ultime 3 ore in poi: le ore già passate di una corsa vecchia non servono
   const F=L.filter(t=>t>=now-MO_H);return F.length?F:L}
 function moPasso(m,T){const I=MO.idx[m];if(!I)return null;const k=I.t.indexOf(T);return k<0?null:I.passi[k]}
@@ -4804,7 +4807,7 @@ async function moDisegna(){
     if(p==null){E.innerHTML=`${testo} <span>fuori dalla corsa</span>`;moTogli(P);return}
     if(!I.strati.includes(moBase(v))){E.innerHTML=`${testo} <span>dato non fornito</span>`;moTogli(P);return}
     const ps=I.ps?.[moBase(v)];
-    if(ps&&!MO_AGG[v]&&!ps.includes(p)){E.innerHTML=`${testo} <span>dato ogni 6 ore: scegli un'altra ora</span>`;moTogli(P);return}
+    if(ps&&!MO_AGG[v]&&!ps.includes(p)){E.innerHTML=`${testo} <span>dato solo ogni 6 ore</span>`;moTogli(P);return}
     const so=moSopra(v),[C,Cm]=await Promise.all([moDato(m,v,MO.T),MO.iso&&I.strati.includes(so)?moCampo(m,so,p):null]);
     if(tok!==MO.tok)return;
     let et=testo?`${testo} <span>+${p} h</span>`:'';
