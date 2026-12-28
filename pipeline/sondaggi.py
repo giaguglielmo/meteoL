@@ -105,7 +105,8 @@ def quadrati(aree, M2, centro):
 
 def quota_t(TL, PL, p0):
     """temperatura alla pressione p0 (Pa), interpolando in ln p tra i livelli (TL, PL: livelli × celle).
-    Dove la pressione p0 è sotto il suolo (850 hPa sulle Alpi) resta vuota."""
+    Dove la pressione p0 è sotto il suolo (850 hPa sulle Alpi) si usa la temperatura al suolo
+    (il livello più basso del modello, il primo di TL)."""
     out = np.full(TL.shape[1], np.nan, np.float32); lp0 = math.log(p0); lp = np.log(np.maximum(PL, 1.0))
     for k in range(len(TL) - 1):
         a, b = lp[k], lp[k + 1]
@@ -113,6 +114,8 @@ def quota_t(TL, PL, p0):
         if not m.any(): continue
         w = (lp0 - a[m]) / (b[m] - a[m])
         out[m] = TL[k][m] + w * (TL[k + 1][m] - TL[k][m])
+    m = np.isnan(out) & (PL[0] < p0) & np.isfinite(TL[0])
+    out[m] = TL[0][m]
     return out
 
 
