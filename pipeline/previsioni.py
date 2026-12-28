@@ -220,6 +220,7 @@ def carica_2i(path, run):
 
 # ---------------------------------------------------------------- ICON-EU (DWD, griglia nativa)
 DWD = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p'
+QUOTA_EU = ['T@85000', 'T@50000', 'FI@50000']    # temperatura a 850 e 500 hPa, geopotenziale a 500 hPa
 VAR_EU = ['T_2M', 'TD_2M', 'U_10M', 'V_10M', 'VMAX_10M', 'TOT_PREC', 'SNOW_GSP', 'SNOW_CON', 'WW', 'HZEROCL', 'CAPE_ML', 'CLCT', 'H_SNOW', 'PMSL']
 
 def ultimo_run_eu():
@@ -237,11 +238,14 @@ def ultimo_run_eu():
 def carica_eu(cartella, run, rtag, prova=False):
     os.makedirs(cartella, exist_ok=True)
     def file(var, h):
-        p = os.path.join(cartella, f'{var}_{h:03d}.grib2')
+        p = os.path.join(cartella, f"{var.replace('@', '_')}_{h:03d}.grib2")
         if not os.path.exists(p) and not prova:
-            scarica(f'{DWD}/{var}/r/{rtag}/s/PT{h:03d}H00M.grib2', p)
+            if '@' in var:                                  # livello di pressione: T@85000 → T/lvt1/100/lv1/85000
+                v, lev = var.split('@'); scarica(f'{DWD}/{v}/lvt1/100/lv1/{lev}/r/{rtag}/s/PT{h:03d}H00M.grib2', p)
+            else: scarica(f'{DWD}/{var}/r/{rtag}/s/PT{h:03d}H00M.grib2', p)
         return p
     lavori = [('CLAT', 0), ('CLON', 0), ('HSURF', 0)] + [(v, h) for v in VAR_EU for h in range(0, ORE['iconeu'] + 1)] + [('VMAX_10M', h) for h in ORE_RAFFICHE_EU]
+    lavori += [(v, h) for v in QUOTA_EU for h in range(3, ORE['iconeu'] + 1, 3)]     # solo per le mappe della sezione Modelli
     def prova_file(x):
         try: file(*x)
         except Exception as e: log('  non scaricato', x, e)
@@ -265,13 +269,15 @@ def carica_eu(cartella, run, rtag, prova=False):
         F[var] = np.stack([valori_o_nan(var, h, len(la))[sel] for h in [0] + ore])   # anche il passo 0, per le cumulate
     hs = valori_o_nan('HSURF', 0, len(la))[sel]
     vmax_oltre = np.stack([valori_o_nan('VMAX_10M', h, len(la))[sel] for h in ORE_RAFFICHE_EU])
+    nan = np.full(len(sel), np.nan, np.float32)
+    quota = {v: np.stack([valori_o_nan(v, h, len(la))[sel] if h % 3 == 0 else nan for h in ore]) for v in QUOTA_EU}
     log('  ICON-EU: celle in Italia', len(sel))
     # cumulate dall'inizio del run → valori orari
     tp = np.clip(np.diff(F.pop('TOT_PREC'), axis=0), 0, None)
     sn = np.clip(np.diff(F.pop('SNOW_GSP') + F.pop('SNOW_CON'), axis=0), 0, None)
     G = {k: v[1:] for k, v in F.items()}
     G['TOT_PREC'], G['SNOW'] = tp, sn
-    return {'modello': 'iconeu', 'run': run, 'ore': ore, 'lat': la[sel], 'lon': lo[sel], 'F': G, 'hsurf': hs, 'vmax_oltre': vmax_oltre}
+    return {'modello': 'iconeu', 'run': run, 'ore': ore, 'lat': la[sel], 'lon': lo[sel], 'F': G, 'hsurf': hs, 'vmax_oltre': vmax_oltre, 'quota': quota}
 
 
 # ---------------------------------------------------------------- ECMWF IFS (dati aperti, 0,25°), giorni oltre le 72 ore
@@ -337,8 +343,12 @@ def carica_ecmwf(cartella, run, prova=None):
         try:
             for riga in indice(s).strip().splitlines():
                 j = json.loads(riga)
-                if j.get('levtype') != 'sfc': continue
                 par = j.get('param', '')
+                if j.get('levtype') == 'pl':        # solo per le mappe della sezione Modelli
+                    if par in ('t', 'gh') and str(j.get('levelist')) in ('850', '500') and not (par == 'gh' and str(j.get('levelist')) == '850'):
+                        lavori.append((s, f"{par}{j.get('levelist')}", j))
+                    continue
+                if j.get('levtype') != 'sfc': continue
                 if par in PARAM_ECM: lavori.append((s, par, j))
                 elif par.startswith('10fg'): lavori.append((s, 'raffica', j))
         except Exception as e:
@@ -372,7 +382,7 @@ def carica_ecmwf(cartella, run, prova=None):
     nan = np.full(n, np.nan, np.float32)
     def serie(nome): return np.stack([V.get(nome, {}).get(s, nan) for s in passi])
     F = {}
-    for nome in ('2t', '2d', '10u', '10v', 'tcc', 'mucape', 'sd', 'msl'):
+    for nome in ('2t', '2d', '10u', '10v', 'tcc', 'mucape', 'sd', 'msl', 't850', 't500', 'gh500'):
         X = serie(nome); F[nome] = np.stack([interpola(X, passi, h) for h in ore])
     for nome in ('tp', 'sf'):        # cumulate dall'inizio (metri) → mm all'ora, divisi in parti uguali nell'intervallo
         X = serie(nome) * 1000.0
@@ -427,7 +437,8 @@ GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com'
 PASSI_GFS = list(range(0, 169, 3))
 CAMPI_GFS = {'TMP:2 m above ground': 't2', 'APCP:surface': 'pr', 'GUST:surface': 'gu',
              # solo per le mappe della sezione Modelli
-             'PRMSL:mean sea level': 'msl', 'TCDC:entire atmosphere': 'tcc', 'UGRD:10 m above ground': 'u10', 'VGRD:10 m above ground': 'v10'}
+             'PRMSL:mean sea level': 'msl', 'TCDC:entire atmosphere': 'tcc', 'UGRD:10 m above ground': 'u10', 'VGRD:10 m above ground': 'v10',
+             'TMP:850 mb': 't850', 'TMP:500 mb': 't500', 'HGT:500 mb': 'gh500'}
 
 def interpola(X, passi, h):
     """valore all'ora h tra due passi del modello (sul passo esatto, il suo valore)."""
@@ -514,7 +525,7 @@ def carica_gfs(cartella, run, prova=None):
         inc[b] = v if a0 == prec else (v - acc[(a0, prec)] if (a0, prec) in acc else nan)
     def serie(nome): return np.stack([V.get(nome, {}).get(x, nan) for x in passi])
     F = {}
-    for nome in ('t2', 'gu', 'msl', 'tcc', 'u10', 'v10'):
+    for nome in ('t2', 'gu', 'msl', 'tcc', 'u10', 'v10', 't850', 't500', 'gh500'):
         X = serie(nome)
         F[nome] = np.stack([interpola(X, passi, h) for h in ore])
     F['pr'] = np.stack([np.clip(inc.get(passi[k], nan), 0, None) / (passi[k] - passi[k - 1]) for h in ore for k in [np.searchsorted(passi, h)]])
@@ -721,7 +732,7 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
         with open(os.path.join(base, 'mappa', g + '.json'), 'w') as f:
             json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'time': tempi, 'campi': ['t', 'p', 'c', 'v', 'd', 'g'], 'aree': v}, f, separators=(',', ':'))
 
-def campi_modello(dest, M):
+def campi_modello(dest, M, Fmh=None):
     """mappe su tutta Italia per la sezione Modelli del sito (vedi campi.py)."""
     try:
         import campi
@@ -731,22 +742,34 @@ def campi_modello(dest, M):
             tw = bulbo_umido(t2, np.minimum(F['td2m'] - 273.15, t2))
             S = {'t': (t2, 'istante'), 'p': (P, 'somma'), 'n': (P * np.clip((1.5 - tw) / 1.0, 0, 1) * 0.7, 'somma'),
                  'c': (F['tcc'], 'istante'), 'w': ((kmh(F['u10']), kmh(F['v10'])), 'istante')}
+            if Fmh is not None and 'gust' in Fmh: S['g'] = (kmh(Fmh['gust']), 'massimo')
             ris = None
         elif m == 'iconeu':
             S = {'t': (F['T_2M'] - 273.15, 'istante'), 'p': (F['TOT_PREC'], 'somma'), 'n': (np.minimum(F['SNOW'], F['TOT_PREC']) * 0.7, 'somma'),
-                 'c': (F['CLCT'], 'istante'), 'w': ((kmh(F['U_10M']), kmh(F['V_10M'])), 'istante'), 'm': (hpa(F['PMSL']), 'istante')}
+                 'c': (F['CLCT'], 'istante'), 'w': ((kmh(F['U_10M']), kmh(F['V_10M'])), 'istante'), 'm': (hpa(F['PMSL']), 'istante'),
+                 'g': (kmh(F['VMAX_10M']), 'massimo')}
+            Q = M.get('quota', {})
+            if 'T@85000' in Q: S['t8'] = (Q['T@85000'] - 273.15, 'istante')
+            if 'T@50000' in Q: S['t5'] = (Q['T@50000'] - 273.15, 'istante')
+            if 'FI@50000' in Q: S['z5'] = (Q['FI@50000'] / 98.0665, 'istante')
             ris = 0.0625
         elif m == 'ecmwf':
             S = {'t': (F['2t'] - 273.15, 'istante'), 'p': (F['tp'], 'somma'), 'n': (F['sf'] * 0.7, 'somma'), 'c': (F['tcc'], 'istante'),
                  'w': ((kmh(F['10u']), kmh(F['10v'])), 'istante')}
             if 'msl' in F: S['m'] = (hpa(F['msl']), 'istante')
+            if 'raffica' in F: S['g'] = (kmh(F['raffica']), 'massimo')
             ris = 0.25
         else:
             S = {'t': (F['t2'] - 273.15, 'istante'), 'p': (F['pr'], 'somma')}
             if 'tcc' in F: S['c'] = (F['tcc'], 'istante')
             if 'u10' in F: S['w'] = ((kmh(F['u10']), kmh(F['v10'])), 'istante')
             if 'msl' in F: S['m'] = (hpa(F['msl']), 'istante')
+            if 'gu' in F: S['g'] = (kmh(F['gu']), 'massimo')
             ris = 0.25
+        if m in ('ecmwf', 'gfs'):
+            if 't850' in F: S['t8'] = (F['t850'] - 273.15, 'istante')
+            if 't500' in F: S['t5'] = (F['t500'] - 273.15, 'istante')
+            if 'gh500' in F: S['z5'] = (F['gh500'] / 10.0, 'istante')
         campi.scrivi(dest, M, S, ris, log)
     except Exception as e:
         log('  campi per la sezione Modelli non scritti:', m if 'm' in dir() else '', e)
@@ -1042,7 +1065,7 @@ def main():
                 if pa: agg.setdefault(ar['id'], {})['passato'] = pa
         except Exception as e: log('  pioggia passata non aggiornata:', e)
         scrivi(dest, M2, aree, ris2, quote, [len(x) for x in A2], agg=agg)
-        campi_modello(dest, M2)
+        campi_modello(dest, M2, Fmh)
         # radiosondaggi sui livelli del modello, quadrati di 0,25° (file a parte, letti solo in Mappe e grafici)
         liv_prova = a.prova and os.path.exists(os.path.join(a.prova, 'mh_livelli_0.grib'))
         if Fmh is not None or liv_prova:
