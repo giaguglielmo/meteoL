@@ -685,15 +685,15 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
     <div class="luogo-riga">
       <div class="cerca-comune">
         <label for="comune">Comune</label>
-        <input id="comune" placeholder="Scrivi il nome di un comune" autocomplete="off" role="combobox" aria-controls="comune-s" aria-expanded="false">
+        <input id="comune" placeholder="Comune, quartiere o «via, comune»" autocomplete="off" role="combobox" aria-controls="comune-s" aria-expanded="false">
         <div class="sugg sugg-float" id="comune-s" role="listbox"></div>
       </div>
-      <button type="button" class="sec" id="apri-via" aria-expanded="false" aria-controls="box-via">Cerca una frazione</button>
+      <button type="button" class="sec" id="apri-via" aria-expanded="false" aria-controls="box-via">Cerca una via o frazione</button>
       <button type="button" class="sec" id="geo">La mia posizione</button>
       <span id="via-sel" class="via-sel" hidden></span>
     </div>
     <div id="box-via" class="box-via" hidden>
-      <input id="cerca" placeholder="Frazione o località del comune" autocomplete="off" aria-label="Frazione o località del comune">
+      <input id="cerca" placeholder="Via, piazza o frazione del comune" autocomplete="off" aria-label="Via, piazza o frazione del comune">
       <button id="vai" type="button">Cerca</button>
     </div>
     <div id="risultati" role="listbox" aria-label="Indirizzi trovati"></div>
@@ -1014,7 +1014,7 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
   <li><b>Allerte</b>: Dipartimento della Protezione Civile.</li>
   <li><b>Confini dei comuni</b>: ISTAT tramite openpolis. <b>Località di Roma</b>: Roma Capitale – GeoRoma. <b>Modello del terreno</b>: Copernicus DEM.</li>
   <li><b>Mappe</b>: OpenFreeMap © OpenMapTiles, dati © contributori OpenStreetMap (ODbL).</li>
-  <li><b>Località e frazioni</b>: elenco ricavato da OpenStreetMap, © contributori OpenStreetMap (ODbL), elaborato da MeteoL. <b>Percorsi</b>: servizio OSRM di FOSSGIS su dati © contributori OpenStreetMap.</li>
+  <li><b>Località, frazioni, vie e piazze</b>: elenchi ricavati da OpenStreetMap, © contributori OpenStreetMap (ODbL), elaborato da MeteoL. <b>Percorsi</b>: servizio OSRM di FOSSGIS su dati © contributori OpenStreetMap.</li>
   </ul>
   <p>Tutti i dati meteo sono elaborati da MeteoL per comuni, municipi e quartieri; le elaborazioni sono di MeteoL e non sono approvate dai fornitori dei dati.</p>
   </details>
@@ -3945,6 +3945,22 @@ async function comuneDiPunto(lat,lon){
 // elenco dei comuni con popolazione (file accanto alla pagina; se manca, la fonte originale)
 let COMUNI=null,COMUNI_P=null;
 const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ').replace(/\s+/g,' ').trim();
+// vie e piazze del comune (OpenStreetMap, ODbL): un file per comune, scaricato solo quando si cerca un indirizzo
+const VIE_C=new Map();
+function caricaVie(c){
+  const k=COMUNI?COMUNI.indexOf(COMUNI.find(x=>x.n===norm(c?.nome||'')&&x.sigla===c?.sigla)):-1;if(k<0)return Promise.resolve([]);
+  if(!VIE_C.has(k))VIE_C.set(k,fetch(`vie/${k}.json`).then(r=>r.ok?r.json():[]).then(L=>L.map(([nome,lat,lon])=>({name:nome,w:' '+norm(nome).replace(/[-/.,]/g,' '),lat,lon,tipo:'via'}))).catch(()=>{VIE_C.delete(k);return[]}));
+  return VIE_C.get(k);
+}
+// "appia nuova", "via appia", "p.zza navona": ogni parola scritta deve essere l'inizio di una parola del nome
+async function cercaVie(q,c,max=8){
+  await caricaComuni();
+  const ABBR={'p.zza':'piazza','pza':'piazza','p.za':'piazza','p.le':'piazzale','v.le':'viale','c.so':'corso','l.go':'largo','v.lo':'vicolo','str.':'strada','v.':'via'};
+  const T=norm(q).split(' ').map(t=>ABBR[t]||t).join(' ').replace(/[-/.,]/g,' ').split(' ').filter(Boolean);if(!T.length||T.join('').length<3)return[];
+  const L=await caricaVie(c),R=[];
+  for(const x of L){if(T.every(t=>x.w.includes(' '+t)))R.push([x.w.startsWith(' '+T.join(' '))?0:1,x])}
+  return R.sort((a,b)=>a[0]-b[0]||a[1].name.length-b[1].name.length).slice(0,max).map(([,x])=>({...x,comune:c.nome,prov:c.sigla}));
+}
 function caricaComuni(){
   caricaIndiceZone();
   if(COMUNI_P)return COMUNI_P;
@@ -3974,24 +3990,30 @@ async function apriComuneElenco(c){
 }
 function initRicercaComune(){
   const inp=$('comune'),box=$('comune-s');let tm,loc=[],nom=[],sel=-1;
+  let vie=[];
   const chiudi=()=>{box.innerHTML='';inp.setAttribute('aria-expanded','false');sel=-1};
   const mostra=(q)=>{
     const Z=trovaZone(q,6),C=COMUNI?.length?trovaComuni(q,Z.length||loc.length?5:8):nom;
     // le località già presenti come quartieri non si ripetono
     loc=loc.filter(x=>!Z.some(z=>z.n===norm(x.name)&&norm(z.citta)===norm(x.comune)));
-    box.innerHTML=C.map((c,i)=>`<button type="button" role="option" data-c="${i}"><b>${esc(c.nome)}</b> <span>${esc(c.sigla)}, ${esc(c.regione)}${c.pop?` · ${c.pop.toLocaleString('it-IT')} abitanti`:''}</span></button>`).join('')+
+    const htVie=(vie.length?'<p class="sugg-tit">Vie e piazze</p>':'')+vie.map((x,i)=>`<button type="button" role="option" data-v="${i}"><b>${esc(x.name)}</b> <span>${esc(x.comune)} (${esc(x.prov)})</span></button>`).join('');
+    box.innerHTML=htVie+C.map((c,i)=>`<button type="button" role="option" data-c="${i}"><b>${esc(c.nome)}</b> <span>${esc(c.sigla)}, ${esc(c.regione)}${c.pop?` · ${c.pop.toLocaleString('it-IT')} abitanti`:''}</span></button>`).join('')+
       (Z.length?'<p class="sugg-tit">Municipi e quartieri</p>':'')+Z.map((z,i)=>`<button type="button" role="option" data-z="${i}"><b>${esc(z.nome)}</b> <span>${esc(etichettaZona(z))}</span></button>`).join('')+
       (loc.length?'<p class="sugg-tit">Località e frazioni</p>':'')+loc.map((x,i)=>`<button type="button" role="option" data-l="${i}"><b>${esc(x.name)}</b> <span>${esc(x.tipo||'località')} nel comune di ${esc(x.comune)}${x.prov?` (${esc(x.prov)})`:''}</span></button>`).join('')||(q.length>=3?'<span>Nessun comune trovato.</span>':'');
     inp.setAttribute('aria-expanded',box.innerHTML?'true':'false');
     box.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{chiudi();inp.blur();
       if(b.dataset.z!=null){apriZona(Z[+b.dataset.z]);return}
       if(b.dataset.c!=null){const c=C[+b.dataset.c];apriComuneElenco(c);return}
-      const x=loc[+b.dataset.l];const c=await comuneDiPunto(+x.lat,+x.lon).catch(()=>null);
+      const x=b.dataset.v!=null?vie[+b.dataset.v]:loc[+b.dataset.l];const c=await comuneDiPunto(+x.lat,+x.lon).catch(()=>null);
       caricaLuogo({nome:x.name,comune:c?.nome||x.comune||'',sigla:c?.sigla||'',regione:c?.regione||'',lat:+x.lat,lon:+x.lon,poly:null,punto:true,parent:c})}));
   };
   inp.addEventListener('focus',()=>{caricaComuni();inp.select()});
-  inp.addEventListener('input',async()=>{clearTimeout(tm);loc=[];nom=[];const q=inp.value.trim();if(q.length<2){chiudi();return}
-    await Promise.all([caricaComuni(),caricaIndiceZone()]);if(inp.value.trim()!==q)return;mostra(q);
+  inp.addEventListener('input',async()=>{clearTimeout(tm);loc=[];nom=[];vie=[];const q=inp.value.trim();if(q.length<2){chiudi();return}
+    await Promise.all([caricaComuni(),caricaIndiceZone()]);if(inp.value.trim()!==q)return;
+    // "via appia nuova, roma": la via si cerca nel comune scritto dopo la virgola
+    const vc=q.match(/^(.{3,}?)\s*,\s*(.{2,})$/);
+    if(vc){const c=trovaComuni(vc[2],1)[0];if(c){tm=setTimeout(async()=>{try{const V=await cercaVie(vc[1],c);if(inp.value.trim()!==q)return;vie=V;mostra(vc[2])}catch(e){}},200);return}}
+    mostra(q);
     // frazioni e località, solo se tra i comuni c'è poco
     if(q.length>=3)tm=setTimeout(async()=>{
       try{const L=await cercaLocalita(q);if(inp.value.trim()!==q)return;loc=L}catch(e){}
@@ -4014,8 +4036,8 @@ let ultimoVia=[];
 async function cercaVia(){
   const q=$('cerca').value.trim();if(q.length<3||!S.loc)return;const base=S.loc.punto||S.loc.zona?S.loc.parent:S.loc;
   $('risultati').innerHTML='<span class="attesa">Cerco…</span>';
-  try{ultimoVia=await cercaLocalita(q,base);
-    $('risultati').innerHTML=ultimoVia.length?ultimoVia.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.name)} <span>${esc(x.tipo)}</span></button>`).join(''):`<span class="attesa">Nessuna località o frazione con questo nome nel comune di ${esc(base?.nome||'')}.</span>`;
+  try{const[V,L]=await Promise.all([cercaVie(q,base).catch(()=>[]),cercaLocalita(q,base).catch(()=>[])]);ultimoVia=[...V,...L];
+    $('risultati').innerHTML=ultimoVia.length?ultimoVia.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.name)} <span>${esc(x.tipo)}</span></button>`).join(''):`<span class="attesa">Nessuna via, piazza o frazione con questo nome nel comune di ${esc(base?.nome||'')}.</span>`;
     $('risultati').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const x=ultimoVia[+b.dataset.i];$('risultati').innerHTML='';$('box-via').hidden=true;$('apri-via').setAttribute('aria-expanded','false');
       caricaLuogo({nome:x.name,comune:base?.nome||'',sigla:base?.sigla||'',regione:base?.regione||'',lat:+x.lat,lon:+x.lon,poly:null,punto:true,parent:base})}));
   }catch(e){$('risultati').innerHTML='<span class="attesa">Ricerca non riuscita.</span>'}
