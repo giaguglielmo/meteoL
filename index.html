@@ -3969,6 +3969,37 @@ async function cercaVie(q,c,max=8){
   for(const x of L){if(T.every(t=>x.w.includes(' '+t)))R.push([x.w.startsWith(' '+T.join(' '))?0:1,x])}
   return R.sort((a,b)=>a[0]-b[0]||a[1].name.length-b[1].name.length).slice(0,max).map(([,x])=>({...x,comune:c.nome,prov:c.sigla}));
 }
+// ricerca in tutta Italia senza scrivere il comune: indicevie/<chiave>.json, la chiave è l'inizio della prima parola
+// "vera" del nome (stessa regola di pipeline/indice_vie.py): "via appia nuova" -> "app", "piazza san pietro" -> "san-pie"
+const VIE_TIPI=new Set('via viale vle piazza piazzale piazzetta largo corso vicolo vico strada stradone str contrada localita loc borgo salita discesa traversa rampa scalinata galleria lungomare lungolago lungofiume lungarno lungotevere circonvallazione calle campo campiello fondamenta rio ramo sottoportego salizada rione regione frazione quartiere parco passeggiata viottolo vialetto sentiero carraia strada_provinciale sp ss sr statale provinciale comunale vicinale privata di del dello della dei degli delle d de da dal dallo dalla dai dagli dalle al allo alla ai agli alle a e ed in il lo la i gli le l'.split(' '));
+const VIE_SANTI=new Set(['san','santa','santo','sant','santi','ss','s','st','beato','beata','madonna','don','monte','monsignor','mons','padre','papa']);
+const nvia=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const VIE_ABBR={'pzza':'piazza','pza':'piazza','ple':'piazzale','vle':'viale','cso':'corso','lgo':'largo','vlo':'vicolo'};
+function paroleVia(q){return nvia(q.replace(/\bp\.zza\b/gi,'piazza').replace(/\bp\.le\b/gi,'piazzale').replace(/\bv\.le\b/gi,'viale').replace(/\bc\.so\b/gi,'corso').replace(/\bl\.go\b/gi,'largo')).split(' ').filter(Boolean).map(t=>VIE_ABBR[t]||t)}
+// la chiave viene da una sola parola scritta: San/S. + parola se c'è, altrimenti la parola più lunga
+function chiaveVia(T){
+  for(let i=0;i<T.length;i++)if(VIE_SANTI.has(T[i])){let j=i+1;while(j<T.length-1&&VIE_TIPI.has(T[j]))j++;
+    if(j<T.length&&T[j].length>=3&&!VIE_TIPI.has(T[j]))return[{k:(['s','ss','st'].includes(T[i])?'san':T[i].slice(0,3))+'-'+T[j].slice(0,3),t:T[j]}]}
+  return T.filter(t=>t.length>=3&&!VIE_TIPI.has(t)&&!VIE_SANTI.has(t)).sort((a,b)=>b.length-a.length).slice(0,2).map(t=>({k:t.slice(0,3),t}))}
+const IVIE_C=new Map();
+async function cercaVieItalia(q,max=6){
+  await caricaComuni();const T=paroleVia(q);
+  // si prova con la parola più lunga; se è il nome del comune ("garibaldi senigallia") si riprova con la successiva
+  for(const K of chiaveVia(T)){const R=await vieDaIndice(T,K,max);if(R.length)return R}
+  return[];
+}
+async function vieDaIndice(T,K,max){const k=K.k;
+  if(!IVIE_C.has(k))IVIE_C.set(k,fetch(`indicevie/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>{IVIE_C.delete(k);return[]}));
+  const L=await IVIE_C.get(k),R=[],qui=S.loc&&Number.isFinite(+S.loc.lat)?[+S.loc.lat,+S.loc.lon]:null;
+  for(const[nome,lat,lon,kc]of L){const c=COMUNI[kc];if(!c)continue;
+    const w=' '+nvia(nome),wc=' '+nvia(c.nome);let inC=false;
+    // ogni parola scritta è l'inizio di una parola della via o del comune ("appia nuova roma")
+    if(!w.includes(' '+K.t)||!T.every(t=>w.includes(' '+t)||(wc.includes(' '+t)&&(inC=true))))continue;
+    const d=qui?Math.hypot(lat-qui[0],(lon-qui[1])*Math.cos(qui[0]*Math.PI/180))*111:300;
+    R.push([(inC?-1000:0)+d-50*Math.log10((c.pop||1)+1),{name:nome,lat,lon,tipo:'via',comune:c.nome,prov:c.sigla}])}
+  return R.sort((a,b)=>a[0]-b[0]).slice(0,max).map(x=>x[1]);
+}
+const iniziaConVia=q=>VIE_TIPI.has(paroleVia(q)[0]||'')&&!['di','del','della','a','e','in','il','la','le','lo','i','gli','d','de','da','al','alla'].includes(paroleVia(q)[0]);
 function caricaComuni(){
   caricaIndiceZone();
   if(COMUNI_P)return COMUNI_P;
@@ -4005,9 +4036,10 @@ function initRicercaComune(){
     // le località già presenti come quartieri non si ripetono
     loc=loc.filter(x=>!Z.some(z=>z.n===norm(x.name)&&norm(z.citta)===norm(x.comune)));
     const htVie=(vie.length?'<p class="sugg-tit">Vie e piazze</p>':'')+vie.map((x,i)=>`<button type="button" role="option" data-v="${i}"><b>${esc(x.name)}</b> <span>${esc(x.comune)} (${esc(x.prov)})</span></button>`).join('');
-    box.innerHTML=htVie+C.map((c,i)=>`<button type="button" role="option" data-c="${i}"><b>${esc(c.nome)}</b> <span>${esc(c.sigla)}, ${esc(c.regione)}${c.pop?` · ${c.pop.toLocaleString('it-IT')} abitanti`:''}</span></button>`).join('')+
+    const viaPrima=iniziaConVia(q)||!C.length;
+    box.innerHTML=(viaPrima?htVie:'')+C.map((c,i)=>`<button type="button" role="option" data-c="${i}"><b>${esc(c.nome)}</b> <span>${esc(c.sigla)}, ${esc(c.regione)}${c.pop?` · ${c.pop.toLocaleString('it-IT')} abitanti`:''}</span></button>`).join('')+
       (Z.length?'<p class="sugg-tit">Municipi e quartieri</p>':'')+Z.map((z,i)=>`<button type="button" role="option" data-z="${i}"><b>${esc(z.nome)}</b> <span>${esc(etichettaZona(z))}</span></button>`).join('')+
-      (loc.length?'<p class="sugg-tit">Località e frazioni</p>':'')+loc.map((x,i)=>`<button type="button" role="option" data-l="${i}"><b>${esc(x.name)}</b> <span>${esc(x.tipo||'località')} nel comune di ${esc(x.comune)}${x.prov?` (${esc(x.prov)})`:''}</span></button>`).join('')||(q.length>=3?'<span>Nessun comune trovato.</span>':'');
+      (loc.length?'<p class="sugg-tit">Località e frazioni</p>':'')+loc.map((x,i)=>`<button type="button" role="option" data-l="${i}"><b>${esc(x.name)}</b> <span>${esc(x.tipo||'località')} nel comune di ${esc(x.comune)}${x.prov?` (${esc(x.prov)})`:''}</span></button>`).join('')+(viaPrima?'':htVie)||(q.length>=3?'<span>Nessun comune trovato.</span>':'');
     inp.setAttribute('aria-expanded',box.innerHTML?'true':'false');
     box.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{chiudi();inp.blur();
       if(b.dataset.z!=null){apriZona(Z[+b.dataset.z]);return}
@@ -4022,6 +4054,8 @@ function initRicercaComune(){
     const vc=q.match(/^(.{3,}?)\s*,\s*(.{2,})$/);
     if(vc){const c=trovaComuni(vc[2],1)[0];if(c){tm=setTimeout(async()=>{try{const V=await cercaVie(vc[1],c);if(inp.value.trim()!==q)return;vie=V;mostra(vc[2])}catch(e){}},200);return}}
     mostra(q);
+    // senza virgola: vie e piazze di tutta Italia, le più vicine e dei comuni più grandi prima
+    if(q.length>=3)tm=setTimeout(async()=>{try{const V=await cercaVieItalia(q);if(inp.value.trim()!==q||!V.length)return;vie=V;mostra(q)}catch(e){}},250);
     // frazioni e località, solo se tra i comuni c'è poco
     if(q.length>=3)tm=setTimeout(async()=>{
       try{const L=await cercaLocalita(q);if(inp.value.trim()!==q)return;loc=L}catch(e){}
@@ -5005,8 +5039,11 @@ async function luoghiLocali(q,max=6){
   // "via appia nuova, roma": prima le vie del comune scritto dopo la virgola
   const vc=q.match(/^(.{3,}?)\s*,\s*(.{2,})$/);
   if(vc){const c=trovaComuni(vc[2],1)[0];if(c){const V=await cercaVie(vc[1],c,max).catch(()=>[]);if(V.length)return V.map(x=>({tipo:'l',x,nome:`${x.name}, ${x.comune}`}))}}
-  const Z=trovaZone(q,3),C=trovaComuni(q,4),L=await cercaLocalita(q).catch(()=>[]);
-  return[...C.map(c=>({tipo:'c',c,nome:`${c.nome} (${c.sigla})`})),...Z.map(z=>({tipo:'z',z,nome:`${z.nome} · ${z.citta}`})),...L.map(x=>({tipo:'l',x,nome:`${x.name} · ${x.comune}`}))].slice(0,max);
+  const Z=trovaZone(q,3),C=trovaComuni(q,4),[L,V]=await Promise.all([cercaLocalita(q).catch(()=>[]),q.length>=3?cercaVieItalia(q,max).catch(()=>[]):[]]);
+  const VV=V.map(x=>({tipo:'l',x,nome:`${x.name}, ${x.comune}`}));
+  // senza virgola: le vie di tutta Italia, in cima se si comincia con "via", "piazza"...
+  if(iniziaConVia(q)||!C.length&&!Z.length)return[...VV,...C.map(c=>({tipo:'c',c,nome:`${c.nome} (${c.sigla})`})),...Z.map(z=>({tipo:'z',z,nome:`${z.nome} · ${z.citta}`})),...L.map(x=>({tipo:'l',x,nome:`${x.name} · ${x.comune}`}))].slice(0,max);
+  return[...C.slice(0,2).map(c=>({tipo:'c',c,nome:`${c.nome} (${c.sigla})`})),...Z.slice(0,2).map(z=>({tipo:'z',z,nome:`${z.nome} · ${z.citta}`})),...L.slice(0,2).map(x=>({tipo:'l',x,nome:`${x.name} · ${x.comune}`})),...VV].slice(0,max);
 }
 async function coordLuogo(r){
   if(r.tipo==='l')return{lat:+r.x.lat,lon:+r.x.lon,nome:r.nome};
