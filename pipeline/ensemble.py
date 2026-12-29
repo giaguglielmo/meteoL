@@ -21,8 +21,9 @@ CAMPI_ECMWF = {('2t', 'sfc', None): 't2', ('msl', 'sfc', None): 'msl', ('10u', '
                ('10v', 'sfc', None): 'v10', ('tp', 'sfc', None): 'tp', ('t', 'pl', '850'): 't850'}
 PASSI = list(range(0, 361, 6))
 MODELLI = {      # modelli ECMWF (nome compatibile con la versione precedente)
-    'ifs': {'ens': 'ifs/0p25/enfo', 'det': 'ifs/0p25/oper', 'passi_det': list(range(0, 241, 6))},
-    'aifs': {'ens': 'aifs-ens/0p25/enfo', 'det': 'aifs-single/0p25/oper', 'passi_det': PASSI},
+    # fattore: IFS dà la pioggia in metri, AIFS già in mm (kg/m²)
+    'ifs': {'ens': 'ifs/0p25/enfo', 'det': 'ifs/0p25/oper', 'passi_det': list(range(0, 241, 6)), 'fattore': 1000.0},
+    'aifs': {'ens': 'aifs-ens/0p25/enfo', 'det': 'aifs-single/0p25/oper', 'passi_det': PASSI, 'fattore': 1.0},
 }
 # ---- GEFS / GFS (NOAA su AWS)
 GEFS = 'https://noaa-gefs-pds.s3.amazonaws.com'
@@ -221,7 +222,7 @@ def calcola(run, base, chiavi, log):
             nm = _conta(E)
             log(f'  ensemble {mod}: {nm} simulazioni (file {", ".join(suf)}), run ufficiale '
                 f'{"sì" if np.isfinite(D["t2"]).any() else "no"} · {nb / 1e9:.1f} GB in {time.time() - t0:.0f} s')
-            if nm >= MIN_MEMBRI: R[mod] = (E, D, PASSI, 1000.0)
+            if nm >= MIN_MEMBRI: R[mod] = (E, D, PASSI, M['fattore'])
         except Exception as e:
             log(f'  ensemble {mod} non elaborato: {e!r}')
     return R
