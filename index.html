@@ -1583,7 +1583,7 @@ function iconaMeteo(c,n=false,s=26){
   // foschia: strisce che coprono in parte il sole (o la luna); nebbia: solo le strisce
   else if(c===5)g=`${at(astro,'translate(0 -3)')}${nebbia([[17,5,27],[21.5,7,25],[26,9,23]],'#8f9aa5')}`;
   else if(c===45||c===48)g=nebbia([[8,6,26],[13,4,28],[18,6,26],[23,4,28],[28,8,24]],'#8f9aa5');
-  else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[[10,25],[14.7,28.2],[19.3,25],[24,28.2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('')}</g>`;
+  else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[[13.2,25.6],[19,27.8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('')}</g>`;
   // pioggia: più gocce e nuvola più scura man mano che aumenta
   else if(c===61)g=`${alta(...chiara)}${goccia(12.5,26,.8)}${goccia(19.5,27,.8)}`;
   else if(c===63)g=`${alta(...media)}${goccia(10.5,26)}${goccia(16.5,28)}${goccia(22.5,26)}`;
