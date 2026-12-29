@@ -767,13 +767,13 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
     <form id="rt-form" class="rt-form" autocomplete="off">
       <div class="rt-campo">
         <label for="rt-da">Partenza</label>
-        <div class="rt-input"><input id="rt-da" placeholder="Comune, quartiere o frazione"><button type="button" class="sec" id="rt-geo">Sono qui</button></div>
+        <div class="rt-input"><input id="rt-da" placeholder="Comune, frazione o «via, comune»"><button type="button" class="sec" id="rt-geo">Sono qui</button></div>
         <div class="sugg" id="rt-da-s"></div>
       </div>
       <button type="button" class="sec rt-inverti" id="rt-inv" aria-label="Scambia partenza e arrivo" title="Scambia partenza e arrivo">⇅</button>
       <div class="rt-campo">
         <label for="rt-a">Arrivo</label>
-        <div class="rt-input"><input id="rt-a" placeholder="Comune, quartiere o frazione"></div>
+        <div class="rt-input"><input id="rt-a" placeholder="Comune, frazione o «via, comune»"></div>
         <div class="sugg" id="rt-a-s"></div>
       </div>
       <fieldset class="rt-mezzo">
@@ -4994,6 +4994,9 @@ async function aggiornaRun(m=S.mod){
 // ---------- luoghi del percorso: comuni, municipi e quartieri, località; tutti dagli elenchi locali ----------
 async function luoghiLocali(q,max=6){
   await Promise.all([caricaComuni(),caricaIndiceZone()]);
+  // "via appia nuova, roma": prima le vie del comune scritto dopo la virgola
+  const vc=q.match(/^(.{3,}?)\s*,\s*(.{2,})$/);
+  if(vc){const c=trovaComuni(vc[2],1)[0];if(c){const V=await cercaVie(vc[1],c,max).catch(()=>[]);if(V.length)return V.map(x=>({tipo:'l',x,nome:`${x.name}, ${x.comune}`}))}}
   const Z=trovaZone(q,3),C=trovaComuni(q,4),L=await cercaLocalita(q).catch(()=>[]);
   return[...C.map(c=>({tipo:'c',c,nome:`${c.nome} (${c.sigla})`})),...Z.map(z=>({tipo:'z',z,nome:`${z.nome} · ${z.citta}`})),...L.map(x=>({tipo:'l',x,nome:`${x.name} · ${x.comune}`}))].slice(0,max);
 }
@@ -5010,7 +5013,7 @@ function suggerimenti(inp,box,key){
   inp.addEventListener('input',()=>{clearTimeout(tm);RT[key]=null;const q=inp.value.trim();if(q.length<2){box.innerHTML='';return}
     tm=setTimeout(async()=>{
       try{const R=await luoghiLocali(q);if(inp.value.trim()!==q)return;
-        box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.nome)}</button>`).join(''):'<span>Nessun luogo trovato: scrivi un comune, un quartiere o una frazione.</span>';
+        box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.nome)}</button>`).join(''):'<span>Nessun luogo trovato: scrivi un comune, un quartiere, una frazione o «via, comune».</span>';
         box.querySelectorAll('button').forEach(b=>b.addEventListener('click',async()=>{const x=R[+b.dataset.i];box.innerHTML='';inp.value=x.nome;RT[key]=await coordLuogo(x)}));
       }catch(e){box.innerHTML='<span>Ricerca non riuscita, riprova.</span>'}},200)});
   inp.addEventListener('keydown',e=>{if(e.key==='Escape')box.innerHTML=''});
