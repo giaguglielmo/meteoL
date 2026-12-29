@@ -68,7 +68,8 @@ jobs:
       - name: Controlla se c'è qualcosa da pubblicare
         id: novita
         run: |
-          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" = "schedule" ]; then
+          # si pubblica solo se c'è qualcosa di nuovo (o se è cambiato un file del sito)
+          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" != "push" ]; then
             echo "pubblica=no" >> "$GITHUB_OUTPUT"
           else
             echo "pubblica=si" >> "$GITHUB_OUTPUT"
@@ -97,8 +98,20 @@ jobs:
           path: _site
           name: sito-icon
 
+      # a volte GitHub non trova subito il pacchetto appena caricato: si riprova una volta dopo 30 secondi
       - id: pubblica
         if: steps.novita.outputs.pubblica == 'si'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-icon
+
+      - name: Aspetta prima di riprovare
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
+        run: sleep 30
+
+      - id: pubblica2
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: sito-icon
@@ -143,7 +156,8 @@ jobs:
       - name: Controlla se c'è qualcosa da pubblicare
         id: novita
         run: |
-          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" = "schedule" ]; then
+          # si pubblica solo se c'è qualcosa di nuovo (o se è cambiato un file del sito)
+          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" != "push" ]; then
             echo "pubblica=no" >> "$GITHUB_OUTPUT"
           else
             echo "pubblica=si" >> "$GITHUB_OUTPUT"
@@ -172,8 +186,20 @@ jobs:
           path: _site
           name: sito-globali
 
+      # a volte GitHub non trova subito il pacchetto appena caricato: si riprova una volta dopo 30 secondi
       - id: pubblica
         if: steps.novita.outputs.pubblica == 'si'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-globali
+
+      - name: Aspetta prima di riprovare
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
+        run: sleep 30
+
+      - id: pubblica2
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: sito-globali
@@ -214,7 +240,8 @@ jobs:
       - name: Controlla se c'è qualcosa da pubblicare
         id: novita
         run: |
-          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" = "schedule" ]; then
+          # si pubblica solo se c'è qualcosa di nuovo (o se è cambiato un file del sito)
+          if [ -f cache/NIENTE_DI_NUOVO ] && [ "${{ github.event_name }}" != "push" ]; then
             echo "pubblica=no" >> "$GITHUB_OUTPUT"
           else
             echo "pubblica=si" >> "$GITHUB_OUTPUT"
@@ -243,8 +270,20 @@ jobs:
           path: _site
           name: sito-spaghi
 
+      # a volte GitHub non trova subito il pacchetto appena caricato: si riprova una volta dopo 30 secondi
       - id: pubblica
         if: steps.novita.outputs.pubblica == 'si'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: sito-spaghi
+
+      - name: Aspetta prima di riprovare
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
+        run: sleep 30
+
+      - id: pubblica2
+        if: steps.novita.outputs.pubblica == 'si' && steps.pubblica.outcome == 'failure'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: sito-spaghi
