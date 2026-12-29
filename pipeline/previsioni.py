@@ -390,7 +390,8 @@ def carica_ecmwf(cartella, run, prova=None):
     X = serie('raffica'); F['raffica'] = np.stack([X[np.searchsorted(passi, h)] for h in ore])
     if np.nanmax(F['tcc']) <= 1.01: F['tcc'] = F['tcc'] * 100
     log('  ECMWF: celle in Italia', n, '· campi', len(lavori))
-    return {'modello': 'ecmwf', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F}
+    dur = np.array([passi[np.searchsorted(passi, h)] - passi[np.searchsorted(passi, h) - 1] for h in ore], np.float32)
+    return {'modello': 'ecmwf', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F, 'dur': dur}
 
 def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
     """Come per ICON, ma su una griglia più rada. Raffiche da ICON-EU finché ci sono, poi da ECMWF."""
@@ -398,7 +399,10 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
     t2 = F['2t'] - 273.15; td = F['2d'] - 273.15; u, v = F['10u'], F['10v']
     P = F['tp']; SN = np.minimum(F['sf'], P); tcc = F['tcc']; sd = F['sd'] * 1000 / 250.0
     vel = np.hypot(u, v) * 3.6; raf = F['raffica'] * 3.6
-    Pw = massimo_mobile(P) >= SOGLIA_P
+    # ECMWF dà la pioggia ogni 3 o 6 ore, qui divisa in parti uguali: un punto "ha pioggia" se nel suo passo
+    # ne cadono almeno SOGLIA_P mm (con la soglia oraria, 0,5 mm in 3 ore risultavano asciutti)
+    dur = M.get('dur'); Pp = P * dur[:, None] if dur is not None and len(dur) == len(P) else P
+    Pw = massimo_mobile(Pp) >= SOGLIA_P
     tempi = np.array([(M['run'] + dt.timedelta(hours=h)).timestamp() for h in M['ore']])
     if raffiche_eu is not None:
         pos = {float(t): k for k, t in enumerate(raffiche_eu['tempi'])}
@@ -426,7 +430,7 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
         fn = np.where(r['precipitation'] > 0.05, med(SN) / np.maximum(r['precipitation'], 1e-6), 0)
         nebbia = (r['temperature_2m'] - r['dew_point_2m'] <= 0.5) & (r['wind_speed_10m'] < 8) & (r['precipitation'] < 0.1)
         temporale = (np.nan_to_num(cape) >= 800) & (r['precipitation'] >= 0.5)
-        r['thunderstorm_probability'] = np.where(temporale, 40.0, np.where(np.nan_to_num(cape) >= 400, 15.0, 0.0))
+        # niente probabilità di temporale per ECMWF: sulla sua griglia sarebbe solo una stima fissa, non una probabilità
         r['weather_code'] = codice_tempo(r['precipitation'], fn, r['cloud_cover'], nebbia, temporale, np.nan_to_num(cape) >= 300).astype(float)
         out.append(r)
     return out
@@ -561,7 +565,8 @@ def codice_tempo(p, frazione_neve, tcc, nebbia, temporale, rovesci, forte=None):
     c = np.where(tcc < 12, 0, np.where(tcc < 35, 1, np.where(tcc < 65, 2, np.where(tcc < 90, 3, 4))))
     c = np.where(nebbia, 45, c)
     pioggia = np.where(p < 1, 61, np.where(p < 4, 63, 65))
-    pioggia = np.where(rovesci, np.where(p < 2, 80, np.where(p < 8, 81, 82)), pioggia)
+    # rovesci solo con pioggia intensa (almeno 2 mm in un'ora): con meno resta pioggia debole o moderata
+    pioggia = np.where(rovesci & (p >= 2), np.where(p < 6, 81, 82), pioggia)
     neve = np.where(p < 0.5, 71, np.where(p < 2, 73, 75))
     prec = np.where(frazione_neve >= .8, neve, np.where(frazione_neve >= .2, 68, pioggia))
     c = np.where(p >= 0.1, prec, c)
