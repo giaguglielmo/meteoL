@@ -3,6 +3,11 @@ name: Vie OSM (una volta)
 
 on:
   workflow_dispatch:
+    inputs:
+      solo_indice:
+        description: "Rifai solo l'indice nazionale dalle vie già salvate (senza scaricare OpenStreetMap)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -17,12 +22,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Strumenti
+        if: ${{ !inputs.solo_indice }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           pip install -q shapely numpy
       - name: Scarica OpenStreetMap Italia (Geofabrik)
+        if: ${{ !inputs.solo_indice }}
         run: curl -sSL --retry 3 -o italia.osm.pbf https://download.geofabrik.de/europe/italy-latest.osm.pbf && ls -lh italia.osm.pbf
       - name: Estrai vie e piazze con nome
+        if: ${{ !inputs.solo_indice }}
         run: |
           osmium tags-filter italia.osm.pbf w/highway=trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian,road nwr/place=square -o strade.osm.pbf
           osmium tags-filter strade.osm.pbf nwr/name -o vie.osm.pbf
@@ -31,11 +39,14 @@ jobs:
           osmium export vie.osm.pbf -f geojsonseq --geometry-types=linestring,polygon -o vie.geojsonseq
           ls -lh vie.geojsonseq
       - name: Assegna i comuni
+        if: ${{ !inputs.solo_indice }}
         run: python pipeline/vie.py vie.geojsonseq
+      - name: Indice nazionale (per cercare una via senza scrivere il comune)
+        run: python pipeline/indice_vie.py
       - name: Salva nel repository
         run: |
           git config user.name "MeteoL"
           git config user.email "actions@users.noreply.github.com"
-          git add -A vie
+          git add -A vie indicevie
           git commit -q -m "Vie e piazze da OpenStreetMap" || echo "niente di nuovo"
-          git push
+          git pull -q --rebase && git push
