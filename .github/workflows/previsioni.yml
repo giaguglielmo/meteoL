@@ -91,6 +91,7 @@ jobs:
           if [ -f pipeline/clima_t850.json ]; then cp pipeline/clima_t850.json _site/; fi
           if [ -f localita.min.json ]; then cp localita.min.json _site/; fi
           if [ -d vie ]; then cp -r vie _site/; fi
+          if [ -d indicevie ]; then cp -r indicevie _site/; fi
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v3
@@ -180,6 +181,7 @@ jobs:
           if [ -f pipeline/clima_t850.json ]; then cp pipeline/clima_t850.json _site/; fi
           if [ -f localita.min.json ]; then cp localita.min.json _site/; fi
           if [ -d vie ]; then cp -r vie _site/; fi
+          if [ -d indicevie ]; then cp -r indicevie _site/; fi
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v3
@@ -265,6 +267,7 @@ jobs:
           if [ -f pipeline/clima_t850.json ]; then cp pipeline/clima_t850.json _site/; fi
           if [ -f localita.min.json ]; then cp localita.min.json _site/; fi
           if [ -d vie ]; then cp -r vie _site/; fi
+          if [ -d indicevie ]; then cp -r indicevie _site/; fi
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v3
