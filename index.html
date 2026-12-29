@@ -1514,6 +1514,10 @@ const numM=m=>m>=1000?String(m).replace(/\B(?=(\d{3})+$)/,'.'):String(m);
 function precTesto(p,sn){const f=fase(p,sn);if(f==='secco')return null;if(f==='neve')return`${fmt(sn,sn<10?1:0)} cm di neve`;if(f==='mista')return`${fmt(p,p<10?1:0)} mm, in parte neve (${fmt(sn,sn<10?1:0)} cm)`;return`${fmt(p,p<10?1:0)} mm di pioggia`}
 const COL_NEVE='#8e7cc3',COL_MISTA='#6f8fd6';
 // codice del tempo coerente con quantità e fase delle precipitazioni dell'ora (o del periodo, già diviso per ore)
+// sotto 0,5 mm in un'ora la pioggia conta poco: è pioviggine
+const PIOVIGGINE=.5,codPioggia=p=>p>=4?65:p>=1?63:p>=PIOVIGGINE?61:51;
+// simbolo già scelto dal modello: con meno di 0,5 mm nell'ora la pioggia diventa pioviggine
+const conPioviggine=(c,p)=>p>=.1&&p<PIOVIGGINE&&((c>=61&&c<=65)||(c>=80&&c<=82))?51:c;
 function coerente(c,p,sn){
   if(!Number.isFinite(c))return c;if(c>=95)return c;
   const f=fase(p,sn);
@@ -1521,7 +1525,7 @@ function coerente(c,p,sn){
   if(f==='mista')return 68;
   // rovescio = pioggia intensa e concentrata: solo se il modello dice rovesci e ne cadono almeno 2 mm in un'ora;
   // con meno è pioggia debole o moderata, anche se di tipo convettivo
-  if(f==='pioggia'){if(c>=80&&c<=82&&p>=2)return p>=6?82:81;return p>=4?65:p>=1?63:61}
+  if(f==='pioggia'){if(c>=80&&c<=82&&p>=2)return p>=6?82:81;return codPioggia(p)}
   if(Number.isFinite(p)&&p<.1){if((c>=51&&c<=67)||(c>=71&&c<=77)||c===68)return 3;if((c>=80&&c<=82)||c===85||c===86)return 2}
   return c;
 }
@@ -1579,7 +1583,7 @@ function iconaMeteo(c,n=false,s=26){
   // foschia: strisce che coprono in parte il sole (o la luna); nebbia: solo le strisce
   else if(c===5)g=`${at(astro,'translate(0 -3)')}${nebbia([[17,5,27],[21.5,7,25],[26,9,23]],'#8f9aa5')}`;
   else if(c===45||c===48)g=nebbia([[8,6,26],[13,4,28],[18,6,26],[23,4,28],[28,8,24]],'#8f9aa5');
-  else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[11,16,21].map((x,i)=>`<circle cx="${x}" cy="${i%2?28.5:25.5}" r="1.1"/>`).join('')}</g>`;
+  else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[[10,25],[14.7,28.2],[19.3,25],[24,28.2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('')}</g>`;
   // pioggia: più gocce e nuvola più scura man mano che aumenta
   else if(c===61)g=`${alta(...chiara)}${goccia(12.5,26,.8)}${goccia(19.5,27,.8)}`;
   else if(c===63)g=`${alta(...media)}${goccia(10.5,26)}${goccia(16.5,28)}${goccia(22.5,26)}`;
@@ -1619,7 +1623,7 @@ function nomePrec(run){
   if(run.some(r=>r.code>=95))return'temporali';
   if(sn>=mi+pi)return'neve '+intensNeve(Math.max(...run.map(r=>r.sn||0)));
   if(mi+sn>pi)return'pioggia mista a neve';
-  return'pioggia '+intens(Math.max(...run.map(r=>r.rain)));
+  const mx=Math.max(...run.map(r=>r.rain));return mx<PIOVIGGINE?'pioviggine':'pioggia '+intens(mx);
 }
 function fraseHome(O){
   const bagna=r=>r.rain>=.2,W=O.slice(0,12);
@@ -1665,7 +1669,7 @@ function fraseAsciutto(O){
   if(gmax>=50)return`${f1} Vento forte, raffiche fino a ${fmt(gmax,0)} km/h.`;
   const oggi=O.slice(0,24),dom=O.slice(24,36);
   if(dom.length>=6){const d=Math.max(...dom.map(r=>r.temp))-Math.max(...oggi.slice(0,12).map(r=>r.temp));if(d<=-4)return`${f1} Domani più freddo.`;if(d>=4)return`${f1} Domani più caldo.`}
-  return`${f1} Niente pioggia in vista.`;
+  return`${f1} ${O.some(r=>r.fase==='pioggia')?'Al più un po\' di pioviggine':'Niente pioggia in vista'}.`;
 }
 function renderHome(){
   const cel=celleModello(S.mod);
@@ -1725,10 +1729,13 @@ function renderHome(){
 
     const mn=Math.min(...H.map(r=>r.temp)),mx=Math.max(...H.map(r=>r.temp)),pt=H.reduce((a,r)=>a+(r.rain>=.1?r.rain:0),0),st=H.reduce((a,r)=>a+(Number.isFinite(r.sn)?r.sn:0),0);
     const gg=Math.max(0,...H.map(r=>r.gust).filter(Number.isFinite)),diurne=H.filter(r=>r.t.getHours()>=7&&r.t.getHours()<=19),wet=H.filter(r=>r.rain>=.2);
+    // ore di sole e ore con almeno qualche goccia, di giorno
+    const chiare=diurne.filter(r=>r.code<=2||r.code===5).length,gocce=diurne.filter(r=>r.fase==='pioggia').length;
     let code;
     if(H.some(r=>r.code>=95))code=H.some(r=>r.code>=96)?96:95;
     else if(wet.length>=2){const n=nomePrec(wet),pm=Math.max(...wet.map(r=>r.rain));
-      code=n.startsWith('neve')?(n.endsWith('forte')?75:n.endsWith('moderata')?73:71):n.startsWith('pioggia mista')?68:pm>=6?(wet.length<5?82:65):wet.length<5?(pm>=3?81:diurne.filter(r=>r.code<=2||r.code===5).length>=3?6:61):pm>=2.5?63:61}
+      code=n.startsWith('neve')?(n.endsWith('forte')?75:n.endsWith('moderata')?73:71):n.startsWith('pioggia mista')?68:pm>=6?(wet.length<5?82:65):wet.length<5?(pm>=3?81:chiare>=3?6:pm<PIOVIGGINE?51:61):pm>=2.5?63:pm<PIOVIGGINE&&pt<2?51:61}
+    else if(gocce>=3&&chiare<3)code=51;
     else code=cieloGiorno(diurne.map(r=>r.code));
     const ppG=Math.max(0,...H.map(r=>r.pp).filter(Number.isFinite));
     const q=wet.length?quotaNeve(med(wet.map(r=>r.fl))):NaN,ptxt=precTesto(pt,st)||(ppG>=30?`pioggia possibile, ${Math.round(ppG/10)*10}%`:'');
@@ -2023,7 +2030,7 @@ function valoreArea(i,layer,ti,w){
   if(layer==='temp'){const v=med(at('temperature_2m'));return{value:v,label:`${fmt(v,0)}°`}}
   if(layer==='wind'||layer==='gust'){const sp=med(at('wind_speed_10m')),gu=med(at('wind_gusts_10m'));return{value:sp,gust:gu,dir:dir(),label:`${fmt(layer==='gust'?gu:sp,0)} km/h`}}
   const temp=med(at('temperature_2m'));
-  return{value:temp,code:moda(at('weather_code')),gust:med(at('wind_gusts_10m')),dir:dir(),notte:notte(time),label:`${fmt(temp,0)}°`};
+  return{value:temp,code:conPioviggine(moda(at('weather_code')),med(at('precipitation'))),gust:med(at('wind_gusts_10m')),dir:dir(),notte:notte(time),label:`${fmt(temp,0)}°`};
 }
 function legendaMappa(){
   const l=$('map-layer').value;
@@ -2687,6 +2694,7 @@ async function evPrevedi(q,el=null,compatto=false){
     righe=ore.map(t=>{const k1=addH(t,1);const v={t,temp:evValore(h,t,'temperature_2m'),rain:evValore(h,k1,'precipitation',true),sp:evValore(h,k1,'wind_speed_10m'),gust:evValore(h,k1,'wind_gusts_10m'),
       code:evValore(h,k1,'weather_code'),dew:evValore(h,t,'dew_point_2m'),cloud:evValore(h,t,'cloud_cover'),uv:evValore(h,t,'uv_index'),sn:evValore(h,k1,'snowfall',true),dir:evValore(h,k1,'wind_direction_10m')};
       if(!Number.isFinite(v.rain)){const r3=evValore(h,k1,'precipitation');v.rain=Number.isFinite(r3)?r3:NaN}
+      v.code=conPioviggine(v.code,v.rain);
       v.rh=umidita(v.temp,v.dew);v.app=percepitaDa(v.temp,v.rh,v.sp);
       if(Number.isFinite(pPioggia))v.pr=pPioggia*(lead>72?1:.5);
       const r=evPunteggio(tipo,v);v.s=r.s;v.m=r.m;return v});
@@ -4433,7 +4441,7 @@ function renderRadarHome(){
   $('h-radar-barre').innerHTML=N.map((v,k)=>{const h=Number.isFinite(v)?(v<.3?4:10+Math.min(v,10)/10*50):0,c=coloreRad(v)||'#dfe5eb';return`<div class="rb" title="${k?'+'+lead[k]+' min':'adesso'}: ${Number.isFinite(v)?fmt(v)+' mm/h':'n.d.'}"><span class="b" style="height:${h.toFixed(0)}px;background:${c}"></span><span class="l">${k===0?'ora':k%3===0?'+'+lead[k]:''}</span></div>`}).join('');
   if(S.fraseModello){const nt=elevazioneSole(new Date())<-.833,ico=c=>{$('h-ora').innerHTML=`${iconaMeteo(c,nt,64)}<div><span class="gradi">${fmt(S.oraTemp,0)}°</span><small>${esc(descrMeteo(c))}</small></div>`};
     if(S.oraHTML==null)S.oraHTML=$('h-ora').innerHTML;
-    if(ora>=.3&&!S.modelloPiove){const nv=S.oraTemp<=1.5;$('h-frase').textContent=`${nv?'Neve':'Pioggia'} in corso, secondo il radar.`;ico(nv?(ora>=2.5?73:71):(ora>=4?65:ora>=1?63:61))}
+    if(ora>=.3&&!S.modelloPiove){const nv=S.oraTemp<=1.5;$('h-frase').textContent=`${nv?'Neve':ora<PIOVIGGINE?'Pioviggine':'Pioggia'} in corso, secondo il radar.`;ico(nv?(ora>=2.5?73:71):codPioggia(ora))}
     else if(ora<.3&&S.modelloPiove){$('h-frase').textContent='Ora non piove e non nevica.'+(arr>0?` Precipitazioni in arrivo tra circa ${lead[arr]} minuti.`:' Il radar non vede precipitazioni in arrivo nella prossima ora.');ico(3)}
     else{$('h-frase').textContent=S.fraseModello;$('h-ora').innerHTML=S.oraHTML}}
 }
