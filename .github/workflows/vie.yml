@@ -1,0 +1,41 @@
+# Una volta (o quando serve aggiornare): vie e piazze da OpenStreetMap (ODbL) per cercare un indirizzo nel sito.
+name: Vie OSM (una volta)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strumenti
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install -q shapely numpy
+      - name: Scarica OpenStreetMap Italia (Geofabrik)
+        run: curl -sSL --retry 3 -o italia.osm.pbf https://download.geofabrik.de/europe/italy-latest.osm.pbf && ls -lh italia.osm.pbf
+      - name: Estrai vie e piazze con nome
+        run: |
+          osmium tags-filter italia.osm.pbf w/highway=trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian,road nwr/place=square -o strade.osm.pbf
+          osmium tags-filter strade.osm.pbf nwr/name -o vie.osm.pbf
+          rm italia.osm.pbf strade.osm.pbf
+          # solo linee e aree: i nodi con un nome (semafori, negozi) non sono vie
+          osmium export vie.osm.pbf -f geojsonseq --geometry-types=linestring,polygon -o vie.geojsonseq
+          ls -lh vie.geojsonseq
+      - name: Assegna i comuni
+        run: python pipeline/vie.py vie.geojsonseq
+      - name: Salva nel repository
+        run: |
+          git config user.name "MeteoL"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A vie
+          git commit -q -m "Vie e piazze da OpenStreetMap" || echo "niente di nuovo"
+          git push
