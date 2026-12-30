@@ -1104,6 +1104,16 @@ html.app.app-graf[data-graf="g-vento"] #leg-temp,html.app.app-graf[data-graf="g-
 .sp-testa:empty{display:none}
 html.app .app-imp-nota{display:block;font-size:12px;color:#56616d;margin:4px 2px 0;font-weight:400}
 
+/* ---- Mappe: pannello riducibile a una riga ---- */
+.am-top{position:relative}
+.am-riduci{position:absolute;right:-6px;top:-2px;width:40px;height:34px;min-height:0;padding:0;border:0;border-radius:17px;background:#f0f3f7;color:#3b4652;font-size:20px;line-height:1;box-shadow:none}
+.am-mini{display:none;width:100%;min-height:44px;padding:0 4px;border:0;background:none;box-shadow:none;align-items:center;justify-content:space-between;gap:8px;color:#15202e;font-size:15px;font-weight:600;text-align:left}
+.am-mini-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-mini-f{flex:none;width:34px;height:34px;border-radius:17px;background:#1f3f78;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+#app-mappe.am-min .am-pann{padding:4px 10px}
+#app-mappe.am-min .am-pann>*{display:none!important}
+#app-mappe.am-min .am-pann>.am-mini{display:flex!important}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -5836,7 +5846,8 @@ function initMappe(){
   const box=document.createElement('div');box.id='app-mappe';box.setAttribute('data-noswipe','');box.dataset.k='r';
   box.innerHTML=`<div class="am-chips" role="group" aria-label="Cosa mostrare sulla mappa">${AM_CHIPS.map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k==='r'}">${t}</button>`).join('')}</div>
 <div class="am-stage"><div id="am-campo"></div></div>
-<div class="am-pann"><button type="button" class="am-man" aria-expanded="false" aria-label="Mostra altre opzioni"><span></span></button><div class="am-luogo"></div><div class="am-r"></div>
+<div class="am-pann"><button type="button" class="am-mini" id="am-mini" aria-label="Mostra il pannello"><span class="am-mini-t" id="am-mini-t"></span><span class="am-mini-f" aria-hidden="true">⌃</span></button>
+<div class="am-top"><button type="button" class="am-man" aria-expanded="false" aria-label="Mostra altre opzioni"><span></span></button><button type="button" class="am-riduci" id="am-riduci" aria-label="Riduci il pannello">⌄</button></div><div class="am-luogo"></div><div class="am-r"></div>
 <div class="am-m"><div class="am-tempo"><button type="button" class="am-fr" id="af-prev" aria-label="Ora precedente">‹</button><button type="button" class="am-fr am-play" id="af-play" aria-label="Anima">▶</button><span id="af-ora" aria-live="polite"></span><button type="button" class="am-fr" id="af-next" aria-label="Ora successiva">›</button></div>
 <div class="am-dur" id="af-dur" role="group" aria-label="Pioggia caduta in">${AF_DUR.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===6}">${d} ore</button>`).join('')}</div>
 <div class="am-leg" id="af-leg"></div><div class="am-val" id="af-val" aria-live="polite"></div><div class="am-mod" role="group" aria-label="Modello" id="af-mod"></div><p class="am-fonte" id="af-fonte"></p></div>
@@ -5853,17 +5864,20 @@ function initMappe(){
   const fonte=document.createElement('p');fonte.className='am-fonte';fonte.textContent='Radar della Protezione Civile, dati osservati ogni 5 minuti.';R.append(fonte);
   P.append(ctrlR);
   const man=box.querySelector('.am-man');
-  const apri=a=>{box.classList.toggle('am-su',a);man.setAttribute('aria-expanded',a)};
+  const apri=a=>amStato(a?'su':'base');
   const scegli=k=>{AM_K=k;box.dataset.k=k==='r'?'r':'m';box.querySelectorAll('.am-chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
     box.classList.toggle('am-allerte',k==='al');box.classList.toggle('am-pioggia',k==='pc');
     if(k==='pc'&&!AF.durOk){AF.durOk=true;MO.dur.pc=6}
     if(k!=='r'){AF.modo=k==='al'?'al':'campo';if(k!=='al')AF.v=k;afAvvia()}
     for(const t of[20,400,1500])setTimeout(()=>dispatchEvent(new Event('resize')),t)};
   box.querySelector('.am-chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)scegli(b.dataset.k)});
-  man.addEventListener('click',()=>apri(!box.classList.contains('am-su')));
+  man.addEventListener('click',()=>amStato(box.classList.contains('am-su')?'base':'su'));
+  $('am-riduci').addEventListener('click',()=>amStato('min'));
+  box.querySelector('.am-chips').addEventListener('click',()=>setTimeout(amMini,60));if($('rd-ora'))new MutationObserver(amMini).observe($('rd-ora'),{childList:true,characterData:true,subtree:true});$('am-mini').addEventListener('click',()=>amStato('base'));
   let y0=null;const pn=box.querySelector('.am-pann');
   pn.addEventListener('touchstart',e=>{y0=e.target.closest('input,select,button:not(.am-man)')?null:e.touches[0].clientY},{passive:true});
-  pn.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;const su=box.classList.contains('am-su');if((dy<-40&&!su)||(dy>40&&su&&pn.scrollTop<=0))apri(dy<0)},{passive:true});
+  pn.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;const st=box.classList.contains('am-min')?'min':box.classList.contains('am-su')?'su':'base';
+    if(dy<-40)amStato(st==='min'?'base':'su');else if(dy>40&&pn.scrollTop<=0)amStato(st==='su'?'base':'min')},{passive:true});
   $('af-prev').addEventListener('click',()=>{afFerma();afPasso(-1)});$('af-next').addEventListener('click',()=>{afFerma();afPasso(1)});
   $('af-play').addEventListener('click',()=>{if(AF.play){afFerma();return}const Lt=afTempi();if(Lt.indexOf(AF.T)>=Lt.length-1&&Lt.length){AF.T=Lt[0];afDisegna()}
     $('af-play').textContent='❚❚';$('af-play').setAttribute('aria-label','Ferma');AF.play=setInterval(()=>{if(!afPasso(1))afFerma()},1000)});
@@ -5872,6 +5886,11 @@ function initMappe(){
   $('af-al').querySelector('.am-alg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;AF.alG=+b.dataset.g;$('af-al').querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));afAllerte()});
   addEventListener('hashchange',()=>{if(location.hash!=='#dettagli')afFerma()});
 }
+// pannello delle mappe: ridotto a una riga, normale o tutto aperto
+function amStato(st){const b=$('app-mappe');if(!b)return;b.classList.toggle('am-min',st==='min');b.classList.toggle('am-su',st==='su');
+  b.querySelector('.am-man').setAttribute('aria-expanded',st==='su');amMini()}
+function amMini(){const t=$('am-mini-t');if(!t)return;const k=AM_CHIPS.find(c=>c[0]===AM_K)?.[1]||'';
+  t.textContent=AM_K==='r'?`${k} · ${$('rd-ora')?.textContent||''}`:AM_K==='al'?`${k} · ${AF.alG?'domani':'oggi'}`:`${k} · ${$('af-ora')?.textContent||''}`}
 // mappa dei campi dei modelli su tutta l'Italia (gli stessi dati della sezione Modelli)
 async function afAvvia(){
   if(!AF.map){
@@ -5910,7 +5929,7 @@ async function afAllerte(){
   for(const z of zz){const liv=RISCHI.map(([k])=>livello(z.p[k])),mx=Math.max(0,...liv.filter(x=>x!=null));
     const pol=L.polygon(z.R.map(r=>r.map(([x,y])=>[y,x])),{color:'#3d4652',weight:.6,fillColor:AL_COL[mx],fillOpacity:mx?.6:.3,fillRule:'evenodd'}).addTo(AF.al);
     pol.on('click',()=>{info.innerHTML=`<b>${esc(z.p['Nome zona']||'Zona di allerta')}</b><div class="am-al-righe">${RISCHI.map(([k,n],i)=>`<span class="al-chip al-${liv[i]==null?'x':liv[i]}"><span>${esc(n)}</span><b>${liv[i]==null?'n.d.':NOMI_LIV[liv[i]]}</b></span>`).join('')}</div>`;
-      const b=$('app-mappe');b.classList.add('am-su');b.querySelector('.am-man').setAttribute('aria-expanded','true')})}
+      amStato('su')})}
   $('af-al-fonte').textContent=`Bollettino di criticità della Protezione Civile${Z.dataBol?' del '+new Date(Z.dataBol).toLocaleDateString('it-IT',{day:'numeric',month:'long'}):''}. Tocca una zona.`;
 }
 function afTempi(){const Lt=moTempiMod(AF.mod,AF.v),F=Lt.filter(t=>t>=Date.now()-MO_H);return F.length?F:Lt}
@@ -5927,7 +5946,7 @@ async function afDisegna(){
   $('af-mod').innerHTML=AF_MOD.map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}" ${(MO.idx[k]?.strati||[]).includes(moBase(v))?'':'disabled'}>${n}</button>`).join('');
   $('af-leg').innerHTML=afLegenda(v);
   const Lt=afTempi(),k=Lt.indexOf(AF.T);$('af-prev').disabled=k<=0;$('af-next').disabled=k<0||k>=Lt.length-1;
-  $('af-ora').textContent=AF.T?(v==='pc'?afIntervallo(AF.T-(+MO.dur.pc||6)*3600e3,AF.T):moFmt(AF.T)):'nessun dato';
+  setTimeout(amMini,0);$('af-ora').textContent=AF.T?(v==='pc'?afIntervallo(AF.T-(+MO.dur.pc||6)*3600e3,AF.T):moFmt(AF.T)):'nessun dato';
   $('af-fonte').textContent=I?`${AF_MOD.find(x=>x[0]===m)[1]}, ${moCorsa(I)}. Tocca la mappa per il valore in un punto.`:'Dati del modello non disponibili.';
   if(!I||AF.T==null){afTogli();return}
   const C=await moDato(m,v,AF.T);if(tok!==AF.tok)return;
@@ -5960,7 +5979,7 @@ async function afTocca(ll,quieto){
   comuneDiPunto(ll.lat,ll.lng).then(c=>{const d=$('af-dove');if(d&&c?.nome&&AF.punto===ll)d.textContent='a '+c.nome}).catch(()=>{});
   $('af-apri').onclick=async()=>{const c=await comuneDiPunto(ll.lat,ll.lng).catch(()=>null);if(!c){$('af-dove').textContent='fuori dall’Italia';return}
     caricaLuogo({nome:c.nome===undefined?'Punto sulla mappa':`Punto vicino a ${c.nome}`,comune:c.nome,sigla:c.sigla,regione:c.regione,lat:+ll.lat.toFixed(4),lon:+ll.lng.toFixed(4),poly:null,punto:true,parent:c});location.hash='previsioni'};
-  if(!quieto){const b=$('app-mappe');b.classList.add('am-su');b.querySelector('.am-man').setAttribute('aria-expanded','true')}
+  if(!quieto)amStato('su')
 }
 // ---------- Esperti: una griglia di voci, ogni grafico si apre da solo ----------
 const AE=[['mod','Modelli sulla mappa','ICON-2I, ICON-EU, ECMWF e GFS fianco a fianco','#1f3f78','M2 34C20 30 30 12 48 16S80 34 100 20 126 10 138 14','M2 38C22 36 36 22 54 24S86 30 104 26 126 20 138 22'],
