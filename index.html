@@ -844,6 +844,101 @@ html.app .tit-pagina{font-size:28px;margin-top:6px}
 html.app #v-route .blocco,html.app #v-det .blocco,html.app #v-mod .blocco,html.app #v-all .blocco{padding:12px}
 html.app .leaflet-container{border-radius:16px}
 
+/* ---- Percorso come nelle bozze ---- */
+html.app #v-route>.blocco:first-child{background:transparent;box-shadow:none;border:0;padding:4px 0 0}
+html.app .rt-form{gap:10px}
+html.app .app-daa{position:relative;background:#fff;border-radius:18px;padding:2px 48px 2px 14px;display:flex;flex-direction:column}
+html.app .app-daa .rt-campo{flex-direction:row;align-items:center;gap:10px;min-height:48px}
+html.app .app-daa .rt-campo+.rt-campo{border-top:1px solid #e6ebf1}
+html.app .app-daa .rt-campo>label{width:26px;flex:none;font-size:13px;font-weight:400;color:#56616d;display:flex;align-items:center;gap:8px}
+html.app .app-daa .rt-campo>label::before{content:"";width:10px;height:10px;border-radius:5px;background:#1f3f78;flex:none}
+html.app .app-daa .rt-campo+.rt-inverti+.rt-campo>label::before{border-radius:2px;background:#f2b400}
+html.app .app-daa .rt-input{flex:1;min-width:0;align-items:center}
+html.app .app-daa .rt-input input{border:0;background:transparent;font-size:16px;font-weight:600;padding:8px 0;min-height:44px;box-shadow:none;outline-offset:2px;min-width:0}
+html.app .app-daa #rt-geo{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}
+html.app .app-daa .rt-inverti{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0;border-radius:17px;font-size:16px;z-index:2;background:#fff;border:1px solid #dfe5ec;box-shadow:0 1px 3px rgba(21,32,46,.12)}
+html.app .app-daa .sugg{position:absolute;left:0;right:0;top:100%;z-index:900}
+html.app .app-opz{justify-self:start;min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#e4ebf6;color:#1f3f78;font-weight:600;font-size:14px;box-shadow:none}
+html.app .app-opz::after{content:" ▾"}
+html.app .rt-form:not(.app-opz-su) .rt-mezzo,html.app .rt-form:not(.app-opz-su) .rt-tempo{display:none}
+html.app .rt-mezzo{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.app .rt-mezzo span{min-height:38px;white-space:nowrap}
+html.app #rt-calc{min-height:46px;border-radius:23px}
+html.app #rt-esito{background:transparent;box-shadow:none;border:0;padding:0;display:flex;flex-direction:column;gap:10px}
+html.app #rt-mappa{height:200px;margin:0;border-radius:20px;border:0;order:0}
+html.app .app-quando{background:#fff;border-radius:20px;padding:12px 14px 10px}
+html.app .app-quando h2{margin:0 0 4px;font-size:17px}
+html.app .app-quando .rt-frase{font-size:15px;font-weight:400;line-height:1.35;margin:0 0 6px;max-width:none}
+html.app .app-quando .finestre{height:86px;margin-top:2px}
+html.app .app-quando .leg{font-size:12px;gap:4px 10px}
+html.app .app-quando .leg .sw{width:12px;height:10px}
+html.app #rt-esito>*:not(#rt-mappa):not(.app-quando):not(.nota){background:#fff;border-radius:20px;padding:10px 14px;margin:0}
+html.app #rt-esito>.sotto-frase{font-size:14px}
+html.app #rt-esito>.sotto-frase:empty,html.app #rt-esito>#rt-alt:empty{display:none}
+html.app #rt-esito>.nota{display:none}
+html.app .rt-dett{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+html.app .rt-dett dd{font-size:16px}
+html.app .rt-dett dt{font-size:13px}
+html.app .rt-link{display:flex;gap:8px}
+html.app .rt-link .bottone{flex:1;text-align:center}
+
+/* ---- Mappe a tutto schermo ---- */
+#app-mappe{display:none}
+html.app.app-sulla-mappa #app-mappe{display:block;position:fixed;left:0;right:0;top:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:1500;background:#e9eef2}
+html.app.app-sulla-mappa body{overflow:hidden}
+html.app.app-sulla-mappa #v-det>*{visibility:hidden}
+html.app #v-det>section{position:absolute;left:-300vw;top:0;width:calc(100vw - 32px);max-height:0;overflow:hidden;visibility:hidden}
+html.app.app-graf #v-det>section.app-sel{position:static;max-height:none;overflow:visible;visibility:visible;width:auto}
+html.app.app-graf.app-graf-nd #v-det .app-indietro::after{content:"Questo dato non è disponibile per il luogo scelto.";display:block;font-size:14px;color:#56616d;margin-top:8px}
+.am-stage{position:absolute;inset:0}
+.am-stage>#rd-mappa,.am-stage>.mappa-box,.am-stage #mappa{position:absolute!important;inset:0;width:100%;height:100%!important;margin:0;border-radius:0}
+#app-mappe[data-k="r"] .am-stage>.mappa-box,#app-mappe[data-k="m"] .am-stage>#rd-mappa{visibility:hidden;pointer-events:none}
+#app-mappe[data-k="r"] .am-m,#app-mappe[data-k="m"] .am-r,#app-mappe[data-k="m"] .am-piu{display:none}
+.am-stage .leaflet-top{top:calc(64px + env(safe-area-inset-top))!important}
+.am-stage .leaflet-control-attribution{font-size:9px}
+.am-chips{position:absolute;z-index:1000;top:calc(12px + env(safe-area-inset-top));left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:0 12px 4px;scrollbar-width:none}
+.am-chips::-webkit-scrollbar{display:none}
+.am-chips button{flex:none;height:40px;min-height:0;padding:0 14px;border:0;border-radius:20px;background:#fff;color:#15202e;font-size:14px;box-shadow:0 1px 3px rgba(21,32,46,.18)}
+.am-chips button[aria-pressed="true"]{background:#1f3f78;color:#fff;font-weight:600}
+.am-pann{position:absolute;z-index:1000;left:10px;right:10px;bottom:10px;background:#fff;border-radius:22px;padding:4px 14px 12px;box-shadow:0 2px 12px rgba(21,32,46,.16);max-height:58%;overflow-y:auto}
+.am-man{display:flex;justify-content:center;width:100%;min-height:22px;padding:6px 0;border:0;background:none;box-shadow:none}
+.am-man span{width:36px;height:4px;border-radius:2px;background:#cfd7e0}
+.am-riga{display:flex;align-items:center;gap:10px}
+.am-riga #rd-play{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#1f3f78;color:#fff;border:0;font-size:14px;font-weight:600}
+.am-riga .rd-tempo{flex:1;min-width:0;margin:0;flex-wrap:wrap;gap:0 8px}
+.am-riga .rd-tempo input{width:100%;max-width:none}
+.am-riga .rd-tempo span{min-width:0;font-size:14px}
+.am-pann .leg{font-size:12px;gap:2px 10px;margin:6px 0 0}
+.am-pann .leg .sw{width:14px;height:10px}
+.am-fonte{margin:6px 0 0;font-size:12px;color:#56616d}
+#app-mappe:not(.am-su) .am-fonte,#app-mappe:not(.am-su) .am-piu,#app-mappe:not(.am-su) .am-m .ctrl,#app-mappe:not(.am-su) .am-m .muni-info{display:none}
+#app-mappe:not(.am-su) .leg{max-height:20px;overflow:hidden}
+.am-piu .ctrl{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
+.am-piu #rd-play{display:none}
+.am-m .mappa-barra{position:static;transform:none;box-shadow:none;border:0;background:#f4f7fb;margin:0 auto 4px;width:max-content;max-width:100%}
+.am-m .ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.am-m .ctrl>label:first-child,.am-m #map-time-wrap{display:none}
+.am-m .ctrl select{min-height:36px}
+.am-m .muni-info:empty{display:none}
+.am-m .muni-info{margin-top:6px;font-size:14px}
+
+/* ---- Esperti: griglia ---- */
+html.app .app-esp{padding:4px 2px 8px}
+html.app .app-esp .tit-pagina{font-size:30px;margin:6px 4px 0}
+html.app .app-esp .app-sotto-t{margin:0 4px 12px}
+html.app .ae-griglia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html.app .ae-voce{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:128px;padding:12px;border:1px solid #e3e8ee;border-radius:18px;background:#fff;color:#15202e;text-align:left;box-shadow:none;font:inherit}
+html.app .ae-voce svg{width:100%;height:44px}
+html.app .ae-voce b{font-size:15px;line-height:1.2}
+html.app .ae-voce small{font-size:12px;color:#56616d;line-height:1.25;font-weight:400}
+.app-indietro{display:none}
+html.app.app-graf #v-det .app-indietro{display:block;padding:8px 4px 4px}
+html.app .app-indietro button{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:#e4ebf6;color:#1f3f78;font-weight:600;font-size:14px;box-shadow:none}
+html.app .app-indietro b{display:block;font-size:26px;margin:10px 2px 0}
+html.app.app-graf #v-det>section.app-sel>h2:first-child{display:none}
+html.app .app-rt-vuoto{margin:12px 0 0;background:#fff}
+html.app .app-rt-vuoto[hidden]{display:none}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -5432,8 +5527,98 @@ function initPerTe(){
   addEventListener('hashchange',()=>{if(location.hash==='#attivita')appProgrammi()});
   appProgrammi();
 }
+// ---------- Percorso: da/a in una scheda, poi mappa e "quando partire" ----------
+function initPercorso(){
+  const v=$('v-route');if(!v)return;
+  const h=v.querySelector('.tit-pagina');if(h)h.textContent='Percorso';
+  const f=$('rt-form'),c=f.querySelectorAll('.rt-campo');
+  const daa=document.createElement('div');daa.className='app-daa';f.prepend(daa);
+  daa.append(c[0],$('rt-inv'),c[1]);
+  c[0].querySelector('label').textContent='Da';c[1].querySelector('label').textContent='A';
+  const opz=document.createElement('button');opz.type='button';opz.className='app-opz';opz.setAttribute('aria-expanded','false');
+  const testoOpz=()=>{const m=f.querySelector('input[name="rt-mezzo"]:checked')?.parentElement?.textContent||'Auto',fin=$('rt-fin');opz.textContent=`${m.trim()} · aspetto fino a ${fin.options[fin.selectedIndex]?.text||''}`};
+  f.querySelector('.rt-mezzo').before(opz);f.addEventListener('change',testoOpz);testoOpz();
+  opz.addEventListener('click',()=>{const a=f.classList.toggle('app-opz-su');opz.setAttribute('aria-expanded',a)});
+  const es=$('rt-esito');es.prepend($('rt-mappa'));
+  const q=document.createElement('div');q.className='app-quando';
+  const h2=es.querySelector(':scope>h2');if(h2){h2.textContent='Quando partire';q.append(h2)}
+  q.append($('rt-frase'),$('rt-finestre'),$('rt-leg'));$('rt-mappa').after(q);
+  $('rt-da').placeholder='Da dove parti';$('rt-a').placeholder='Dove vai (comune o «via, comune»)';
+  const vu=document.createElement('p');vu.className='app-vuoto app-rt-vuoto';vu.textContent='Scrivi da dove parti e dove vai, anche fuori regione. Controlliamo pioggia, neve, ghiaccio e nebbia lungo la strada e ti diciamo a che ora conviene partire.';
+  v.querySelector('.blocco').append(vu);
+  new MutationObserver(()=>{vu.hidden=!es.hidden;if(!es.hidden)f.classList.remove('app-opz-su')}).observe(es,{attributes:true,attributeFilter:['hidden']});
+}
+// ---------- Mappe: a tutto schermo, con i tasti in alto e un pannello in basso ----------
+const AM_CHIPS=[['r','Radar'],['weather','Tempo'],['rain','Pioggia'],['temp','Temperatura'],['wind','Vento'],['gust','Raffiche']];
+let AM_K='r';
+function initMappe(){
+  const secR=$('rd-mappa')?.closest('section'),secM=$('mappa')?.closest('section');if(!secR||!secM)return;
+  const box=document.createElement('div');box.id='app-mappe';box.setAttribute('data-noswipe','');box.dataset.k='r';
+  box.innerHTML=`<div class="am-chips" role="group" aria-label="Cosa mostrare sulla mappa">${AM_CHIPS.map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k==='r'}">${t}</button>`).join('')}</div>
+<div class="am-stage"></div>
+<div class="am-pann"><button type="button" class="am-man" aria-expanded="false" aria-label="Mostra altre opzioni"><span></span></button><div class="am-r"></div><div class="am-m"></div><div class="am-piu"></div></div>`;
+  document.body.appendChild(box);
+  const st=box.querySelector('.am-stage'),R=box.querySelector('.am-r'),M=box.querySelector('.am-m'),P=box.querySelector('.am-piu');
+  const mb=secM.querySelector('.mappa-box');st.append($('rd-mappa'),mb);
+  const ctrlR=secR.querySelector('.ctrl'),tempo=secR.querySelector('.rd-tempo');
+  const riga=document.createElement('div');riga.className='am-riga';riga.append($('rd-play'),tempo);R.append(riga,$('rd-leg'),$('rd-avviso'));
+  const fonte=document.createElement('p');fonte.className='am-fonte';fonte.textContent='Radar della Protezione Civile, dati osservati ogni 5 minuti.';R.append(fonte);
+  P.append(ctrlR);
+  const barra=mb.querySelector('.mappa-barra');M.append(barra,secM.querySelector('.ctrl'),$('leg-mappa'),$('muni-info'));
+  const scegli=k=>{AM_K=k;box.dataset.k=k==='r'?'r':'m';box.querySelectorAll('.am-chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+    if(k!=='r'){const s=$('map-layer');if(s.value!==k){s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}))}}
+    setTimeout(()=>dispatchEvent(new Event('resize')),20)};
+  box.querySelector('.am-chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)scegli(b.dataset.k)});
+  const man=box.querySelector('.am-man');$('mappa').addEventListener('click',()=>setTimeout(()=>{if($('muni-info').textContent.trim()){box.classList.add('am-su');man.setAttribute('aria-expanded','true')}},250));
+  man.addEventListener('click',()=>{const a=box.classList.toggle('am-su');man.setAttribute('aria-expanded',a)});
+  let y0=null;const pn=box.querySelector('.am-pann');
+  pn.addEventListener('touchstart',e=>{y0=e.target.closest('input,select,button:not(.am-man)')?null:e.touches[0].clientY},{passive:true});
+  pn.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;const su=box.classList.contains('am-su');if((dy<-40&&!su)||(dy>40&&su&&pn.scrollTop<=0)){box.classList.toggle('am-su',dy<0);man.setAttribute('aria-expanded',dy<0)}},{passive:true});
+}
+// ---------- Esperti: una griglia di voci, ogni grafico si apre da solo ----------
+const AE=[['mod','Modelli sulla mappa','ICON-2I, ICON-EU, ECMWF e GFS fianco a fianco','#1f3f78','M2 34C20 30 30 12 48 16S80 34 100 20 126 10 138 14','M2 38C22 36 36 22 54 24S86 30 104 26 126 20 138 22'],
+ ['g-pioggia','Pioggia ogni 3 ore','Quantità e temporali, 72 ore','#2f7fd1','M8 42V30M24 42V18M40 42V26M56 42V8M72 42V22M88 42V34M104 42V14M120 42V28',''],
+ ['g-temp','Temperatura e vento','Ora per ora, 72 ore','#d63a2f','M2 30C16 14 28 10 40 18S62 38 76 28 98 8 112 14 130 30 138 28','M2 38C18 34 34 36 50 32S80 26 96 30 122 36 138 34'],
+ ['g-modelli','Confronto tra modelli','Pioggia accumulata da ogni modello','#6b4fb3','M2 40C30 38 50 30 70 22S110 8 138 6','M2 40C34 39 60 36 84 30S120 22 138 20'],
+ ['ens','Probabilità','Quante simulazioni superano le soglie','#1d6b3a','M2 40H22V30H42V12H62V20H82V34H102V26H122V38H138',''],
+ ['sp-box','Spaghi ensemble','Tutte le simulazioni, una per linea','#e06c00','M2 24C30 22 50 20 70 14S110 6 138 4','M2 24C30 26 54 28 76 34S112 40 138 42'],
+ ['sond-box',"Profilo dell'atmosfera",'Radiosondaggio previsto da ICON-2I','#0f7c86','M40 42C44 32 50 22 58 14S70 4 76 2','M24 42C30 34 34 26 40 18S54 6 60 2'],
+ ['allerte','Allerte','Bollettini della Protezione Civile','#c0392b','M70 6L104 40H36Z','']];
+let APP_GRAF=null;
+function aeSez(id){return id==='sp-box'||id==='sond-box'?$(id):$(id)?.closest('section')}
+function initEsperti(){
+  const v=$('v-mod');if(!v)return;
+  const d=document.createElement('div');d.className='app-esp';
+  d.innerHTML=`<h1 class="tit-pagina">Per appassionati</h1><p class="app-sotto-t">Tutti i dati dei modelli, senza filtri</p><div class="ae-griglia">${AE.map(([id,t,s,c,g1,g2])=>`<button type="button" class="ae-voce" data-ae="${id}"><svg viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true"><path d="${g1}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${g2?`<path d="${g2}" fill="none" stroke="#b7c3d1" stroke-width="1.8" stroke-linecap="round"/>`:''}</svg><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+  v.prepend(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ae]');if(!b)return;const id=b.dataset.ae;
+    if(id==='mod'){(d.nextElementSibling||v).scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(id==='allerte'){location.hash='allerte';return}
+    appGrafico(id)});
+  // barra per tornare alla griglia, in cima alla pagina dei grafici
+  const ind=document.createElement('div');ind.className='app-indietro';ind.innerHTML='<button type="button">‹ Per appassionati</button><b></b>';
+  $('v-det').prepend(ind);ind.querySelector('button').addEventListener('click',()=>{location.hash='modelli'});
+  document.querySelector('.app-nav a[data-v="dettagli"]')?.addEventListener('click',()=>{if(APP_GRAF&&location.hash==='#dettagli'){APP_GRAF=null;document.documentElement.classList.remove('app-graf');appVistaMappe();scrollTo({top:0})}});
+}
+function appGrafico(id){
+  APP_GRAF=id;document.querySelectorAll('#v-det .app-sel').forEach(x=>x.classList.remove('app-sel'));
+  const s=aeSez(id);if(s)s.classList.add('app-sel');
+  document.querySelector('#v-det .app-indietro b').textContent=AE.find(x=>x[0]===id)?.[1]||'';
+  document.documentElement.classList.toggle('app-graf-nd',!s||s.hidden);
+  document.documentElement.classList.add('app-graf');document.documentElement.classList.remove('app-sulla-mappa');
+  if(location.hash!=='#dettagli')location.hash='dettagli';
+  scrollTo({top:0});setTimeout(()=>{try{tutto()}catch(e){}},80);
+}
+function appVistaMappe(){
+  const v=location.hash.slice(1);
+  if(v!=='dettagli'){APP_GRAF=null;document.documentElement.classList.remove('app-graf')}
+  const m=v==='dettagli'&&!APP_GRAF;document.documentElement.classList.toggle('app-sulla-mappa',m);
+  if(m)setTimeout(()=>dispatchEvent(new Event('resize')),80);
+  document.querySelectorAll('.app-nav a').forEach(a=>{const on=a.dataset.v===(APP_GRAF?'modelli':v==='allerte'?'previsioni':v||'previsioni');a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
 initApp();
-if(APP_ON)try{initPerTe()}catch(e){console.error(e)}
+if(APP_ON)for(const f of[initPerTe,initPercorso,initMappe,initEsperti])try{f()}catch(e){console.error(e)}
+if(APP_ON){addEventListener('hashchange',appVistaMappe);appVistaMappe()}
 
 }
 </script>
