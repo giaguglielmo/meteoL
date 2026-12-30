@@ -650,7 +650,7 @@ p.nota.chiusa{display:none}
 @media (max-width:760px){.mo-mappe.mo-uno .mo-etich{top:136px}}
 
 /* ===================== versione app (html.app) ===================== */
-.app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.gtile .gr{display:none}
+.app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
 html.app{background:#eef2f7}
 html.app body{background:#eef2f7;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 html.app body.app-bloccato{overflow:hidden}
@@ -755,6 +755,95 @@ html.app #f-luoghi-cerca .cerca-comune{max-width:none;flex:none}
 html.app #f-luoghi-cerca .sugg-float{position:static;box-shadow:none;border-radius:14px;margin-top:6px}
 html.app #f-imp footer.piede{margin:16px 0 0;padding:0 4px;font-size:13px;background:transparent;border:0}
 
+/* ---- Home compatta, come nelle bozze ---- */
+html.app #v-home{display:flex;flex-direction:column}
+html.app #v-home>*{order:5}
+html.app #v-home>#banner-allerta{order:0}html.app #v-home>.eroe{order:1}html.app #v-home>#h-sapere{order:2}
+html.app #v-home>#h-evento{order:3}html.app #v-home>section.compatto:not(#h-evento){order:4}
+html.app #h-radar,html.app .tessere,html.app #h-festa{display:none!important}
+html.app .eroe{padding-bottom:clamp(74px,22vw,110px)}
+html.app .eroe-linea svg{height:clamp(80px,24vw,120px)}
+html.app .eroe-velo{background:linear-gradient(180deg,rgba(8,22,48,.40) 0%,rgba(8,22,48,.22) 60%,rgba(8,22,48,.05) 100%)}
+html.app .eroe .ora-adesso{margin-top:6px;justify-content:space-between;align-items:center}
+html.app .eroe .ora-adesso svg{display:block;order:2;width:96px;height:96px;flex:none;filter:drop-shadow(0 2px 6px rgba(0,15,40,.35))}
+html.app .eroe .ora-adesso>div{flex-direction:column;align-items:flex-start;gap:2px}
+html.app .eroe .ora-adesso .gradi{font-size:76px}
+html.app .eroe .ora-adesso small{font-size:19px}
+html.app .eroe .sotto-frase{font-size:14.5px;margin-top:2px}
+html.app .eroe .frase{font-size:17px;font-weight:600;margin-top:8px}
+html.app .app-radar{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px 5px 9px;border-radius:16px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-size:14px;line-height:1.3;text-shadow:none;max-width:100%}
+html.app .app-radar[hidden]{display:none}
+html.app .app-radar svg{width:16px;height:16px;flex:none;color:#bfe0ff}
+html.app #h-sapere{margin:0 0 4px}
+html.app #h-sapere li{font-size:14px;padding:6px 12px}
+/* il tuo programma: una scheda breve */
+html.app #h-evento{padding:8px 12px}
+html.app #h-evento .tit-riga{margin:0}
+html.app #h-evento .tit-piccolo{font-size:13px;color:#56616d;margin:0}
+html.app #h-evento .vai-radar{font-size:13px}
+html.app #h-ev-lista .ev-card{border:0;padding:0;margin:4px 0 0;background:transparent;box-shadow:none}
+html.app #h-ev-lista .ev-card>p:not(.ev-mini-tit),html.app #h-ev-lista .ev-motivi,html.app #h-ev-lista .ev-nuovo.sec,html.app #h-ev-lista .ev-card ul,html.app #h-ev-lista .ev-card .nota{display:none}
+html.app #h-ev-lista .ev-mini-tit{margin:0;font-size:15px}
+html.app #h-ev-lista .ev-verdetto{margin:4px 0 0;display:flex;align-items:center;gap:8px}
+html.app #h-ev-lista .ev-apri{min-height:32px;padding:0;border:0;background:none;color:#1f3f78;font-weight:700;font-size:14px;box-shadow:none}
+html.app #h-ev-lista .ev-invito{font-size:14px;margin:4px 0}
+html.app #h-ev-lista .ev-h+.ev-h{border-top:1px solid #e6ebf1;margin-top:6px;padding-top:6px}
+/* prossime ore: una fila compatta */
+html.app #h-nastro{grid-auto-columns:52px;padding-bottom:2px}
+html.app #h-nastro .ora{grid-template-rows:18px 30px 24px 16px;border-radius:14px;padding:4px 0}
+html.app #h-nastro .ora .g{display:none}
+html.app #h-nastro .ora .barra-p{display:none}
+html.app #h-nastro .ora .mm{font-size:11px}
+html.app #h-nastro .ora.adesso-col{background:#eef3fa}
+html.app #h-nastro-info{display:none}
+html.app #h-nastro-info.pieno{display:flex}
+html.app #v-home .compatto .tit-piccolo{display:none}
+html.app #v-home #h-evento .tit-piccolo{display:block}
+html.app #v-home>.dettagli-prev{order:6}
+html.app .eroe{padding-bottom:clamp(60px,17vw,84px)}
+html.app .eroe-linea svg{height:clamp(66px,19vw,92px)}
+html.app .eroe .ora-adesso .gradi{font-size:66px}
+html.app .eroe .ora-adesso svg{width:84px;height:84px}
+html.app .eroe .frase{font-size:16px;margin-top:6px}
+html.app #h-ev-lista .ev-mini-tit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.app #h-ev-lista .ev-apri{display:none}
+html.app #h-ev-lista .ev-card{cursor:pointer}
+html.app #h-ev-lista .ev-verdetto .att-voto{padding:2px 10px;font-size:13px}
+html.app #h-nastro{scrollbar-width:none}
+html.app #h-nastro::-webkit-scrollbar{display:none}
+html.app #h-nastro .ora.notte{background:transparent}
+html.app #h-nastro .ora.adesso-col{background:#eef3fa}
+html.app .gtile{min-height:36px;padding:2px}
+html.app .blocco.compatto{padding:8px 10px}
+
+/* ---- Per te ---- */
+html.app #v-att .tit-pagina{margin:6px 0 0;font-size:30px}
+html.app .app-sotto-t{margin:0 0 10px;color:#56616d;font-size:15px}
+html.app .app-riga-t{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+html.app .app-riga-t h2,html.app .app-att-t{margin:0;font-size:18px}
+html.app .app-att-t{margin:16px 0 8px}
+html.app .app-nuovo{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:#1f3f78;color:#fff;font-weight:700;font-size:14px;box-shadow:none}
+html.app .app-prog{position:relative;background:#f4f7fb;border-radius:16px;padding:10px 44px 10px 12px;margin-bottom:8px;cursor:pointer}
+html.app .app-prog .ev-card{border:0;padding:0;margin:0;background:transparent;box-shadow:none}
+html.app .app-prog .ev-card>p:not(.ev-mini-tit),html.app .app-prog .ev-motivi,html.app .app-prog .ev-apri,html.app .app-prog ul,html.app .app-prog .nota{display:none}
+html.app .app-prog .ev-mini-tit{margin:0;font-size:15px}
+html.app .app-prog .ev-verdetto{margin:4px 0 0;display:flex;align-items:center;gap:8px}
+html.app .app-rip{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:#1f3f78;background:#e4ebf6;border-radius:10px;padding:1px 8px}
+html.app .app-prog-x{position:absolute;right:6px;top:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:16px;background:transparent;color:#56616d;font-size:22px;box-shadow:none}
+html.app .app-vuoto{background:#f4f7fb;border-radius:16px;padding:12px;font-size:14px;color:#3b4652;margin:0 0 8px}
+html.app #ev-box{border:0;background:#f4f7fb;border-radius:18px;padding:12px;margin:0 0 4px}
+html.app #ev-box.app-chiuso .ev-testa,html.app #ev-box.app-chiuso #ev-form,html.app #ev-box.app-chiuso #ev-salvati{display:none}
+html.app #ev-box .ev-testa .ev-tit{font-size:17px}
+html.app #ev-box .ev-salvati{display:none}
+html.app #ev-box.app-chiuso:has(#ev-esito:empty){display:none}
+html.app #v-att .att-griglia{gap:8px}
+html.app #v-att .segs{margin-bottom:8px}
+/* ---- Percorso, Mappe, Esperti: meno testo, più spazio ---- */
+html.app #v-route .intro,html.app #v-det .intro,html.app #v-mod .intro{display:none}
+html.app .tit-pagina{font-size:28px;margin-top:6px}
+html.app #v-route .blocco,html.app #v-det .blocco,html.app #v-mod .blocco,html.app #v-all .blocco{padding:12px}
+html.app .leaflet-container{border-radius:16px}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -837,6 +926,7 @@ var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: sta
       <div class="ora-adesso" id="h-ora"></div>
       <p class="sotto-frase" id="h-sotto"></p>
       <h1 class="frase" id="h-frase">Carico le previsioni…</h1>
+      <a class="app-radar" id="app-radar" href="#dettagli" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg><span id="app-radar-t"></span></a>
     </div>
   </section>
   <ul class="da-sapere" id="h-sapere"></ul>
@@ -1052,6 +1142,7 @@ var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: sta
       <label>Cosa<select id="ev-tipo"></select></label>
       <label class="ev-dove">Dove<input id="ev-luogo" type="text" placeholder="Comune, municipio o quartiere" aria-autocomplete="list"><div id="ev-sugg" class="sugg sugg-float" role="listbox"></div></label>
       <label>Giorno<input id="ev-data" type="date"></label>
+      <label>Ripeti<select id="ev-rip"><option value="">Una volta</option><option value="s">Ogni settimana, stesso giorno</option><option value="g">Ogni giorno</option></select></label>
       <label>Dalle<input id="ev-da" type="time" value="15:00" step="900"></label>
       <label>Alle<input id="ev-a" type="time" value="18:00" step="900"></label>
       <button type="submit" class="ev-vai">Prepara la previsione</button>
@@ -2903,15 +2994,25 @@ ${C.length?`<ul class="att-come">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
 }
 // ---------- eventi salvati ----------
 function evSalvati(){try{return JSON.parse(localStorage.getItem('meteol:eventi')||'[]')}catch(e){return[]}}
+// un programma che si ripete (ogni settimana o ogni giorno) vale per la sua prossima volta
+function evProssimo(e){
+  if(!e?.rip)return e;const[Y,M,D]=e.data.split('-').map(Number),base=new Date(Y,M-1,D),ora=new Date();
+  const[hA,mA]=(e.a||'23:59').split(':').map(Number);let d=giorno(0);
+  for(let k=0;k<15;k++){const g=addH(d,24*k),fine=new Date(g.getFullYear(),g.getMonth(),g.getDate(),hA,mA||0);
+    if(fine<ora||g<new Date(base.getFullYear(),base.getMonth(),base.getDate()))continue;
+    if(e.rip==='g'||g.getDay()===base.getDay())return{...e,data:iso(g)}}
+  return e;
+}
+const evRipTesto=e=>e.rip==='g'?'ogni giorno':e.rip==='s'?'ogni '+GG[(()=>{const[Y,M,D]=e.data.split('-').map(Number);return new Date(Y,M-1,D).getDay()})()]:'';
 function evSalva(L){try{localStorage.setItem('meteol:eventi',JSON.stringify(L.slice(0,6)))}catch(e){}EVH.chiave=''}
 function evRenderSalvati(){
   const el=$('ev-salvati');if(!el)return;const oggi=giorno(0).getTime();
-  const L=evSalvati().filter(e=>new Date(e.data+'T23:59').getTime()>=oggi);evSalva(L);
-  el.innerHTML=L.length?'<span>I tuoi eventi:</span>'+L.map((e,i)=>{const[Y,M,D]=e.data.split('-').map(Number),d=new Date(Y,M-1,D);
-    return`<span class="ev-chip"><button type="button" data-ev="${i}">${esc((EV_TIPI.find(t=>t.id===e.tipo)||EV_TIPI[0]).nome)} · ${esc(e.luogo.nome)} · ${GG[d.getDay()].slice(0,3)} ${d.getDate()}, ${e.da}</button><button type="button" class="x" data-del="${i}" aria-label="Togli questo evento">×</button></span>`}).join(''):'';
+  const L=evSalvati().filter(e=>e.rip||new Date(e.data+'T23:59').getTime()>=oggi);evSalva(L);
+  el.innerHTML=L.length?'<span>I tuoi eventi:</span>'+L.map((e0,i)=>{const e=evProssimo(e0),[Y,M,D]=e.data.split('-').map(Number),d=new Date(Y,M-1,D);
+    return`<span class="ev-chip"><button type="button" data-ev="${i}">${esc((EV_TIPI.find(t=>t.id===e.tipo)||EV_TIPI[0]).nome)} · ${esc(e.luogo.nome)} · ${e.rip?evRipTesto(e0)+', ':GG[d.getDay()].slice(0,3)+' '+d.getDate()+', '}${e.da}</button><button type="button" class="x" data-del="${i}" aria-label="Togli questo evento">×</button></span>`}).join(''):'';
 }
-function evDalForm(){return{tipo:$('ev-tipo').value,luogo:EV.luogo,data:$('ev-data').value,da:$('ev-da').value||'15:00',a:$('ev-a').value||'18:00'}}
-function evMetti(e){$('ev-tipo').value=e.tipo;EV.luogo=e.luogo;$('ev-luogo').value=e.luogo.nome;$('ev-data').value=e.data;$('ev-da').value=e.da;$('ev-a').value=e.a}
+function evDalForm(){const q={tipo:$('ev-tipo').value,luogo:EV.luogo,data:$('ev-data').value,da:$('ev-da').value||'15:00',a:$('ev-a').value||'18:00'},r=$('ev-rip')?.value;if(r)q.rip=r;return q}
+function evMetti(e){$('ev-tipo').value=e.tipo;EV.luogo=e.luogo;$('ev-luogo').value=e.luogo.nome;$('ev-data').value=e.data;$('ev-da').value=e.da;$('ev-a').value=e.a;if($('ev-rip'))$('ev-rip').value=e.rip||''}
 function initEvento(){
   const f=$('ev-form');if(!f)return;
   $('ev-tipo').innerHTML=EV_TIPI.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('');
@@ -2939,11 +3040,11 @@ function initEvento(){
     const q=evDalForm();
     // salva (senza doppioni) e prepara la previsione
     const L=evSalvati().filter(x=>!(x.tipo===q.tipo&&x.luogo.id===q.luogo.id&&x.data===q.data&&x.da===q.da));L.unshift(q);evSalva(L);evRenderSalvati();
-    evPrevedi(q).catch(err=>{console.error(err);$('ev-esito').innerHTML='<p class="nota sempre">Previsione non disponibile in questo momento.</p>'});
+    evPrevedi(evProssimo(q)).catch(err=>{console.error(err);$('ev-esito').innerHTML='<p class="nota sempre">Previsione non disponibile in questo momento.</p>'});
   });
   $('ev-salvati').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=evSalvati();
     if(b.dataset.del!=null){L.splice(+b.dataset.del,1);evSalva(L);evRenderSalvati();return}
-    const x=L[+b.dataset.ev];if(!x)return;evMetti(x);evPrevedi(x).catch(()=>{})});
+    const x=L[+b.dataset.ev];if(!x)return;evMetti(x);evPrevedi(evProssimo(x)).catch(()=>{})});
   evRenderSalvati();
 }
 // il luogo proposto è quello aperto nel sito, finché l'utente non ne sceglie un altro
@@ -2953,7 +3054,7 @@ function evAggiornaLuogo(){const inp=$('ev-luogo');if(!inp||EV.luogo&&EV.scelto)
 const EVH={chiave:'',quando:0};
 function renderHomeEventi(forza=false){
   const box=$('h-ev-lista');if(!box)return;
-  const oggi=giorno(0).getTime(),L=evSalvati().filter(e=>new Date(e.data+'T23:59').getTime()>=oggi)
+  const oggi=giorno(0).getTime(),L=evSalvati().map(evProssimo).filter(e=>new Date(e.data+'T23:59').getTime()>=oggi)
     .sort((a,b)=>(a.data+a.da).localeCompare(b.data+b.da)).slice(0,2);
   const k=JSON.stringify(L);if(!forza&&k===EVH.chiave&&Date.now()-EVH.quando<10*6e4)return;EVH.chiave=k;EVH.quando=Date.now();
   if(!L.length){box.innerHTML=`<p class="ev-invito">Un matrimonio, una grigliata, una gita o una partita? Scegli luogo, giorno e orario: ti diciamo che tempo farà, con i consigli e quanto è affidabile la previsione, fino a 15 giorni prima.</p><button type="button" class="ev-vai ev-nuovo">Prepara la previsione del tuo evento</button>`;return}
@@ -5301,9 +5402,38 @@ function initApp(){
   // la testata segue il luogo caricato
   const vecchia=caricaLuogo;
   caricaLuogo=async function(loc){const r=vecchia.apply(this,arguments);appTestata();if(APP_FOGLIO?.id==='f-luoghi')appChiudi();return r};
+  // il tuo evento nella Home: si tocca tutta la scheda
+  $('h-ev-lista').addEventListener('click',e=>{if(e.target.closest('button,a'))return;const c=e.target.closest('.ev-h');c?.querySelector('.ev-apri')?.click()});
+  // la frase del radar diventa una riga nel cielo
+  const rf=$('h-radar-frase'),pill=()=>{const t=(rf?.textContent||'').trim(),vis=!$('h-radar').hidden&&t;$('app-radar').hidden=!vis;if(vis)$('app-radar-t').textContent=t.replace(/\s*Le più vicine.*$/,'').replace(/^Nessuna precipitazione in arrivo nella prossima ora\.?$/,'Asciutto nella prossima ora, dal radar')};
+  if(rf)new MutationObserver(pill).observe(rf,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(pill).observe($('h-radar'),{attributes:true,attributeFilter:['hidden']});pill();
   appTestata();
 }
+// ---------- Per te: i tuoi programmi in cima, il modulo solo quando serve ----------
+function appProgrammi(){
+  const box=$('app-prog');if(!box)return;const oggi=giorno(0).getTime();
+  const L=evSalvati().map((e,i)=>({e0:e,e:evProssimo(e),i})).filter(x=>new Date(x.e.data+'T23:59').getTime()>=oggi).sort((a,b)=>(a.e.data+a.e.da).localeCompare(b.e.data+b.e.da));
+  if(!L.length){box.innerHTML='<p class="app-vuoto">Aggiungi un programma: una partita, una corsa che fai ogni settimana, un viaggio. Ti diciamo che tempo farà, ora per ora, e se conviene.</p>';return}
+  box.innerHTML=L.map(x=>`<div class="app-prog" data-i="${x.i}"><div class="app-prog-c"></div>${x.e0.rip?`<span class="app-rip">${esc(evRipTesto(x.e0))}</span>`:''}<button type="button" class="app-prog-x" data-del="${x.i}" aria-label="Togli questo programma">×</button></div>`).join('');
+  L.forEach(x=>{const el=box.querySelector(`[data-i="${x.i}"] .app-prog-c`);evPrevedi(x.e,el,true).catch(()=>{el.textContent=''})});
+}
+function initPerTe(){
+  const sez=$('v-att')?.querySelector('.blocco');if(!sez)return;
+  const h=sez.querySelector('.tit-pagina');if(h)h.textContent='Per te';
+  const testa=document.createElement('div');testa.className='app-prog-testa';
+  testa.innerHTML='<p class="app-sotto-t">Il meteo dei tuoi programmi, ora per ora</p><div class="app-riga-t"><h2>I tuoi programmi</h2><button type="button" class="app-nuovo" id="app-nuovo">+ Nuovo</button></div><div id="app-prog"></div><h2 class="app-att-t">Oggi è il momento giusto per</h2>';
+  h.after(testa);
+  const box=$('ev-box');box.classList.add('app-chiuso');testa.insertBefore(box,testa.querySelector('.app-att-t'));
+  $('app-nuovo').addEventListener('click',()=>{box.classList.toggle('app-chiuso');if(!box.classList.contains('app-chiuso'))setTimeout(()=>$('ev-luogo')?.focus(),50)});
+  $('app-prog').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const L=evSalvati();L.splice(+d.dataset.del,1);evSalva(L);evRenderSalvati();return}
+    const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;box.classList.remove('app-chiuso');evMetti(q);evPrevedi(evProssimo(q)).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
+  const vecchiaS=evSalva;evSalva=function(L){vecchiaS(L);setTimeout(appProgrammi,0)};
+  addEventListener('hashchange',()=>{if(location.hash==='#attivita')appProgrammi()});
+  appProgrammi();
+}
 initApp();
+if(APP_ON)try{initPerTe()}catch(e){console.error(e)}
 
 }
 </script>
