@@ -1087,6 +1087,23 @@ html.app .tp-t{font-size:16px;font-weight:600;padding-top:6px}
 .am-al-righe{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 #app-mappe:not(.am-su) #af-al-fonte,#app-mappe:not(.am-su) #af-al-info:empty{display:none}
 
+/* ---- niente zoom della pagina nell'app ---- */
+html.app{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html.app #app-mappe .am-chips,html.app #app-mappe .am-pann{touch-action:manipulation}
+html.app input,html.app select,html.app textarea{font-size:16px!important}
+/* ---- Mappe: pioggia per intervallo ---- */
+.am-dur{display:none;gap:6px;margin-top:8px;flex-wrap:wrap}
+#app-mappe.am-pioggia .am-dur{display:flex}
+.am-dur button{min-height:34px;padding:0 12px;border:1px solid #c5cfdb;border-radius:17px;background:#fff;color:#15202e;font-size:13px;box-shadow:none}
+.am-dur button[aria-pressed="true"]{background:#1f3f78;border-color:#1f3f78;color:#fff;font-weight:600}
+/* ---- Esperti: temperatura e vento separati ---- */
+html.app.app-graf[data-graf="g-temp"] #leg-vento,html.app.app-graf[data-graf="g-temp"] #g-vento{display:none}
+html.app.app-graf[data-graf="g-vento"] #leg-temp,html.app.app-graf[data-graf="g-vento"] #g-temp{display:none}
+/* ---- spaghi: modello, corsa e luogo in vista ---- */
+.sp-testa{margin:8px 0 2px;padding:8px 12px;border-radius:12px;background:#eef3fa;color:#1f3f78;font-size:14px;line-height:1.35}
+.sp-testa:empty{display:none}
+html.app .app-imp-nota{display:block;font-size:12px;color:#56616d;margin:4px 2px 0;font-weight:400}
+
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .installa:hover{background:#fff6d6}.installa:focus-visible{outline:3px solid var(--giallo);outline-offset:2px}
@@ -1108,7 +1125,9 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 try{if(/[?&]app=0\b/.test(q))localStorage.removeItem('meteol:app');else if(/[?&]app\b/.test(q))localStorage.setItem('meteol:app','1')}catch(e){}
 var f=false;try{f=localStorage.getItem('meteol:app')==='1'}catch(e){}
 // nell'app installata si apre sempre la versione app
-var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)))d.classList.add('app')})();
+var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches))){d.classList.add('app');
+/* nell'app la pagina non si ingrandisce: niente zoom con il doppio tocco o sui campi, che sposterebbe la barra in basso */
+var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')}})();
 </script>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
 <header class="top">
@@ -1348,6 +1367,7 @@ var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: sta
   <p class="nota">Ogni linea sottile è una simulazione del modello: più sono vicine, più la previsione è sicura. Il run ufficiale è la corsa ad alta risoluzione che il centro meteo pubblica come previsione principale; il controllo è la simulazione d'insieme senza perturbazioni.</p>
   <div class="segs" id="sp-mod" role="group" aria-label="Modello"></div>
   <div class="segs" id="sp-var" role="group" aria-label="Grandezza"></div>
+  <p class="sp-testa" id="sp-testa" aria-live="polite"></p>
   <div class="sp-sint" id="sp-sint" aria-live="polite"></div>
   <div class="sp-leg" id="sp-leg"></div>
   <div class="sp-wrap"><svg class="ch" id="sp-chart" height="340" aria-describedby="sp-nota"></svg><div class="sp-tip" id="sp-tip" hidden></div></div>
@@ -3978,7 +3998,7 @@ async function renderSpaghi(){
   $('sp-mod').innerHTML=SP_MODELLI.map(([m,n])=>`<button type="button" class="seg${m===SP.mod?' on':''}" data-m="${m}" aria-pressed="${m===SP.mod}">${n}</button>`).join('');
   $('sp-var').innerHTML=SP_VAR.map(([v,n])=>`<button type="button" class="seg${v===SP.var?' on':''}" data-v="${v}" aria-pressed="${v===SP.var}">${n}</button>`).join('');
   const svg=$('sp-chart'),nota=$('sp-nota'),info=SP_MODELLI.find(x=>x[0]===SP.mod),vv=SP_VAR.find(x=>x[0]===SP.var);
-  nota.textContent=`Carico ${info[1]}…`;$('sp-sint').innerHTML='';
+  nota.textContent=`Carico ${info[1]}…`;$('sp-sint').innerHTML='';if($('sp-testa'))$('sp-testa').textContent=`${info[1]} · ${S.loc?.nome||''}`;
   let j;try{j=await spCarica(SP.mod)}catch(e){if(info[0]!==SP.mod)return;svg.innerHTML='';$('sp-leg').innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento: i dati elaborati da MeteoL arrivano con il prossimo aggiornamento.`;return}
   if(info[0]!==SP.mod||vv[0]!==SP.var)return;
   const{T,M}=spSerie(j,SP.var);if(T.length<2||!M.length){svg.innerHTML='';nota.textContent='Dati non disponibili.';return}
@@ -4036,6 +4056,7 @@ async function renderSpaghi(){
   spLegenda(CL,U,SP_DET[SP.mod]?.[1],!!c);
   try{$('sp-sint').innerHTML=spRiassunto(SP.var,T,M,q10,q50,q90,okCL?CL:null,info[1])}catch(e){console.error(e);$('sp-sint').innerHTML=''}
   const fine=new Date(T.at(-1));
+  {const r=j._run?new Date(j._run):null,st=$('sp-testa');if(st)st.innerHTML=`<b>${esc(info[1])}</b>${r?` · run delle ${String(r.getUTCHours()).padStart(2,'0')} UTC del ${r.getUTCDate()}/${r.getUTCMonth()+1}`:''} · <b>${esc(S.loc.nome)}</b>${S.loc.comune&&S.loc.comune!==S.loc.nome?', '+esc(S.loc.comune):''}`}
   const fonte=j._mio?` ${SP_FONTE[SP_MIO[SP.mod]]} elaborati da MeteoL, run delle ${String(new Date(j._run).getUTCHours()).padStart(2,'0')} UTC, un valore ogni 6 ore.`:'';
   nota.textContent=`${j._mio?info[2].replace(/\d+ simulazioni/,M.length+' simulazioni'):info[2]}.${fonte} Punto centrale ${S.loc.punto?'del punto scelto':'dell\'area'}; dati fino a ${GG[fine.getDay()]} ${fine.getDate()}. ${SP.var==='precipitation'?'Ogni linea somma la precipitazione dall\'inizio del grafico. ':''}Più le linee sono vicine, più la previsione è affidabile.${CL?' In verde il clima 1991-2020 dello stesso periodo: linea tratteggiata la media, fascia i valori normali (8 anni su 10), dalla rianalisi NCEP/NCAR della NOAA.':''}`;
 }
@@ -5742,10 +5763,11 @@ function initPerTe(){
   h.after(testa);testa.querySelector('.app-pill-riga').appendChild(appPill());
   // importare un evento dal calendario (file .ics, quello che si condivide o si esporta da un invito)
   const imp=document.createElement('div');imp.className='app-imp-cal';
-  imp.innerHTML='<label class="app-imp-b"><input type="file" accept=".ics,text/calendar" id="app-ics" hidden>Importa dal calendario (.ics)</label>';
+  imp.innerHTML='<label class="app-imp-b"><input type="file" accept=".ics,text/calendar" id="app-ics" hidden>Importa un evento da file (.ics)</label>';
   testa.querySelector('#app-prog').after(imp);
+  imp.insertAdjacentHTML('beforeend','<small class="app-imp-nota">Dal telefono si sceglie un file: per esempio l\'allegato .ics di un invito ricevuto via mail, o un evento esportato da Google Calendar. Il calendario dell\'iPhone non si può leggere da qui.</small>');
   const pa=document.createElement('div');pa.className='app-pill-riga';pa.appendChild(appPill());testa.querySelector('.app-att-t').after(pa);
-  const imp2=document.createElement('label');imp2.className='app-imp-b app-imp-form';imp2.innerHTML='<input type="file" accept=".ics,text/calendar" hidden>Importa da un evento del calendario';
+  const imp2=document.createElement('label');imp2.className='app-imp-b app-imp-form';imp2.innerHTML='<input type="file" accept=".ics,text/calendar" hidden>Importa un evento da file (.ics)';
   $('ev-form').before(imp2);imp2.querySelector('input').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
     try{await appImportaIcs(await f.text(),box)}catch(err){$('ev-esito').innerHTML='<p class="nota sempre">Non riesco a leggere questo file del calendario.</p>'}});
   $('app-ics').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
@@ -5805,7 +5827,8 @@ function appPercorso(){
   renderPercorso=function(){const r=vecchioRender.apply(this,arguments);try{appTappe()}catch(err){console.error(err)}return r};
 }
 // ---------- Mappe: a tutto schermo, con i tasti in alto e un pannello in basso ----------
-const AM_CHIPS=[['r','Radar'],['p','Pioggia'],['t','Temperatura'],['w','Vento'],['c','Nuvole'],['n','Neve'],['g','Raffiche'],['pc','Pioggia 24 ore'],['al','Allerte']];
+const AM_CHIPS=[['r','Radar'],['pc','Pioggia'],['t','Temperatura'],['t8','T 850 hPa'],['t5','T 500 hPa'],['w','Vento'],['g','Raffiche'],['c','Nuvole'],['n','Neve'],['al','Allerte']];
+const AF_DUR=[3,6,12,24];
 const AF_MOD=[['icon2i','ICON-2I'],['iconeu','ICON-EU'],['ecmwf','ECMWF'],['gfs','GFS']];
 let AM_K='r';
 function initMappe(){
@@ -5815,6 +5838,7 @@ function initMappe(){
 <div class="am-stage"><div id="am-campo"></div></div>
 <div class="am-pann"><button type="button" class="am-man" aria-expanded="false" aria-label="Mostra altre opzioni"><span></span></button><div class="am-luogo"></div><div class="am-r"></div>
 <div class="am-m"><div class="am-tempo"><button type="button" class="am-fr" id="af-prev" aria-label="Ora precedente">‹</button><button type="button" class="am-fr am-play" id="af-play" aria-label="Anima">▶</button><span id="af-ora" aria-live="polite"></span><button type="button" class="am-fr" id="af-next" aria-label="Ora successiva">›</button></div>
+<div class="am-dur" id="af-dur" role="group" aria-label="Pioggia caduta in">${AF_DUR.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===6}">${d} ore</button>`).join('')}</div>
 <div class="am-leg" id="af-leg"></div><div class="am-val" id="af-val" aria-live="polite"></div><div class="am-mod" role="group" aria-label="Modello" id="af-mod"></div><p class="am-fonte" id="af-fonte"></p></div>
 <div class="am-al" id="af-al"><div class="am-alg" role="group" aria-label="Giorno"><button type="button" data-g="0" aria-pressed="true">Oggi</button><button type="button" data-g="1" aria-pressed="false">Domani</button></div>
 <div class="am-al-leg"><span><i style="background:#9fd6ad"></i>nessuna</span><span><i style="background:#ffe94d"></i>gialla</span><span><i style="background:#ff9f1c"></i>arancione</span><span><i style="background:#e53935"></i>rossa</span></div>
@@ -5831,7 +5855,8 @@ function initMappe(){
   const man=box.querySelector('.am-man');
   const apri=a=>{box.classList.toggle('am-su',a);man.setAttribute('aria-expanded',a)};
   const scegli=k=>{AM_K=k;box.dataset.k=k==='r'?'r':'m';box.querySelectorAll('.am-chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-    box.classList.toggle('am-allerte',k==='al');
+    box.classList.toggle('am-allerte',k==='al');box.classList.toggle('am-pioggia',k==='pc');
+    if(k==='pc'&&!AF.durOk){AF.durOk=true;MO.dur.pc=6}
     if(k!=='r'){AF.modo=k==='al'?'al':'campo';if(k!=='al')AF.v=k;afAvvia()}
     for(const t of[20,400,1500])setTimeout(()=>dispatchEvent(new Event('resize')),t)};
   box.querySelector('.am-chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)scegli(b.dataset.k)});
@@ -5843,6 +5868,7 @@ function initMappe(){
   $('af-play').addEventListener('click',()=>{if(AF.play){afFerma();return}const Lt=afTempi();if(Lt.indexOf(AF.T)>=Lt.length-1&&Lt.length){AF.T=Lt[0];afDisegna()}
     $('af-play').textContent='❚❚';$('af-play').setAttribute('aria-label','Ferma');AF.play=setInterval(()=>{if(!afPasso(1))afFerma()},1000)});
   $('af-mod').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;AF.mod=b.dataset.m;afFerma();afScegliT();afLimiti();afDisegna()});
+  $('af-dur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;MO.dur.pc=+b.dataset.d;$('af-dur').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b));afFerma();afDisegna()});
   $('af-al').querySelector('.am-alg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;AF.alG=+b.dataset.g;$('af-al').querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));afAllerte()});
   addEventListener('hashchange',()=>{if(location.hash!=='#dettagli')afFerma()});
 }
@@ -5892,16 +5918,16 @@ function afScegliT(){const Lt=afTempi();if(!Lt.length){AF.T=null;return}const re
 function afPasso(d){const Lt=afTempi(),k=Lt.indexOf(AF.T)+d;if(k<0||k>=Lt.length)return false;AF.T=Lt[k];afDisegna();return true}
 function afFerma(){if(AF.play){clearInterval(AF.play);AF.play=null;const b=$('af-play');if(b){b.textContent='▶';b.setAttribute('aria-label','Anima')}}}
 function afLegenda(v){
-  if(v==='t'){const GS=MO_GRAD.t,a=GS[0][0],b=GS.at(-1)[0],g=GS.map(([t,c])=>`rgb(${c}) ${((t-a)/(b-a)*100).toFixed(1)}%`).join(',');return`<div class="am-grad"><span>${a}°</span><i style="background:linear-gradient(90deg,${g})"></i><span>${b}°</span></div>`}
+  if(MO_GRAD[v]){const GS=MO_GRAD[v],a=GS[0][0],b=GS.at(-1)[0],g=GS.map(([t,c])=>`rgb(${c}) ${((t-a)/(b-a)*100).toFixed(1)}%`).join(',');return`<div class="am-grad"><span>${a}°</span><i style="background:linear-gradient(90deg,${g})"></i><span>${b}°</span></div>`}
   if(v==='c')return`<div class="am-grad"><span>sereno</span><i style="background:linear-gradient(90deg,rgba(118,118,132,.05),rgba(80,80,96,.85))"></i><span>coperto</span></div>`;
-  const S2=MO_SCALE[v]||[],u=v==='w'||v==='g'?'km/h':v==='n'?'cm':'mm';
+  const S2=MO_SCALE[v]||[],u=v==='w'||v==='g'?'km/h':v==='n'?'cm':'mm';if(v==='pc')return S2.map(([x,c])=>`<span><i style="background:${c}"></i>${String(x).replace('.',',')}</span>`).join('')+`<span class="am-u">mm caduti nell'intervallo</span>`;
   return S2.map(([x,c])=>`<span><i style="background:${c}"></i>${String(x).replace('.',',')}</span>`).join('')+`<span class="am-u">${u}${v==='p'||v==='n'?' in 3 ore':v==='pc'?' nelle 24 ore':''}</span>`}
 async function afDisegna(){
   const tok=++AF.tok,v=AF.v,m=AF.mod,I=MO.idx[m];
   $('af-mod').innerHTML=AF_MOD.map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}" ${(MO.idx[k]?.strati||[]).includes(moBase(v))?'':'disabled'}>${n}</button>`).join('');
   $('af-leg').innerHTML=afLegenda(v);
   const Lt=afTempi(),k=Lt.indexOf(AF.T);$('af-prev').disabled=k<=0;$('af-next').disabled=k<0||k>=Lt.length-1;
-  $('af-ora').textContent=AF.T?moFmt(AF.T):'nessun dato';
+  $('af-ora').textContent=AF.T?(v==='pc'?afIntervallo(AF.T-(+MO.dur.pc||6)*3600e3,AF.T):moFmt(AF.T)):'nessun dato';
   $('af-fonte').textContent=I?`${AF_MOD.find(x=>x[0]===m)[1]}, ${moCorsa(I)}. Tocca la mappa per il valore in un punto.`:'Dati del modello non disponibili.';
   if(!I||AF.T==null){afTogli();return}
   const C=await moDato(m,v,AF.T);if(tok!==AF.tok)return;
@@ -5914,6 +5940,9 @@ async function afDisegna(){
   if(AF.punto)afTocca(AF.punto,true);
   const k2=Lt.indexOf(AF.T);if(k2>=0&&k2+1<Lt.length&&!MO_AGG[v]){const p=moPasso(m,Lt[k2+1]);if(p!=null)moCampo(m,v,p)}
 }
+// "mer 30 dic, 13–19" oppure "mer 30 22:00 – gio 31 04:00": l'intervallo della pioggia, chiaro
+function afIntervallo(a,b){const A=new Date(a),B=new Date(b),hh=d=>String(d.getHours()).padStart(2,'0'),g=d=>d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  return A.toDateString()===B.toDateString()||(B.getHours()===0&&b-a<=24*3600e3&&B-A>0&&new Date(b-1).toDateString()===A.toDateString())?`${g(A)}, ${hh(A)}–${B.getHours()===0?'24':hh(B)}`:`${g(A)} ${hh(A)}:00 – ${g(B)} ${hh(B)}:00`}
 function afTogli(){if(AF.ov){AF.ov.remove();AF.ov=null}AF.C=null;AF.frecce?.clearLayers()}
 function afFrecce(){
   if(!AF.frecce)return;AF.frecce.clearLayers();const C=AF.C;if(!C||AF.v!=='w'||!C.u)return;
@@ -5936,7 +5965,8 @@ async function afTocca(ll,quieto){
 // ---------- Esperti: una griglia di voci, ogni grafico si apre da solo ----------
 const AE=[['mod','Modelli sulla mappa','ICON-2I, ICON-EU, ECMWF e GFS fianco a fianco','#1f3f78','M2 34C20 30 30 12 48 16S80 34 100 20 126 10 138 14','M2 38C22 36 36 22 54 24S86 30 104 26 126 20 138 22'],
  ['g-pioggia','Pioggia ogni 3 ore','Quantità e temporali, 72 ore','#2f7fd1','M8 42V30M24 42V18M40 42V26M56 42V8M72 42V22M88 42V34M104 42V14M120 42V28',''],
- ['g-temp','Temperatura e vento','Ora per ora, 72 ore','#d63a2f','M2 30C16 14 28 10 40 18S62 38 76 28 98 8 112 14 130 30 138 28','M2 38C18 34 34 36 50 32S80 26 96 30 122 36 138 34'],
+ ['g-temp','Temperatura','Ora per ora, 72 ore','#d63a2f','M2 30C16 14 28 10 40 18S62 38 76 28 98 8 112 14 130 30 138 28',''],
+ ['g-vento','Vento','Velocità, raffiche e direzione, 72 ore','#0f6fb3','M2 34C20 30 34 20 50 24S82 12 100 18 126 26 138 20','M2 40C24 36 40 30 60 32S96 24 114 28 130 34 138 32'],
  ['g-modelli','Confronto tra modelli','Pioggia accumulata da ogni modello','#6b4fb3','M2 40C30 38 50 30 70 22S110 8 138 6','M2 40C34 39 60 36 84 30S120 22 138 20'],
  ['ens','Probabilità','Quante simulazioni superano le soglie','#1d6b3a','M2 40H22V30H42V12H62V20H82V34H102V26H122V38H138',''],
  ['sp-box','Spaghi ensemble','Tutte le simulazioni, una per linea','#e06c00','M2 24C30 22 50 20 70 14S110 6 138 4','M2 24C30 26 54 28 76 34S112 40 138 42'],
@@ -5947,10 +5977,10 @@ function aeSez(id){return id==='sp-box'||id==='sond-box'?$(id):$(id)?.closest('s
 function initEsperti(){
   const v=$('v-mod');if(!v)return;
   const d=document.createElement('div');d.className='app-esp';
-  d.innerHTML=`<h1 class="tit-pagina">Per appassionati</h1><p class="app-sotto-t">Tutti i dati dei modelli, senza filtri</p><div class="ae-griglia">${AE.map(([id,t,s,c,g1,g2])=>`<button type="button" class="ae-voce" data-ae="${id}"><svg viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true"><path d="${g1}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${g2?`<path d="${g2}" fill="none" stroke="#b7c3d1" stroke-width="1.8" stroke-linecap="round"/>`:''}</svg><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+  d.innerHTML=`<h1 class="tit-pagina">Per esperti</h1><p class="app-sotto-t">I dati più tecnici dei modelli</p><div class="ae-griglia">${AE.map(([id,t,s,c,g1,g2])=>`<button type="button" class="ae-voce" data-ae="${id}"><svg viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true"><path d="${g1}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${g2?`<path d="${g2}" fill="none" stroke="#b7c3d1" stroke-width="1.8" stroke-linecap="round"/>`:''}</svg><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
   v.prepend(d);
   d.querySelector('.app-sotto-t').after(Object.assign(document.createElement('div'),{className:'app-pill-riga'}));d.querySelector('.app-pill-riga').appendChild(appPill());
-  const indM=document.createElement('div');indM.className='app-indietro app-ind-mod';indM.innerHTML='<button type="button">‹ Per appassionati</button>';
+  const indM=document.createElement('div');indM.className='app-indietro app-ind-mod';indM.innerHTML='<button type="button">‹ Per esperti</button>';
   d.after(indM);indM.querySelector('button').addEventListener('click',()=>{document.documentElement.classList.remove('app-mod-aperto');try{moFerma()}catch(_){}scrollTo({top:0})});
   addEventListener('hashchange',()=>{if(location.hash!=='#modelli')document.documentElement.classList.remove('app-mod-aperto')});
   d.addEventListener('click',e=>{const b=e.target.closest('[data-ae]');if(!b)return;const id=b.dataset.ae;
@@ -5958,12 +5988,14 @@ function initEsperti(){
     if(id==='allerte'){location.hash='allerte';return}
     appGrafico(id)});
   // barra per tornare alla griglia, in cima alla pagina dei grafici
-  const ind=document.createElement('div');ind.className='app-indietro';ind.innerHTML='<button type="button">‹ Per appassionati</button><b></b>';ind.appendChild(appPill());
+  const ind=document.createElement('div');ind.className='app-indietro';ind.innerHTML='<button type="button">‹ Per esperti</button><b></b>';ind.appendChild(appPill());
   $('v-det').prepend(ind);ind.querySelector('button').addEventListener('click',()=>{location.hash='modelli'});
+  document.querySelector('.app-nav a[data-v="modelli"]')?.addEventListener('click',()=>{if(location.hash==='#modelli'){document.documentElement.classList.remove('app-mod-aperto');try{moFerma()}catch(_){}scrollTo({top:0})}});
   document.querySelector('.app-nav a[data-v="dettagli"]')?.addEventListener('click',()=>{if(APP_GRAF&&location.hash==='#dettagli'){APP_GRAF=null;document.documentElement.classList.remove('app-graf');appVistaMappe();scrollTo({top:0})}});
 }
 function appGrafico(id){
   APP_GRAF=id;document.querySelectorAll('#v-det .app-sel').forEach(x=>x.classList.remove('app-sel'));
+  document.documentElement.dataset.graf=id;
   const s=aeSez(id);if(s)s.classList.add('app-sel');
   document.querySelector('#v-det .app-indietro b').textContent=AE.find(x=>x[0]===id)?.[1]||'';
   document.documentElement.classList.toggle('app-graf-nd',!s||s.hidden);
