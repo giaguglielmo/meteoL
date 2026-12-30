@@ -5528,7 +5528,7 @@ function initPerTe(){
   appProgrammi();
 }
 // ---------- Percorso: da/a in una scheda, poi mappa e "quando partire" ----------
-function initPercorso(){
+function appPercorso(){
   const v=$('v-route');if(!v)return;
   const h=v.querySelector('.tit-pagina');if(h)h.textContent='Percorso';
   const f=$('rt-form'),c=f.querySelectorAll('.rt-campo');
@@ -5567,7 +5567,7 @@ function initMappe(){
   const barra=mb.querySelector('.mappa-barra');M.append(barra,secM.querySelector('.ctrl'),$('leg-mappa'),$('muni-info'));
   const scegli=k=>{AM_K=k;box.dataset.k=k==='r'?'r':'m';box.querySelectorAll('.am-chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
     if(k!=='r'){const s=$('map-layer');if(s.value!==k){s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}))}}
-    setTimeout(()=>dispatchEvent(new Event('resize')),20)};
+    for(const t of[20,400,1500])setTimeout(()=>dispatchEvent(new Event('resize')),t)};
   box.querySelector('.am-chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)scegli(b.dataset.k)});
   const man=box.querySelector('.am-man');$('mappa').addEventListener('click',()=>setTimeout(()=>{if($('muni-info').textContent.trim()){box.classList.add('am-su');man.setAttribute('aria-expanded','true')}},250));
   man.addEventListener('click',()=>{const a=box.classList.toggle('am-su');man.setAttribute('aria-expanded',a)});
@@ -5613,11 +5613,11 @@ function appVistaMappe(){
   const v=location.hash.slice(1);
   if(v!=='dettagli'){APP_GRAF=null;document.documentElement.classList.remove('app-graf')}
   const m=v==='dettagli'&&!APP_GRAF;document.documentElement.classList.toggle('app-sulla-mappa',m);
-  if(m)setTimeout(()=>dispatchEvent(new Event('resize')),80);
+  if(m)for(const t of[80,500,1500,4000])setTimeout(()=>{if(document.documentElement.classList.contains('app-sulla-mappa'))dispatchEvent(new Event('resize'))},t);
   document.querySelectorAll('.app-nav a').forEach(a=>{const on=a.dataset.v===(APP_GRAF?'modelli':v==='allerte'?'previsioni':v||'previsioni');a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 initApp();
-if(APP_ON)for(const f of[initPerTe,initPercorso,initMappe,initEsperti])try{f()}catch(e){console.error(e)}
+if(APP_ON)for(const f of[initPerTe,appPercorso,initMappe,initEsperti])try{f()}catch(e){console.error(e)}
 if(APP_ON){addEventListener('hashchange',appVistaMappe);appVistaMappe()}
 
 }
