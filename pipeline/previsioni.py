@@ -475,6 +475,12 @@ def carica_gfs(cartella, run, prova=None):
             for k, r in enumerate(R):
                 chiave = f'{r[3]}:{r[4]}'
                 if chiave in CAMPI_GFS:
+                    # nei file GFS ci sono due APCP: quella del blocco di 6 ore ("6-9 hour acc fcst")
+                    # e quella dall'inizio della corsa ("0-5 day acc fcst"); la seconda, presa per sbaglio,
+                    # moltiplicava la pioggia. Si tiene solo il blocco che finisce su questo passo.
+                    if chiave == 'APCP:surface':
+                        mm = re.match(r'(\d+)-(\d+) hour acc', r[5])
+                        if not mm or int(mm.group(2)) != s_ or s_ - int(mm.group(1)) > 6: continue
                     ini = int(r[1]); fine = int(R[k + 1][1]) if k + 1 < len(R) else None
                     lavori.append((s_, CAMPI_GFS[chiave], ini, fine, r[5]))
         except Exception as e:
@@ -871,7 +877,7 @@ def centro_area(ar):
     xs = [x for p in ar['poly'] for x, y in p[0]]; ys = [y for p in ar['poly'] for x, y in p[0]]
     return (sum(ys) / len(ys), sum(xs) / len(xs)) if xs else (42.0, 12.5)
 
-def passato_aggiorna(cache, impr, aree, run, ore, ris, tieni=96, prime=12):
+def passato_aggiorna(cache, impr, aree, run, ore, ris, tieni=96, prime=12, lungo=360):
     """Conserva pioggia ed evapotraspirazione delle prime ore di ogni run ICON-2I (le più affidabili)
     e restituisce, per ogni area, le ore già trascorse prima dell'inizio del run."""
     f = os.path.join(cache, f'passato_{impr}.npz')
@@ -887,10 +893,12 @@ def passato_aggiorna(cache, impr, aree, run, ore, ris, tieni=96, prime=12):
         E = np.array([r['et0_fao_evapotranspiration'][k] if r is not None and 'et0_fao_evapotranspiration' in r else np.nan for r in ris], np.float32)
         D[t] = (P, E)
     t0 = int(run.timestamp())
-    tempi = sorted(t for t in D if t0 - tieni * 3600 < t <= t0 + prime * 3600)
+    # si conservano 15 giorni: ora per ora si mandano gli ultimi 4, per gli altri basta la somma (serve ai funghi)
+    tempi = sorted(t for t in D if t0 - lungo * 3600 < t <= t0 + prime * 3600)
     np.savez_compressed(f, tempi=np.array(tempi), P=np.stack([D[t][0] for t in tempi], 1) if tempi else np.zeros((len(aree), 0)),
                         E=np.stack([D[t][1] for t in tempi], 1) if tempi else np.zeros((len(aree), 0)))
-    vecchi = [t for t in tempi if t <= t0]
+    tutti = [t for t in tempi if t <= t0]
+    vecchi = [t for t in tutti if t > t0 - tieni * 3600]
     if not vecchi: return [None] * len(aree)
     tl = [dt.datetime.fromtimestamp(t, dt.timezone.utc).astimezone(ROMA).strftime('%Y-%m-%dT%H:%M') for t in vecchi]
     out = []
@@ -899,6 +907,8 @@ def passato_aggiorna(cache, impr, aree, run, ore, ris, tieni=96, prime=12):
         if not np.isfinite(p).any(): out.append(None); continue
         d = {'time': tl, 'precipitation': lista(p, 2)}
         if np.isfinite(e).any(): d['et0'] = lista(e, 2)
+        q = np.array([D[t][0][i] for t in tutti], np.float32); ok = np.isfinite(q)
+        d['p15'] = round(float(q[ok].sum()), 1); d['n15'] = int(ok.sum())
         out.append(d)
     return out
 
