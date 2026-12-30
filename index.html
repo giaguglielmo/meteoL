@@ -5605,7 +5605,7 @@ function initApp(){
   $('imp-fonti').addEventListener('click',e=>{e.preventDefault();const p=$('f-imp').querySelector('footer.piede');p?.querySelector('details')?.setAttribute('open','');p?.scrollIntoView({behavior:'smooth',block:'start'})});
   // la testata segue il luogo caricato
   const vecchia=caricaLuogo;
-  caricaLuogo=async function(loc){const r=vecchia.apply(this,arguments);appTestata();if(APP_FOGLIO?.id==='f-luoghi')appChiudi();return r};
+  caricaLuogo=async function(loc){const r=vecchia.apply(this,arguments);appTestata();Promise.resolve(r).then(()=>appTestata()).catch(()=>{});if(APP_FOGLIO?.id==='f-luoghi')appChiudi();return r};
   // il tuo evento nella Home: si tocca tutta la scheda
   $('h-ev-lista').addEventListener('click',e=>{if(e.target.closest('button,a'))return;const c=e.target.closest('.ev-h');c?.querySelector('.ev-apri')?.click()});
   // la frase del radar diventa una riga nel cielo
@@ -5820,6 +5820,7 @@ function appVistaMappe(){
 }
 initApp();
 if(APP_ON)for(const f of[initPerTe,appPercorso,initMappe,initEsperti])try{f()}catch(e){console.error(e)}
+if(APP_ON)try{appTestata()}catch(e){}
 if(APP_ON){addEventListener('hashchange',appVistaMappe);appVistaMappe()}
 
 // ---------- import da calendario: un file .ics diventa un programma ----------
