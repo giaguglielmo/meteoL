@@ -710,7 +710,7 @@ html.app .gtile{display:grid;grid-template-columns:62px 30px 46px 1fr;align-item
 html.app .gtile:last-child{border-bottom:0}
 html.app .gtile:hover{background:#f6f9fc}
 html.app .gtile.on{box-shadow:none;background:#eef3fa;border-radius:10px}
-html.app .gtile .gn{font-size:16px;grid-column:1;grid-row:1}
+html.app .gtile .gn{font-size:16px;grid-column:1;grid-row:1;text-transform:capitalize}
 html.app .gtile .gd{display:none}
 html.app .gtile svg{width:28px;height:28px;margin:0;grid-column:2;grid-row:1}
 html.app .gtile .gp{grid-column:3;grid-row:1;font-size:12.5px;min-height:0;text-align:center}
@@ -775,8 +775,8 @@ dialog.dlg-app::backdrop{background:#0b1a3360}
 (function(){var d=document.documentElement,q=location.search;
 try{if(/[?&]app=0\b/.test(q))localStorage.removeItem('meteol:app');else if(/[?&]app\b/.test(q))localStorage.setItem('meteol:app','1')}catch(e){}
 var f=false;try{f=localStorage.getItem('meteol:app')==='1'}catch(e){}
-// per ora solo su richiesta: quando sarà pronta si attiverà da sola nell'app installata (AUTO=true)
-var AUTO=false;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)))d.classList.add('app')})();
+// nell'app installata si apre sempre la versione app
+var AUTO=true;if(f||(AUTO&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)))d.classList.add('app')})();
 </script>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
 <header class="top">
