@@ -2356,6 +2356,7 @@ function nomePrec(run){
   const mx=Math.max(...run.map(r=>r.rain));return mx<PIOVIGGINE?'pioviggine':mx>=20?'nubifragi':'pioggia '+['debole','moderata','forte','molto forte'][livOra(mx)-1];
 }
 function fraseHome(O){
+  S.arrivo=null;
   const bagna=r=>r.rain>=.2,W=O.slice(0,12);
   if(!O.length||!Number.isFinite(O[0].temp))return'Previsione non disponibile.';
   if(bagna(W[0])){
@@ -2365,7 +2366,7 @@ function fraseHome(O){
     return f<=12?`${cosa}, fino ${fino(O[f].t)} circa.`:`${cosa} per buona parte della giornata.`;
   }
   const i=W.findIndex(bagna);
-  if(i>0){const f=O.findIndex((r,j)=>j>i&&!bagna(r)),run=O.slice(i,f<0?undefined:f);
+  if(i>0){const f=O.findIndex((r,j)=>j>i&&!bagna(r)),run=O.slice(i,f<0?undefined:f);S.arrivo={t:O[i].t,nome:nomePrec(run)};
     // l'ora prima è già molto probabile: l'inizio non è preciso, si dà la forchetta
     if(W[i-1].pp>=70)return`${cap(nomePrec(run))} in arrivo tra le ${W[i-1].t.getHours()} e le ${O[i].t.getHours()}.`;
     return`Asciutto fino ${fino(O[i].t)}, poi ${nomePrec(run)}.`}
@@ -5458,6 +5459,10 @@ function renderRadarHome(){
   if(S.fraseModello){const nt=elevazioneSole(new Date())<-.833,ico=c=>{$('h-ora').innerHTML=`${iconaMeteo(c,nt,64)}<div><span class="gradi">${fmt(S.oraTemp,0)}°</span><small>${esc(descrMeteo(c))}</small></div>`};
     if(S.oraHTML==null)S.oraHTML=$('h-ora').innerHTML;
     if(ora>=.3&&!S.modelloPiove){const nv=S.oraTemp<=1.5;$('h-frase').textContent=`${nv?'Neve':ora<PIOVIGGINE?'Pioviggine':'Pioggia'} in corso, secondo il radar.`;ico(nv?(ora>=2.5?73:71):codPioggia(ora))}
+    else if(ora<.3&&arr<0&&RAD.moto&&S.arrivo&&S.arrivo.t-Date.now()<=2*36e5){
+      // il modello fa arrivare la pioggia entro l'ora, il radar non vede niente: per la prossima ora vale il radar
+      $('h-frase').textContent=`Asciutto per almeno un'ora, secondo il radar. Più tardi ${S.arrivo.nome} possibile.`;ico(3);
+      document.querySelectorAll('.adesso-col').forEach(c=>{const pq=c.querySelector('.pq'),mm=c.querySelector('.mm'),sv=c.querySelector('svg.ic');if(pq)pq.innerHTML='';if(mm)mm.textContent='';if(sv)sv.outerHTML=iconaMeteo(3,c.classList.contains('notte'),30)})}
     else if(ora<.3&&S.modelloPiove){$('h-frase').textContent='Ora non piove e non nevica.'+(arr>0?` Precipitazioni in arrivo tra circa ${lead[arr]} minuti.`:' Il radar non vede precipitazioni in arrivo nella prossima ora.');ico(3)}
     else{$('h-frase').textContent=S.fraseModello;$('h-ora').innerHTML=S.oraHTML}}
 }
