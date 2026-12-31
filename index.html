@@ -2204,9 +2204,19 @@ function precTesto(p,sn){const f=fase(p,sn);if(f==='secco')return null;if(f==='n
 const COL_NEVE='#8e7cc3',COL_MISTA='#6f8fd6';
 // codice del tempo coerente con quantità e fase delle precipitazioni dell'ora (o del periodo, già diviso per ore)
 // sotto 0,5 mm in un'ora la pioggia conta poco: è pioviggine
-const PIOVIGGINE=.5,codPioggia=p=>p>=4?65:p>=1?63:p>=PIOVIGGINE?61:51;
+const PIOVIGGINE=.5;
+// cinque livelli all'ora: 0,5–2 · 2–6 · 6–10 · 10–20 · oltre 20 mm
+const livOra=p=>p<2?1:p<6?2:p<10?3:p<20?4:5;
+const COD_PIOGGIA=[61,63,65,87,88],COD_ROVESCI=[80,81,82,89,88];
+const codPioggia=p=>p>=PIOVIGGINE?COD_PIOGGIA[livOra(p)-1]:51,codRovesci=p=>p>=PIOVIGGINE?COD_ROVESCI[livOra(p)-1]:51;
+const eRovescio=c=>(c>=80&&c<=82)||c===89;
+// livello di un periodo (3 ore o giorno): media tra il livello del totale e quello dell'ora più intensa,
+// arrotondata verso l'ora più intensa
+const livPicco=p=>p<3?1:p<8?2:p<15?3:p<30?4:5;
+const livTot3=t=>t<3?1:t<10?2:t<20?3:t<40?4:5,livTotG=t=>t<10?1:t<20?2:t<50?3:t<100?4:5;
+function livPeriodo(lt,lp){const m=(lt+lp)/2;return m===Math.floor(m)?m:(lp>lt?Math.ceil(m):Math.floor(m))}
 // simbolo già scelto dal modello: con meno di 0,5 mm nell'ora la pioggia diventa pioviggine
-const conPioviggine=(c,p)=>p>=.1&&p<PIOVIGGINE&&((c>=61&&c<=65)||(c>=80&&c<=82))?51:c;
+const conPioviggine=(c,p)=>p>=.1&&p<PIOVIGGINE&&((c>=61&&c<=65)||eRovescio(c)||c===87||c===88)?51:c;
 function coerente(c,p,sn){
   if(!Number.isFinite(c))return c;if(c>=95)return c;
   const f=fase(p,sn);
@@ -2214,8 +2224,8 @@ function coerente(c,p,sn){
   if(f==='mista')return 68;
   // rovescio = pioggia intensa e concentrata: solo se il modello dice rovesci e ne cadono almeno 2 mm in un'ora;
   // con meno è pioggia debole o moderata, anche se di tipo convettivo
-  if(f==='pioggia'){if(c>=80&&c<=82&&p>=2)return p>=6?82:81;return codPioggia(p)}
-  if(Number.isFinite(p)&&p<.1){if((c>=51&&c<=67)||(c>=71&&c<=77)||c===68)return 3;if((c>=80&&c<=82)||c===85||c===86)return 2}
+  if(f==='pioggia')return eRovescio(c)?codRovesci(p):codPioggia(p);
+  if(Number.isFinite(p)&&p<.1){if((c>=51&&c<=67)||(c>=71&&c<=77)||c===68)return 3;if(eRovescio(c)||c===85||c===86)return 2}
   return c;
 }
 // ---------- simboli del tempo (MeteoL e MeteoRoma) ----------
@@ -2223,9 +2233,9 @@ function coerente(c,p,sn){
 function descrMeteo(c){
   if(!Number.isFinite(c))return'–';
   return{0:'Sereno',1:'Poco nuvoloso',2:'Parzialmente nuvoloso',3:'Nuvoloso',4:'Coperto',5:'Foschia',6:'Variabile',45:'Nebbia',48:'Nebbia',
-    51:'Pioviggine',53:'Pioviggine',55:'Pioviggine',56:'Pioviggine gelata',57:'Pioviggine gelata',61:'Pioggia debole',63:'Pioggia',65:'Pioggia forte',
+    51:'Pioviggine',53:'Pioviggine',55:'Pioviggine',56:'Pioviggine gelata',57:'Pioviggine gelata',61:'Pioggia debole',63:'Pioggia moderata',65:'Pioggia forte',87:'Pioggia molto forte',88:'Nubifragio',89:'Rovesci molto forti',94:'Temporali isolati',
     66:'Pioggia gelata',67:'Pioggia gelata',68:'Pioggia mista a neve',69:'Pioggia mista a neve',71:'Neve debole',73:'Neve moderata',75:'Neve forte',
-    77:'Granelli di neve',80:'Rovesci di pioggia',81:'Rovesci di pioggia',82:'Rovesci forti',85:'Rovesci di neve',86:'Rovesci di neve',
+    77:'Granelli di neve',80:'Rovesci deboli',81:'Rovesci',82:'Rovesci forti',85:'Rovesci di neve',86:'Rovesci di neve',
     95:'Temporali',96:'Temporali forti',99:'Temporali forti'}[c]||(c<45?'Nuvoloso':c<70?'Pioggia':c<80?'Neve':c<95?'Rovesci di pioggia':'Temporali');
 }
 // rifinisce il codice con la nuvolosità e gli altri campi dell'ora (o del periodo):
@@ -2257,6 +2267,12 @@ function iconaMeteo(c,n=false,s=26){
   const alta=(f,st)=>nube(f,st,'translate(0 -5)');
   const chiara=['#e6eaef','#7f8b97'],media=['#cfd6de','#6f7c89'],scura=['#a7b1bc','#56616d'],tempesta=['#8e99a6','#4a5562'];
   const nebbia=(ys,col='#8f9aa5',d='')=>`<g stroke="${col}" stroke-width="2" stroke-linecap="round"${d?` stroke-dasharray="${d}"`:''}>${ys.map(([y,a,b])=>`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}"/>`).join('')}</g>`;
+  // pioggia e rovesci: cinque livelli, nuvola sempre più scura; rovesci a trattini (spezzati fino a "forti"),
+  // molto forte e nubifragio a stanghette fitte ed equidistanti
+  const N5=[['#e6eaef','#7f8b97'],['#cfd6de','#6f7c89'],['#a7b1bc','#56616d'],['#8e99a6','#4a5562'],['#6b7684','#353e49']],BL='#1f5fae';
+  const tratti=(xs,w,dash,col='#2f7fd1',l=6.5)=>`<g stroke="${col}" stroke-width="${w}" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:''}>${xs.map((x,i)=>`<line x1="${x+1.7}" y1="${23.5+(i%2)*1.5}" x2="${x-1.7}" y2="${23.5+(i%2)*1.5+l}"/>`).join('')}</g>`;
+  const fitte=n=>`<g stroke="${BL}" stroke-width="2.2" stroke-linecap="round">${Array.from({length:n},(_,i)=>{const x=8+i*18/(n-1);return`<line x1="${x.toFixed(1)}" y1="23.2" x2="${(x-3.4).toFixed(1)}" y2="32"/>`}).join('')}</g>`;
+  const gelo='<path d="M5 30.2h22" stroke="#7cc4e8" stroke-width="2.2" stroke-linecap="round"/><path d="M8 31.2l1 2.4 1-2.4M14 31.2l1 3 1-3M20 31.2l1 2.4 1-2.4M25 31.2l.8 2 .8-2" fill="#bfe3f5" stroke="#5aa9d6" stroke-width=".7" stroke-linejoin="round"/>';
   let g;
   if(!Number.isFinite(c))g=nube();
   else if(c===0)g=astro;
@@ -2273,23 +2289,28 @@ function iconaMeteo(c,n=false,s=26){
   else if(c===5)g=`${at(astro,'translate(0 -3)')}${nebbia([[17,5,27],[21.5,7,25],[26,9,23]],'#8f9aa5')}`;
   else if(c===45||c===48)g=nebbia([[8,6,26],[13,4,28],[18,6,26],[23,4,28],[28,8,24]],'#8f9aa5');
   else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[[13.2,25.6],[19,27.8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('')}</g>`;
-  // pioggia: più gocce e nuvola più scura man mano che aumenta
-  else if(c===61)g=`${alta(...media)}${goccia(12.5,26,.8)}${goccia(19.5,27,.8)}`;
-  else if(c===63)g=`${alta(...scura)}${goccia(10.5,26)}${goccia(16.5,28)}${goccia(22.5,26)}`;
-  else if(c===65)g=`${alta(...tempesta)}${goccia(8.5,25.5,1.1)}${goccia(14,28.5,1.1)}${goccia(19.5,25.5,1.1)}${goccia(25,28.5,1.1)}`;
-  else if(c===66||c===67)g=`${alta(...media)}${goccia(11,26,.9,'#5b8fc9')}${goccia(21,26,.9,'#5b8fc9')}${fiocco(16,28,2,'#5b8fc9')}`;
+  else if(c===61)g=`${alta(...N5[0])}${goccia(13,25.5,.75)}${goccia(19.5,26.5,.75)}`;
+  else if(c===63)g=`${alta(...N5[1])}${goccia(10.5,25.5,.85)}${goccia(16.5,27.5,.85)}${goccia(22.5,25.5,.85)}`;
+  else if(c===65)g=`${alta(...N5[2])}${goccia(8.5,25.5,.95)}${goccia(14,27.5,.95)}${goccia(19.5,25.5,.95)}${goccia(25,27.5,.95)}`;
+  else if(c===87||c===89)g=`${alta(...N5[3])}${fitte(5)}`;
+  else if(c===88)g=`${alta(...N5[4])}${fitte(6)}`;
+  else if(c===80)g=`${alta(...N5[0])}${tratti([13,20],1.9,'1.2 3.4')}`;
+  else if(c===81)g=`${alta(...N5[1])}${tratti([11,16.5,22],2.1,'1.8 2.8')}`;
+  else if(c===82)g=`${alta(...N5[2])}${tratti([9,14,19,24],2.3,'2.6 2')}`;
+  // pioggia gelata: le gocce diventano ghiaccio al suolo
+  else if(c===66||c===67)g=`${alta(...N5[1])}${goccia(11,24.5,.85,'#5b8fc9')}${goccia(20,25.5,.85,'#5b8fc9')}${gelo}`;
   else if(c===68||c===69)g=`${alta(...media)}${goccia(10.5,26)}${fiocco(16.5,28)}${goccia(22.5,26)}`;
   // neve: uno, due o tre fiocchi
   else if(c===71)g=`${alta(...chiara)}${fiocco(16,27,2.8)}`;
   else if(c===73)g=`${alta(...chiara)}${fiocco(12,26.5,2.7)}${fiocco(20.5,28,2.7)}`;
   else if(c<=77)g=`${alta(...media)}${fiocco(9.5,26,2.6)}${fiocco(16.5,28.5,2.6)}${fiocco(23.5,26,2.6)}`;
-  // rovesci: scrosci obliqui sotto la nuvola
-  else if(c===80||c===81)g=`${alta(...scura)}${scrosci([11,16.5,22])}`;
-  else if(c===82)g=`${alta(...tempesta)}${scrosci([8.5,13.5,18.5,23.5])}`;
-  else if(c<=86)g=`${alta(...media)}${fiocco(12,26.5,2.7)}${fiocco(20.5,28,2.7)}`;
-  // temporali; forti: nuvola più scura, saetta più grande e pioggia
-  else if(c===95)g=`${alta(...scura)}${saetta()}`;
-  else g=`${alta(...tempesta)}${goccia(8.5,26,.9)}${goccia(25,26,.9)}${saetta(-2.6,-1.5,1.15)}`;
+  else if(c===85||c===86)g=`${alta(...media)}${fiocco(12,26.5,2.7)}${fiocco(20.5,28,2.7)}`;
+  // temporali isolati: poca probabilità o celle sparse (sole, nuvola, piccola saetta)
+  else if(c===94)g=`${at(astro,'translate(-1.5 -2.5) scale(.75)')}${nube('#e3e8ed','#6f7b88','translate(5 0) scale(.8)')}${saetta(4,1.5,.8)}`;
+  // temporali; forti: nuvola più scura e pioggia piena
+  else if(c===95)g=`${alta(...N5[2])}${tratti([9.5,23],2.2,'2.2 2.6')}${saetta(0,-1.5)}`;
+  else if(c>=96)g=`${alta(...N5[4])}${tratti([8,24.5],2.6,null,BL,7)}${saetta(0,-1.5)}`;
+  else g=nube();
   const d=descrMeteo(c),e=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
   return`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${e(d)}"><title>${e(d)}</title>${g}</svg>`;
 }
@@ -2304,6 +2325,8 @@ function valOra(cel,t){
   // sull'area non piove, ma nei dintorni sì: tempo variabile (non "rovesci", che vuol dire pioggia intensa)
   if(Number.isFinite(pp)&&rain<.2&&pp>=50&&code<45)code=6;
   if(Number.isFinite(tp)&&tp>=40&&(rain>=.2||pp>=50)&&code<95)code=affinaCodice(95,{p:rain,ph,tp,cape:med(at(k1,'cape'))});
+  // probabilità bassa ma energia per i temporali: celle isolate, difficili da collocare
+  else if(Number.isFinite(tp)&&tp>=15&&tp<40&&med(at(k1,'cape'))>=300&&code<61)code=94;
   return{t,sn,fl:flNeve(med(at(k1,'snowfall_height')),med(at(k1,'freezing_level_height'))),temp,rain,pp,ph,tp,fase:fase(rain,sn),code,sp:med(sp),gust:med(at(k1,'wind_gusts_10m')),dir:dirVett(at(k1,'wind_direction_10m'),sp)};
 }
 // nome della precipitazione di un periodo, con l'intensità
@@ -2422,8 +2445,14 @@ function renderHome(){
     const chiare=diurne.filter(r=>r.code<=2||r.code===5).length,gocce=diurne.filter(r=>r.fase==='pioggia').length;
     let code;
     if(H.some(r=>r.code>=95))code=H.some(r=>r.code>=96)?96:95;
+    else if(H.some(r=>r.code===94)&&wet.length<2)code=94;
     else if(wet.length>=2){const n=nomePrec(wet),pm=Math.max(...wet.map(r=>r.rain));
-      code=n.startsWith('neve')?(n.endsWith('forte')?75:n.endsWith('moderata')?73:71):n.startsWith('pioggia mista')?68:pm>=6?(wet.length<5?82:65):wet.length<5?(pm>=3?81:chiare>=3?6:pm<PIOVIGGINE?51:61):pm>=2.5?63:pm<PIOVIGGINE&&pt<2?51:61}
+      if(n.startsWith('neve'))code=n.endsWith('forte')?75:n.endsWith('moderata')?73:71;
+      else if(n.startsWith('pioggia mista'))code=68;
+      else if(pt<1&&pm<PIOVIGGINE)code=51;
+      else{// cinque livelli: totale del giorno e ora più intensa; oltre 100 mm sempre nubifragio
+        const l=pt>=100?5:livPeriodo(livTotG(pt),livPicco(pm)),rov=wet.length<5||wet.filter(r=>eRovescio(r.code)).length*2>wet.length;
+        code=rov&&l===1&&chiare>=3?6:(rov?COD_ROVESCI:COD_PIOGGIA)[l-1]}}
     else if(gocce>=3&&chiare<3)code=51;
     else code=cieloGiorno(diurne.map(r=>r.code));
     const ppG=Math.max(0,...H.map(r=>r.pp).filter(Number.isFinite));
@@ -2463,11 +2492,14 @@ function riga3h(cel,s){
     const sum=a=>{a=a.filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0):NaN},mean=a=>{a=a.filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN};
     const sp=v('wind_speed_10m'),g=v('wind_gusts_10m').filter(Number.isFinite),c=v('weather_code').filter(Number.isFinite);
     const mx=a=>{a=a.filter(Number.isFinite);return a.length?Math.max(...a):NaN};
-    return{t:mean(v('temperature_2m')),p:sum(v('precipitation')),ph:sum(v('precipitation_high')),pp:mx(v('precipitation_probability')),tp:mx(v('thunderstorm_probability')),sn:cmNeve(sum(v('snowfall'))),fl:flNeve(mean(v('snowfall_height')),mean(v('freezing_level_height'))),sp:mean(sp),g:g.length?Math.max(...g):NaN,c:c.length?Math.max(...c):NaN,dir:dirVett(v('wind_direction_10m'),sp),cc:mean(v('cloud_cover')),tt:mean(v('temperature_2m')),td:mean(v('dew_point_2m')),cape:mx(v('cape'))}});
+    const pr=v('precipitation');return{pk:mx(pr),nw:pr.filter(x=>x>=.2).length,t:mean(v('temperature_2m')),p:sum(pr),ph:sum(v('precipitation_high')),pp:mx(v('precipitation_probability')),tp:mx(v('thunderstorm_probability')),sn:cmNeve(sum(v('snowfall'))),fl:flNeve(mean(v('snowfall_height')),mean(v('freezing_level_height'))),sp:mean(sp),g:g.length?Math.max(...g):NaN,c:c.length?Math.max(...c):NaN,dir:dirVett(v('wind_direction_10m'),sp),cc:mean(v('cloud_cover')),tt:mean(v('temperature_2m')),td:mean(v('dew_point_2m')),cape:mx(v('cape'))}});
   const pm=med(per.map(x=>x.p)),sm=med(per.map(x=>x.sn)),pp=med(per.map(x=>x.pp)),tp=med(per.map(x=>x.tp));
   let c=coerente(moda(per.map(x=>x.c)),pm/3,sm/3);
+  if(c<95&&fase(pm,sm)==='pioggia'){const pk=med(per.map(x=>x.pk)),nw=med(per.map(x=>x.nw));
+    if(pm<.5)c=51;else{const l=livPeriodo(livTot3(pm),livPicco(Number.isFinite(pk)?pk:pm/3));c=(eRovescio(c)||nw<=1?COD_ROVESCI:COD_PIOGGIA)[l-1]}}
   if(Number.isFinite(pp)&&pm<.3&&pp>=50&&c<45)c=6;
   if(Number.isFinite(tp)&&tp>=40&&(pm>=.3||pp>=50)&&c<95)c=95;
+  else if(Number.isFinite(tp)&&tp>=15&&tp<40&&med(per.map(x=>x.cape))>=300&&c<61)c=94;
   const phm=med(per.map(x=>x.ph));
   c=affinaCodice(c,{cc:med(per.map(x=>x.cc)),t:med(per.map(x=>x.tt)),td:med(per.map(x=>x.td)),sp:med(per.map(x=>x.sp)),p:pm/3,ph:phm/3,tp,cape:med(per.map(x=>x.cape))});
   return{t:med(per.map(x=>x.t)),p:pm,ph:Math.max(pm,med(per.map(x=>x.ph))),pp,tp,sn:sm,fl:med(per.map(x=>x.fl)),sp:med(per.map(x=>x.sp)),g:med(per.map(x=>x.g)),c,dir:dirVett(per.map(x=>x.dir),per.map(x=>x.sp))};
