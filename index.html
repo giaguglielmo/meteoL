@@ -2325,8 +2325,9 @@ function valOra(cel,t){
   // sull'area non piove, ma nei dintorni sì: tempo variabile (non "rovesci", che vuol dire pioggia intensa)
   if(Number.isFinite(pp)&&rain<.2&&pp>=50&&code<45)code=6;
   if(Number.isFinite(tp)&&tp>=40&&(rain>=.2||pp>=50)&&code<95)code=affinaCodice(95,{p:rain,ph,tp,cape:med(at(k1,'cape'))});
-  // probabilità bassa ma energia per i temporali: celle isolate, difficili da collocare
-  else if(Number.isFinite(tp)&&tp>=15&&tp<40&&med(at(k1,'cape'))>=300&&code<61)code=94;
+  // ICON-2I vede celle temporalesche nei dintorni (tempo presente da temporale o fulminazione), ma qui non piove davvero:
+  // temporali isolati, difficili da collocare
+  else if(cel.some(h=>h?.lightning_potential)&&Number.isFinite(tp)&&tp>=2&&code<61)code=94;
   return{t,sn,fl:flNeve(med(at(k1,'snowfall_height')),med(at(k1,'freezing_level_height'))),temp,rain,pp,ph,tp,fase:fase(rain,sn),code,sp:med(sp),gust:med(at(k1,'wind_gusts_10m')),dir:dirVett(at(k1,'wind_direction_10m'),sp)};
 }
 // nome della precipitazione di un periodo, con l'intensità
@@ -2499,7 +2500,7 @@ function riga3h(cel,s){
     if(pm<.5)c=51;else{const l=livPeriodo(livTot3(pm),livPicco(Number.isFinite(pk)?pk:pm/3));c=(eRovescio(c)||nw<=1?COD_ROVESCI:COD_PIOGGIA)[l-1]}}
   if(Number.isFinite(pp)&&pm<.3&&pp>=50&&c<45)c=6;
   if(Number.isFinite(tp)&&tp>=40&&(pm>=.3||pp>=50)&&c<95)c=95;
-  else if(Number.isFinite(tp)&&tp>=15&&tp<40&&med(per.map(x=>x.cape))>=300&&c<61)c=94;
+  else if(cel.some(h=>h?.lightning_potential)&&Number.isFinite(tp)&&tp>=2&&c<61)c=94;
   const phm=med(per.map(x=>x.ph));
   c=affinaCodice(c,{cc:med(per.map(x=>x.cc)),t:med(per.map(x=>x.tt)),td:med(per.map(x=>x.td)),sp:med(per.map(x=>x.sp)),p:pm/3,ph:phm/3,tp,cape:med(per.map(x=>x.cape))});
   return{t:med(per.map(x=>x.t)),p:pm,ph:Math.max(pm,med(per.map(x=>x.ph))),pp,tp,sn:sm,fl:med(per.map(x=>x.fl)),sp:med(per.map(x=>x.sp)),g:med(per.map(x=>x.g)),c,dir:dirVett(per.map(x=>x.dir),per.map(x=>x.sp))};
