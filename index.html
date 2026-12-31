@@ -3507,7 +3507,7 @@ async function evPrevedi(q,el=null,compatto=false){
   if(cl&&cl<=2&&vmax>=40)frase+=' E c\'è vento.';
   // se il voto è basso la frase non può dire "si fa": si dicono i motivi principali
   if(voto>=2&&!temporali&&cl<3){
-    const nomeM=m=>/raffiche/.test(m)?`raffiche fino a ${fmt(vmax,0)} km/h`:/vento/.test(m)?'vento forte':/pioggia|pioviggine/.test(m)?(cl?NOMI_P[cl].toLowerCase()+hP:'rischio di pioggia'):/freddo/.test(m)?`freddo (percepiti ${fmt(tf,0)}°)`:/caldo/.test(m)?`caldo (percepiti ${fmt(ta,0)}°)`:m;
+    const nomeM=m=>/raffiche/.test(m)?`raffiche fino a ${fmt(vmax,0)} km/h`:/vento/.test(m)?'vento forte':/pioggia|pioviggine/.test(m)?(cl?NOMI_P[cl].toLowerCase()+hP:'rischio di pioggia'):/neve/.test(m)?'possibile neve':/freddo/.test(m)?`freddo (percepiti ${fmt(tf,0)}°)`:/caldo/.test(m)?`caldo (percepiti ${fmt(ta,0)}°)`:m;
     const parti=[...new Set(motivi.map(nomeM))].slice(0,2);
     if(parti.length)frase=`${cap(parti.join(' e '))}: ${voto===3?'meglio rimandare o trovare un posto al coperto.':'si può fare, ma non è il massimo.'}`;
   }
@@ -3526,7 +3526,7 @@ async function evPrevedi(q,el=null,compatto=false){
   // ---- consigli, proporzionati
   const C=[];
   if(temporali)C.push('Temporali possibili: il giorno prima controlla le allerte.');
-  if(cl>=3&&certa)C.push('Tieni pronto un posto al coperto.');else if(cl===2)C.push('Basta una giacca antipioggia.');
+  if(cl>=3&&certa)C.push('Tieni pronto un posto al coperto.');else if(cl===2)C.push(voto>=2?'Porta una giacca antipioggia.':'Basta una giacca antipioggia.');
   if(vmax>=45)C.push('Vento forte: fissa bene gazebo e allestimenti leggeri.');else if(vmax>=30)C.push('Un po\' di vento: occhio a tovaglie e ombrelloni.');
   if(ta>=30)C.push('Fa caldo: ombra e acqua fresca.');
   if(tf<=10&&tipo.id!=='corsa')C.push('Fa freddo: serve un posto riparato o qualcosa per scaldarsi.');
@@ -3546,7 +3546,7 @@ async function evPrevedi(q,el=null,compatto=false){
     const deb=P.filter(a=>a>=.5&&a<3).length/n,mod=P.filter(a=>a>=3&&a<10).length/n,fo=P.filter(a=>a>=10).length/n;
     const parti=[[deb,'pioviggine o poca pioggia'],[mod,'pioggia moderata'],[fo,temporali?'pioggia forte, anche a rovesci o temporali':'pioggia forte o rovesci']].filter(([k])=>k>=.03).map(([k,t])=>`${t} ${pc_(k)}%`);
     pioT=`<p><b>Probabilità di pioggia ${pc_(pp)}%</b>${pp>=.1&&parti.length?`: ${parti.join(', ')}.`:'.'}</p>`;
-    if(pp>=.1){const prev=deb>=mod+fo?'Se piove, quasi sempre si tratta di poca pioggia.':fo>=.15?'Se piove, può piovere forte.':'';if(prev)pioT+=`<p>${prev}</p>`}}
+    if(pp>=.1){const prev=deb>=2*(mod+fo)?'Se piove, quasi sempre si tratta di poca pioggia.':fo>=.15?'Se piove, può piovere anche forte.':deb>=mod+fo?'Se piove, più spesso si tratta di poca pioggia.':'';if(prev)pioT+=`<p>${prev}</p>`}}
   const ricontrolla=lead>72?` Ricontrolla da ${evGiorno(addH(t0,-72))}, quando arriva la previsione ora per ora.`:'';
   const fonte=det?`Previsione ora per ora: ${det[1]}${q.luogo.id!==pid?` per ${esc(areaNome)}`:''}.`:`Previsione da simulazioni d'insieme (${nomiE.join(', ')}), a blocchi di 6 ore.`;
   const verd=`<div class="ev-verdetto"><span class="att-voto">${VOTI[voto][0]}</span><span class="att-punti">${score}/100</span><span class="ev-frase">${esc(frase)}</span></div>`;
