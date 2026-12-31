@@ -130,7 +130,7 @@ def png(b):
 
 def previsto(m):
     try:
-        I = json.loads(leggi(f'{SITO}/{m}/campi/indice.json'))
+        I = json.loads(leggi(f'{SITO}/dati/{m}/campi/indice.json'))
     except Exception as e:
         log('  ', m, 'indice non letto:', e); return False
     run = dt.datetime.strptime(I['run'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc)
@@ -144,7 +144,7 @@ def previsto(m):
         t = run + dt.timedelta(hours=h)                  # fine del passo di 3 ore
         g = (t - dt.timedelta(seconds=1)).strftime('%Y-%m-%d')
         try:
-            c = png(leggi(f'{SITO}/{m}/campi/{h:03d}/p.png'))
+            c = png(leggi(f'{SITO}/dati/{m}/campi/{h:03d}/p.png'))
         except Exception as e:
             log('   ', m, h, 'non letto:', e); continue
         if c.ndim == 3: c = c[..., 0]
