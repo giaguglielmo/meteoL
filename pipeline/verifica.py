@@ -134,7 +134,7 @@ def previsto(m):
     except Exception as e:
         log('  ', m, 'indice non letto:', e); return False
     run = dt.datetime.strptime(I['run'], '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc)
-    if run.hour not in (0, 12) or 'p' not in I.get('strati', []): return False
+    if run.hour not in (0, 6, 12, 18) or 'p' not in I.get('strati', []): return False
     f = os.path.join(BASE, 'prev', m, run.strftime('%Y%m%d%H') + '.npz')
     if os.path.exists(f): return False
     passi = I['passi']; ps = I.get('ps', {}).get('p', passi)
