@@ -2153,7 +2153,7 @@ function tipGrafici(R){
     const top=Math.max(10,...P.map(b=>Math.max(b.hi||0,b.med||0)))*1.2,f=telaio(svg,0,top,'',passo(top),R.t0);
     registraTip(svg,P.map((b,k)=>{const v=b.med||0,sn=Sn[k]?.med,fz=fase(v,sn),n=saette(b,X[k]);
       return{x:f.xc(k),titolo:ora3(R.t0,k),righe:[
-        [fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:classe(CLASSI,v)[1],v<.1&&!(sn>=.1)?'Niente pioggia':fz==='neve'?`Neve: <b>${fmt(sn)} cm</b>`:`Pioggia: <b>${fmt(v)} mm</b>${fz==='mista'?` (in parte neve, ${fmt(sn)} cm)`:''}`],
+        [fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:LIV_P3[liv3(v,R.picco?.[k]?.med)][0],v<.1&&!(sn>=.1)?'Niente pioggia':fz==='neve'?`Neve: <b>${fmt(sn)} cm</b>`:`Pioggia: <b>${fmt(v)} mm</b>, ${LIV_P3[liv3(v,R.picco?.[k]?.med)][1]}${fz==='mista'?` (in parte neve, ${fmt(sn)} cm)`:''}`],
         R.n>1&&Number.isFinite(b.hi)&&b.hi>=.1?['',`<span class="estr">Nell'area tra ${fmt(b.lo||0)} e ${fmt(b.hi)} mm</span>`]:null,
         n?['#f2b400',`Temporali ${n>=3?'probabili e forti':n>=2?'probabili':'possibili'}`]:null]}}),{y0:f.m.t,y1:f.m.t+f.h});
   }catch(e){console.error(e)}
@@ -2230,6 +2230,10 @@ const eRovescio=c=>(c>=80&&c<=82)||c===89;
 // arrotondata verso l'ora più intensa
 const livPicco=p=>p<3?1:p<8?2:p<15?3:p<30?4:5;
 const livTot3=t=>t<3?1:t<10?2:t<20?3:t<40?4:5,livTotG=t=>t<10?1:t<20?2:t<50?3:t<100?4:5;
+// pioggia nelle 3 ore per il grafico: stessa scala dei simboli (totale delle 3 ore e ora più intensa)
+const LIV_P3=[['#d9dde2','pioviggine'],['#9ccbee','debole'],['#3d8bd6','moderata'],['#123f8c','forte'],['#6a1b9a','molto forte'],['#c01d2e','nubifragio']];
+const picco3=(a,i)=>{const v=[];for(let o=1;o<=3;o++){const x=a?.[i+o];if(x!=null)v.push(x)}return v.length>=3?Math.max(...v):v.length?v.reduce((s,x)=>s+x,0)/3:NaN};
+const liv3=(tot,pk)=>tot<PIOVIGGINE?0:livPeriodo(livTot3(tot),livPicco(Number.isFinite(pk)?pk:tot/3));
 function livPeriodo(lt,lp){const m=(lt+lp)/2;return m===Math.floor(m)?m:(lp>lt?Math.ceil(m):Math.floor(m))}
 // simbolo già scelto dal modello: con meno di 0,5 mm nell'ora la pioggia diventa pioviggine
 const conPioviggine=(c,p)=>p>=.1&&p<PIOVIGGINE&&((c>=61&&c<=65)||eRovescio(c)||c===87||c===88)?51:c;
@@ -2563,10 +2567,10 @@ function tabella3h(){
   $('n-3h').textContent='Temperatura e vento medi nelle tre ore, raffica più forte e precipitazioni totali: pioggia in millimetri'+(neve?', neve fresca in centimetri (1 mm d\'acqua ≈ 1 cm di neve)':'')+'.'+(conPP?` La probabilità guarda anche i dintorni (circa ${cel[0]._raggio||10} km) e l'ora prima e dopo, perché il modello può sbagliare di poco dove e quando passa un rovescio; "fino a" è quanto può piovere se ti passa sopra.`:'')+(qMostra?' Quota neve: stimata circa 300 m sotto lo zero termico.':'')+(mare?' Mare: onda più alta nelle tre ore e grado della scala Douglas; la freccia indica dove vanno le onde.':'');
 }
 function gPioggia(R){
-  const svg=$('g-pioggia'),P=R.pioggia,X=R.indici,keys=chiaviT0(R.t0),Sn=blocchi(celleSel(S.mod),(h,i)=>sommaNeve(h.snowfall,i),keys);
+  const svg=$('g-pioggia'),P=R.pioggia,X=R.indici,keys=chiaviT0(R.t0),Sn=blocchi(celleSel(S.mod),(h,i)=>sommaNeve(h.snowfall,i),keys),Pk=blocchi(celleSel(S.mod),(h,i)=>picco3(h.precipitation,i),keys);R.picco=Pk;
   const top=Math.max(10,...P.map(b=>Math.max(b.hi||0,b.med||0)))*1.2,f=telaio(svg,0,top,'mm di pioggia · cm di neve',passo(top),R.t0);let s=f.s;
-  P.forEach((b,k)=>{const v0=b.med||0,sn=Sn[k]?.med,fz=fase(v0,sn),v=fz==='neve'&&Number.isFinite(sn)?sn:v0,col=fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:classe(CLASSI,v)[1];
-    s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${col}"><title>${oraTesto(b.key)} (+3 h): ${fz==='neve'?fmt(sn)+' cm di neve':fz==='mista'?fmt(v0)+' mm, in parte neve ('+fmt(sn)+' cm)':'mediana '+fmt(v0)+' mm'}</title></rect>`;
+  P.forEach((b,k)=>{const v0=b.med||0,sn=Sn[k]?.med,fz=fase(v0,sn),v=fz==='neve'&&Number.isFinite(sn)?sn:v0,col=fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:LIV_P3[liv3(v0,Pk[k]?.med)][0];
+    s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${col}"><title>${oraTesto(b.key)} (+3 h): ${fz==='neve'?fmt(sn)+' cm di neve':fz==='mista'?fmt(v0)+' mm, in parte neve ('+fmt(sn)+' cm)':fmt(v0)+' mm, '+LIV_P3[liv3(v0,Pk[k]?.med)][1]}</title></rect>`;
     if(fz==='neve'&&f.bw>30&&v>=.5)s+=`<text x="${f.xc(k)}" y="${f.y(v)-4}" text-anchor="middle" font-size="10" fill="${COL_NEVE}" font-weight="700">${fmt(sn,0)} cm</text>`;
     if(R.n>1&&Number.isFinite(b.lo)&&Number.isFinite(b.hi))s+=`<line x1="${f.xc(k)}" x2="${f.xc(k)}" y1="${f.y(b.lo)}" y2="${f.y(b.hi)}" stroke="#555" stroke-width="1.6"/>`;
     const n=saette(b,X[k]);if(n)s+=`<g transform="translate(${f.xc(k)-n*4.5} ${f.y(Math.max(b.hi||0,v))-20})">${saettaSvg(n)}</g>`});
@@ -5569,7 +5573,7 @@ addEventListener('hashchange',vista);
 $('modello').addEventListener('change',async e=>{S.mod=e.target.value;await aggiornaRun(S.mod);tutto();caricaMappa()});
 initMappa();initSpaghi();initSondaggio();try{initEvento();initHomeEventi()}catch(e){console.error(e)}initScorri();initAttivita();initCielo();
 $('g3-prev').addEventListener('click',()=>{S.g3--;tabella3h()});$('g3-next').addEventListener('click',()=>{S.g3++;tabella3h()});
-$('leg-pioggia').innerHTML=CLASSI.map(c=>`<span><i class="sw" style="background:${c[1]}"></i>${c[2]}</span>`).join('')+`<span><i class="sw" style="background:${COL_NEVE}"></i>neve (cm indicati sopra la barra)</span><span><i class="sw" style="background:${COL_MISTA}"></i>pioggia mista a neve</span>`+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone del comune</span>';
+$('leg-pioggia').innerHTML=LIV_P3.map(c=>`<span><i class="sw" style="background:${c[0]}"></i>${c[1]}</span>`).join('')+'<span>(come i simboli: conta il totale delle 3 ore e l\'ora più intensa)</span>'+`<span><i class="sw" style="background:${COL_NEVE}"></i>neve (cm indicati sopra la barra)</span><span><i class="sw" style="background:${COL_MISTA}"></i>pioggia mista a neve</span>`+'<span><i class="sw" style="height:2px;background:#555"></i>differenza tra le zone del comune</span>';
 $('leg-saette').innerHTML=[[1,'temporali possibili'],[2,'temporali forti'],[3,'temporali molto forti']].map(([n,t])=>`<span><svg width="${n*9+2}" height="16" viewBox="-1 -1 ${n*9+2} 16" aria-hidden="true">${saettaSvg(n)}</svg>${t}</span>`).join('');
 $('leg-temp').innerHTML='<div class="temp-scale"><span>−10 °C</span><div class="temp-gradient"></div><span>45 °C</span><small>Linea oraria (mediana del comune) e punti colorati secondo la scala della temperatura</small></div>';
 $('leg-vento').innerHTML=`<span>Barre: raffica massima nelle 3 ore · <b>▬</b> vento medio · simbolo sotto l'asse: vento medio (grado Beaufort e provenienza) · F0–F12 a destra: gradi Beaufort</span>`+legendaBft();
