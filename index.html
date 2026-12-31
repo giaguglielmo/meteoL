@@ -5387,10 +5387,12 @@ function stimaMoto(A,B,minuti,ar){
   return[best[0]*f/minuti,best[1]*f/minuti];
 }
 const mmh=r=>r/255*100;
-function radarIn(ar,lat,lon,lead=0,rag=1){
+function radarIn(ar,lat,lon,lead=0,rag=1,tipo){
   if(!ar?.cur)return NaN;const W=ar.nx*256,H=ar.ny*256,px=lon2px(lon)-ar.x0*256-ar.v[0]*lead,py=lat2px(lat)-ar.y0*256-ar.v[1]*lead;
   if(px<0||py<0||px>=W||py>=H)return NaN;
-  let m=0;for(let j=-rag;j<=rag;j++)for(let i=-rag;i<=rag;i++){const x=Math.round(px)+i,y=Math.round(py)+j;if(x<0||y<0||x>=W||y>=H)continue;const v=ar.cur[y*W+x];if(v>m)m=v}
+  let m=0;const tutti=[];for(let j=-rag;j<=rag;j++)for(let i=-rag;i<=rag;i++){const x=Math.round(px)+i,y=Math.round(py)+j;if(x<0||y<0||x>=W||y>=H)continue;const v=ar.cur[y*W+x];tutti.push(v);if(v>m)m=v}
+  // per l'intensità sul posto non si prende il pixel più forte (eco del monte, singolo pixel), ma il valore tipico attorno
+  if(tipo==='tipico'&&tutti.length){tutti.sort((a,b)=>a-b);return mmh(tutti[Math.floor(tutti.length*.6)])}
   return mmh(m);
 }
 function pioggiaVicina(ar,lat,lon,soglia=.5){
@@ -5413,7 +5415,7 @@ async function caricaRadarArea(ar){
 }
 let RAD=null,RADP=null;
 const radarFresco=ar=>!!ar?.ok&&Date.now()-ar.t<25*6e4;
-const intensRad=v=>v>=10?'molto forti':v>=4?'forti':v>=1?'moderate':'deboli';
+const intensRad=v=>v<PIOVIGGINE?'molto deboli':['deboli','moderate','forti','molto forti','intense'][livOra(v)-1];
 const forseNeve=()=>Number.isFinite(S.oraTemp)&&S.oraTemp<=1.5?', probabilmente neve':'';
 const COL_RAD=[[.3,'#b5e3ff'],[1,'#6cc3f5'],[2,'#2f8fe0'],[4,'#1fb35a'],[7,'#f6d32b'],[12,'#f39a1c'],[20,'#e3412b'],[40,'#b2208f']];
 const COL_VMI=[[15,'#b5e3ff'],[20,'#6cc3f5'],[25,'#2f8fe0'],[30,'#1fb35a'],[35,'#9bd93b'],[40,'#f6d32b'],[45,'#f39a1c'],[50,'#e3412b'],[55,'#b2208f']];
@@ -5447,7 +5449,7 @@ function renderRadarHome(){
   const box=$('h-radar');if(!radarFresco(RAD)){box.hidden=true;return}
   try{renderTessere()}catch(e){}
   const[lat,lon]=puntoSelezione(),lead=Array.from({length:13},(_,k)=>k*5),N=lead.map(L=>RAD.moto||L===0?radarIn(RAD,lat,lon,L,2):NaN);
-  const ora=N[0],arr=N.findIndex(v=>v>=.3),fine=N.findIndex(v=>v<.3);
+  const ora0=N[0],oraT=radarIn(RAD,lat,lon,0,2,'tipico'),ora=ora0>=.3?Math.max(oraT,.3):ora0,arr=N.findIndex(v=>v>=.3),fine=N.findIndex(v=>v<.3);
   let f;
   if(ora>=.3)f=`Il radar vede precipitazioni ${intensRad(ora)} qui adesso${forseNeve()}.`+(RAD.moto&&fine>0?` Dovrebbero smettere tra circa ${lead[fine]} minuti.`:RAD.moto?' Continueranno probabilmente per tutta la prossima ora.':'');
   else if(arr>0)f=`Precipitazioni in arrivo tra circa ${lead[arr]} minuti, ${intensRad(Math.max(...N.filter(Number.isFinite)))}${forseNeve()}.`;
@@ -5458,7 +5460,10 @@ function renderRadarHome(){
   $('h-radar-barre').innerHTML=N.map((v,k)=>{const h=Number.isFinite(v)?(v<.3?4:10+Math.min(v,10)/10*50):0,c=coloreRad(v)||'#dfe5eb';return`<div class="rb" title="${k?'+'+lead[k]+' min':'adesso'}: ${Number.isFinite(v)?fmt(v)+' mm/h':'n.d.'}"><span class="b" style="height:${h.toFixed(0)}px;background:${c}"></span><span class="l">${k===0?'ora':k%3===0?'+'+lead[k]:''}</span></div>`}).join('');
   if(S.fraseModello){const nt=elevazioneSole(new Date())<-.833,ico=c=>{$('h-ora').innerHTML=`${iconaMeteo(c,nt,64)}<div><span class="gradi">${fmt(S.oraTemp,0)}°</span><small>${esc(descrMeteo(c))}</small></div>`};
     if(S.oraHTML==null)S.oraHTML=$('h-ora').innerHTML;
-    if(ora>=.3&&!S.modelloPiove){const nv=S.oraTemp<=1.5;$('h-frase').textContent=`${nv?'Neve':ora<PIOVIGGINE?'Pioviggine':'Pioggia'} in corso, secondo il radar.`;ico(nv?(ora>=2.5?73:71):codPioggia(ora))}
+    if(ora>=.3){
+      // piove adesso: intensità e fine le dà il radar, così frase, icona e riquadro radar dicono la stessa cosa
+      const nv=S.oraTemp<=1.5,c=nv?(ora>=2.5?73:71):codPioggia(ora),stop=RAD.moto&&fine>0?hm(new Date(RAD.t+lead[fine]*6e4)):'';
+      $('h-frase').textContent=`${descrMeteo(c)} in corso${stop?`, fino alle ${stop} circa`:S.modelloPiove?'':', secondo il radar'}.`;ico(c)}
     else if(ora<.3&&arr<0&&RAD.moto&&S.arrivo&&S.arrivo.t-Date.now()<=2*36e5){
       // il modello fa arrivare la pioggia entro l'ora, il radar non vede niente: per la prossima ora vale il radar
       $('h-frase').textContent=`Asciutto per almeno un'ora, secondo il radar. Più tardi ${S.arrivo.nome} possibile.`;ico(3);
