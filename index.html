@@ -1213,6 +1213,10 @@ html.app #att-vestiti .vest-t{font-size:16px;margin:2px 0 0}
 html.app #att-vestiti .vest-t small{display:none}
 html.app #att-vestiti .vest-capo{font-size:12px;line-height:1.2;margin:2px 0 0}
 html.app #att-vestiti .vest-acc{font-size:11px;margin:2px 0 0;padding:0;line-height:1.2}
+.app-modifica{display:none}
+html.app #ev-box.app-esito .ev-testa,html.app #ev-box.app-esito #ev-form,html.app #ev-box.app-esito .app-imp-form,html.app #ev-box.app-esito .app-imp-nota2{display:none}
+html.app #ev-box.app-esito .app-modifica{display:block;margin:0 0 8px auto;border:0;background:none;box-shadow:none;color:#1f3f78;font-weight:700;font-size:14px;min-height:32px;padding:0}
+html.app .app-prog .ev-frase{white-space:normal}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -5017,7 +5021,7 @@ function valutaPartenza(t){
   return{t,arr:new Date(t.getTime()+D*1000),tot,mx,gust,tmin,tmax,temporale,seg,cat,neve,suolo,ghiaccio,nebbia,cm,score};
 }
 const catSeg=s=>typeof s==='object'?s.cat:(s<.2?0:s<1?1:s<2.5?2:3);
-function elencoPericoli(c){const L=[];if(c.neve)L.push('neve');if(c.ghiaccio)L.push('ghiaccio');if(c.nebbia)L.push('nebbia');if(c.temporale)L.push('temporali');else if(c.mx>=.2)L.push(c.mx>=2.5?'pioggia':'pioggia debole');return L}
+function elencoPericoli(c){const L=[];if(c.neve)L.push('neve');if(c.ghiaccio)L.push('ghiaccio');if(c.nebbia)L.push('nebbia');if(c.temporale)L.push('temporali');else if(c.mx>=.2)L.push(c.mx>=2.5?'pioggia':c.mx>=1?'pioggia debole':'qualche goccia');return L}
 const unisci=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
 function dove(seg,pred){const N=seg.length,i=seg.findIndex(pred),j=N-1-[...seg].reverse().findIndex(pred);if(i<0)return'';if(i===0&&j===N-1)return'su tutto il percorso';if(j<N/3)return'nella prima parte del viaggio';if(i>2*N/3)return'verso l\'arrivo';if(i>=N/3&&j<2*N/3)return'a metà strada';return'in alcuni tratti'}
 const viaDi=ro=>{const t=(ro.legs||[]).map(l=>l.summary).filter(Boolean).join(', ');return t?'via '+t.split(', ').slice(0,3).join(', '):''};
@@ -6009,9 +6013,10 @@ function initPerTe(){
   $('app-ics').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
     try{await appImportaIcs(await f.text(),box)}catch(err){console.error(err);box.classList.remove('app-chiuso');$('ev-esito').innerHTML='<p class="nota sempre">Non riesco a leggere questo file del calendario.</p>'}});
   const box=$('ev-box');box.classList.add('app-chiuso');testa.insertBefore(box,testa.querySelector('.app-att-t'));
-  $('app-nuovo').addEventListener('click',()=>{box.classList.toggle('app-chiuso');if(!box.classList.contains('app-chiuso'))setTimeout(()=>$('ev-luogo')?.focus(),50)});
+  {const mb=document.createElement('button');mb.type='button';mb.className='app-modifica';mb.textContent='Modifica il programma';$('ev-esito').before(mb);mb.addEventListener('click',()=>box.classList.remove('app-esito'))}
+  $('app-nuovo').addEventListener('click',()=>{box.classList.remove('app-esito');box.classList.toggle('app-chiuso');if(!box.classList.contains('app-chiuso'))setTimeout(()=>$('ev-luogo')?.focus(),50)});
   $('app-prog').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const L=evSalvati();L.splice(+d.dataset.del,1);evSalva(L);evRenderSalvati();return}
-    const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;box.classList.remove('app-chiuso');evMetti(q);evPrevedi(evProssimo(q)).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
+    const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;box.classList.remove('app-chiuso');box.classList.add('app-esito');evMetti(q);evPrevedi(evProssimo(q)).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
   const vecchiaS=evSalva;evSalva=function(L){vecchiaS(L);setTimeout(appProgrammi,0)};
   addEventListener('hashchange',()=>{if(location.hash==='#attivita')appProgrammi()});
   appProgrammi();
@@ -6132,7 +6137,7 @@ async function afAvvia(){
     AF.frecce=L.layerGroup().addTo(AF.map);
     const c=S.loc?[S.loc.lat,S.loc.lon]:[42,12.5];AF.map.setView(c,7);
     AF.map.on('moveend',afFrecce);AF.map.on('click',e=>afTocca(e.latlng));AF.map.on('dragstart',()=>{AF.fermo=true});
-    AF.map.on('resize',afLimiti);AF.al=L.layerGroup().addTo(AF.map);
+    AF.map.on('resize',afLimiti);AF.map.on('zoomend',afBordo);AF.al=L.layerGroup().addTo(AF.map);
     moConfini().then(conf=>L.polyline(conf.map(r=>r.map(([x,y])=>[y,x])),{pane:'af-confini',renderer:L.canvas({padding:.2,pane:'af-confini'}),color:'#3d4652',weight:.9,opacity:.7,interactive:false}).addTo(AF.map)).catch(()=>{});
   }
   if(AF.modo==='al'){afFerma();afTogli();afLimiti();afAllerte();setTimeout(()=>AF.map.invalidateSize(),60);return}
@@ -6149,7 +6154,10 @@ function afLimiti(){const m=AF.map;if(!m)return;let D;
   if(I&&(D.getEast()-D.getWest()>25))D=L.latLngBounds([34.5,5],[48,20]);
   m.options.maxBoundsViscosity=1;m.setMinZoom(0);m.setMaxBounds(D);
   // si può allontanare fino a vedere tutta l'Italia, non oltre
-  const IT=L.latLngBounds([36.4,6.6],[47.1,18.6]);const z=Math.max(4,Math.floor(m.getBoundsZoom(IT,false)*2)/2);m.setMinZoom(z);if(m.getZoom()<z)m.setZoom(z);m.panInsideBounds(D,{animate:false})}
+  const IT=L.latLngBounds([36.4,6.6],[47.1,18.6]);const z=Math.max(4,Math.floor(m.getBoundsZoom(IT,false)*2)/2);m.setMinZoom(z);if(m.getZoom()<z)m.setZoom(z,{animate:false});AF.D=D;afBordo()}
+// se la mappa è più alta della zona coperta dal modello, la parte vuota va in basso (sotto il pannello), non sopra le Alpi
+function afBordo(){const m=AF.map,D=AF.D;if(!m||!D)return;const v=m.getBounds(),h=v.getNorth()-v.getSouth(),hd=D.getNorth()-D.getSouth();
+  const B=h>hd?L.latLngBounds([D.getNorth()-h*1.02,D.getWest()],[D.getNorth(),D.getEast()]):D;m.setMaxBounds(B);m.panInsideBounds(B,{animate:false})}
 // allerte: zone del bollettino di criticità colorate per il livello più alto
 const AL_COL=['#9fd6ad','#ffe94d','#ff9f1c','#e53935'];
 async function afAllerte(){
