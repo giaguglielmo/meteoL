@@ -757,6 +757,11 @@ button.ev-o.on{outline:2px solid #1f3f78;outline-offset:-2px}
 .gtile .gp .gpq{font-size:11.5px;font-weight:500;color:#5f86b8;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .leg-pq{white-space:nowrap;color:#5f86b8}
 svg.gq,.gtile svg.gq,.ora svg.gq{width:8px!important;height:10px!important;flex:none}
+.ev-scelta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:#eef4fb;border:1px solid #dbe5f2;font-size:14px}
+.ev-scelta span{font-weight:600;color:#1c2733;margin-right:2px}
+.ev-scelta button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #c9d6e8;background:#fff;color:#1f3f78;font-weight:600;font-size:13.5px;box-shadow:none}
+.ev-scelta button[data-s="tutti"]{border-color:#e0b4ae;color:#a8372b}
+.ev-scelta button[data-s="no"]{border-color:transparent;background:none;color:#5b6675}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -3649,7 +3654,7 @@ function evOccorrenze(e){
   const piu=e.rip==='g'||(e.rip==='d'&&(e.gg||[]).length>1);if(!piu)return[p];
   const out=[p],[Y,M,D]=p.data.split('-').map(Number),lim=giorno(7).getTime(),fineRip=e.al?new Date(e.al+'T23:59').getTime():Infinity;
   for(let k=1;k<7;k++){const g=new Date(Y,M-1,D+k);if(g.getTime()>=lim||g.getTime()>fineRip)break;
-    if(e.rip==='g'||e.gg.includes(g.getDay()))out.push({...e,data:iso(g)})}
+    if((e.rip==='g'||e.gg.includes(g.getDay()))&&!(e.salta||[]).includes(iso(g)))out.push({...e,data:iso(g)})}
   return out}
 // un programma che si ripete (ogni settimana o ogni giorno) vale per la sua prossima volta
 function evProssimo(e){
@@ -3659,6 +3664,7 @@ function evProssimo(e){
   for(let k=0;k<15;k++){const g=addH(d,24*k),fine=new Date(g.getFullYear(),g.getMonth(),g.getDate(),hA,mA||0);
     if(fine.getTime()+36e5<ora||g<new Date(base.getFullYear(),base.getMonth(),base.getDate()))continue;
     if(fineRip&&g>fineRip)return{...e,data:e.al,finito:true};
+    if((e.salta||[]).includes(iso(g)))continue;
     if(e.rip==='g'||(e.rip==='d'&&Array.isArray(e.gg)&&e.gg.length?e.gg.includes(g.getDay()):g.getDay()===base.getDay()))return{...e,data:iso(g)}}
   return e;
 }
@@ -3721,7 +3727,7 @@ function initEvento(){
     evPrevedi(evProssimo(q)).catch(err=>{console.error(err);$('ev-esito').innerHTML='<p class="nota sempre">Previsione non disponibile in questo momento.</p>'});
   });
   $('ev-salvati').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=evSalvati();
-    if(b.dataset.del!=null){L.splice(+b.dataset.del,1);evSalva(L);evRenderSalvati();return}
+    if(b.dataset.del!=null){evElimina(+b.dataset.del,null,b.closest('.ev-chip')||b,()=>{evRenderSalvati();renderHomeEventi(true)});return}
     const x=L[+b.dataset.ev];if(!x)return;evMetti(x);evPrevedi(evProssimo(x)).catch(()=>{})});
   evRenderSalvati();
 }
@@ -3753,6 +3759,21 @@ function initHomeEventi(){
 document.addEventListener('click',e=>{const b=e.target.closest('.ev-o[data-d]');if(!b)return;const c=b.closest('.ev-card');if(!c)return;const p=c.querySelector('.ev-od');if(!p)return;
   const gia=b.classList.contains('on');c.querySelectorAll('.ev-o.on').forEach(x=>x.classList.remove('on'));
   if(gia){p.hidden=true;return}b.classList.add('on');p.textContent=b.dataset.d;p.hidden=false});
+
+// × su un evento: se è ricorrente si chiede se togliere solo questa volta o tutte le volte
+function evElimina(i,data,dove,fatto){
+  const L=evSalvati(),e=L[i];if(!e)return;
+  if(!e.rip){L.splice(i,1);evSalva(L);fatto();return}
+  dove.parentElement?.querySelector('.ev-scelta')?.remove();
+  const b=document.createElement('div');b.className='ev-scelta';b.setAttribute('role','group');b.setAttribute('aria-label','Cosa togliere');
+  const[Y,M,D]=(data||evProssimo(e).data).split('-').map(Number),gg=new Date(Y,M-1,D);
+  b.innerHTML=`<span>Togliere</span><button type="button" data-s="uno">solo ${GG[gg.getDay()].slice(0,3)} ${gg.getDate()}</button><button type="button" data-s="tutti">tutte le volte</button><button type="button" data-s="no" aria-label="Annulla">Annulla</button>`;
+  dove.after(b);b.querySelector('button').focus();
+  b.addEventListener('click',ev=>{const x=ev.target.closest('[data-s]');if(!x)return;ev.stopPropagation();const k=x.dataset.s;b.remove();if(k==='no')return;
+    const L2=evSalvati(),e2=L2[i];if(!e2)return;
+    if(k==='tutti')L2.splice(i,1);else e2.salta=[...new Set([...(e2.salta||[]),iso(gg)])].filter(d=>d>=iso(giorno(-1)));
+    evSalva(L2);fatto()});
+}
 
 // =====================================================================
 // A tavola: piatto del giorno secondo il tempo, la stagione e la regione
@@ -6265,7 +6286,7 @@ function initPerTe(){
   const box=$('ev-box');box.classList.add('app-chiuso');testa.insertBefore(box,testa.querySelector('.app-att-t'));
   {const mb=document.createElement('button');mb.type='button';mb.className='app-modifica';mb.textContent='Modifica il programma';$('ev-esito').before(mb);mb.addEventListener('click',()=>box.classList.remove('app-esito'))}
   $('app-nuovo').addEventListener('click',()=>{box.classList.remove('app-esito');box.classList.toggle('app-chiuso');if(!box.classList.contains('app-chiuso'))setTimeout(()=>$('ev-luogo')?.focus(),50)});
-  $('app-prog').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const L=evSalvati();L.splice(+d.dataset.del,1);evSalva(L);evRenderSalvati();return}
+  $('app-prog').addEventListener('click',e=>{if(e.target.closest('.ev-scelta'))return;const d=e.target.closest('[data-del]');if(d){e.stopPropagation();const c=d.closest('.app-prog');evElimina(+d.dataset.del,APP_OCC[+c?.dataset.n]?.data,c,()=>{evRenderSalvati();try{appProgrammi()}catch(_){}});return}
     const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;const occ=APP_OCC[+c.dataset.n]||evProssimo(q);box.classList.remove('app-chiuso');box.classList.add('app-esito');evMetti(q);evPrevedi(occ).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
   const vecchiaS=evSalva;evSalva=function(L){vecchiaS(L);setTimeout(appProgrammi,0)};
   addEventListener('hashchange',()=>{if(location.hash==='#attivita')appProgrammi()});
