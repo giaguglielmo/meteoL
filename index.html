@@ -687,6 +687,49 @@ p.nota.chiusa{display:none}
 .rt-tratti li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;line-height:1.35;color:#1c2733}
 .rt-tratti i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px}
 .rt-tratti small{color:#5b6675}
+/* dettagli: un riquadro unico, colorato, con sezioni */
+.ev-det>summary{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 14px;border-radius:999px;background:#e8eef8;color:#1f3f78;font-weight:700;font-size:14px}
+.ev-det>summary::after{content:'⌄';font-size:15px;line-height:1;transform:translateY(-2px)}
+.ev-det[open]>summary::after{content:'⌃';transform:translateY(3px)}
+.ev-det[open]>summary{background:#1f3f78;color:#fff}
+.det-box{margin-top:8px;padding:4px 14px 10px;border-radius:16px;background:linear-gradient(180deg,#eef4fb,#f6f9fd);border:1px solid #dbe5f2}
+.det-sez{padding:10px 0;border-bottom:1px solid #dbe5f2}
+.det-sez:last-of-type{border-bottom:0}
+.det-sez h4{margin:0 0 6px;font-size:12.5px;font-weight:700;color:#3d5a85;letter-spacing:.02em}
+.det-sez p{margin:4px 0;font-size:14px;line-height:1.4;color:#1c2733}
+.det-box .ev-ens,.det-box .ev-aff{margin:4px 0;font-size:14px}
+.det-box .scroll{background:#fff;border-radius:10px;padding:2px}
+.det-box .tab-dati{margin:0}
+.det-lista{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.det-lista li{position:relative;padding-left:20px;font-size:14px;line-height:1.4;color:#1c2733;margin:0}
+.det-lista li::before{content:'';position:absolute;left:3px;top:6px;width:8px;height:8px;border-radius:4px;background:var(--vc,#3d6fb5)}
+.det-badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff;margin-right:4px}
+.det-alta{background:#1f8a4c}.det-buona{background:#5aa040}.det-media{background:#d9952b}.det-bassa{background:#c9473d}
+.det-fonte{margin:8px 0 0;font-size:12px;color:#5b6675}
+.att-det{margin-top:8px;padding:10px 12px}
+.att-det .att-acqua,.att-det .att-luna,.att-det .att-gelo{margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid #dbe5f2;border-radius:0;background:none;font-size:14px}
+.att-det>:first-child{margin-top:0;padding-top:0;border-top:0}
+/* verifica dei modelli */
+.ver-t{font-size:16px;margin:16px 0 6px}
+.ver-segs{margin:6px 0}
+.ver-clas{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.ver-clas li{display:grid;grid-template-columns:22px 70px 1fr 34px;align-items:center;column-gap:8px;row-gap:2px}
+.ver-pos{width:22px;height:22px;border-radius:11px;background:#eef2f8;color:#3d5a85;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ver-nome{font-weight:700;font-size:14px;color:#1c2733;white-space:nowrap}
+.ver-nome::before{content:'';display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--mc);margin-right:5px;vertical-align:1px}
+.ver-barra{height:10px;border-radius:5px;background:#eef2f8;overflow:hidden}.ver-barra>i{display:block;height:100%;border-radius:5px}
+.ver-voto{font-size:17px;text-align:right;color:#1c2733}
+.ver-sotto{grid-column:2/5;font-size:12.5px;color:#5b6675}
+.ver-curva{width:100%;max-width:420px;display:block;margin-top:4px}
+.ver-curva text{font-size:10.5px;fill:#6b7684}
+.ver-ax{margin:0;font-size:12px;color:#6b7684;text-align:center;max-width:420px}
+.ver-leg{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px;font-size:13px;color:#33404f}
+.ver-leg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:3px}
+.ver-ult{margin-top:14px;padding:10px 12px;border-radius:14px;background:#f6f8fb;border:1px solid #e3e9f1}
+.ver-ult h3{margin:0 0 4px;font-size:15px}
+.ver-ult ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;font-size:14px}
+.ver-vuoto{padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#eef4fb,#f6f9fd);border:1px solid #dbe5f2}
+.ver-vuoto p{margin:6px 0 0;font-size:14px;line-height:1.45}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -1217,6 +1260,10 @@ html.app #att-vestiti .vest-acc{font-size:11px;margin:2px 0 0;padding:0;line-hei
 html.app #ev-box.app-esito .ev-testa,html.app #ev-box.app-esito #ev-form,html.app #ev-box.app-esito .app-imp-form,html.app #ev-box.app-esito .app-imp-nota2{display:none}
 html.app #ev-box.app-esito .app-modifica{display:block;margin:0 0 8px auto;border:0;background:none;box-shadow:none;color:#1f3f78;font-weight:700;font-size:14px;min-height:32px;padding:0}
 html.app .app-prog .ev-frase{white-space:normal}
+html.app #att-schede .att:not(.aperta) .att-det{display:none}
+html.app #att-schede .att:not(.off)::after{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e8eef8;color:#1f3f78;font-weight:700;font-size:12.5px;content:"Più dettagli ⌄"}
+html.app #att-schede .att.aperta::after{content:"Chiudi ⌃";background:#1f3f78;color:#fff}
+html[data-graf="ver-box"] #v-det .app-indietro .app-pill,html[data-graf="ver-box"] #v-det .app-indietro+.app-pill-riga{display:none}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -1505,6 +1552,12 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
   <p class="nota" id="wave-note"></p>
   <div class="leg" id="leg-mare"></div>
   <svg class="ch" id="wave-chart" height="330"></svg>
+</section>
+
+<section class="blocco" id="ver-box">
+  <h2>Verifica dei modelli</h2>
+  <p class="nota sempre">Ogni giorno confrontiamo la pioggia prevista dai modelli con quella vista dal radar, per capire di chi fidarsi.</p>
+  <div id="ver-esito" aria-live="polite"><p class="nota sempre">Carico i dati…</p></div>
 </section>
 
 </div>
@@ -3140,7 +3193,7 @@ function renderAttivita(){
       const su=Array.from({length:13},(_,k)=>addH(new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),18),k)).filter(t=>altLuna(t)>0);
       extra=`<div class="att-luna">${lunaSvg(F.fase)}<span>${cap(nomeFase(F.fase))}, illuminata al ${Math.round(F.luce*100)}%${su.length?`; in cielo tra le ${hh(su[0])} e le ${hh(addH(su.at(-1),1))}`:'; non sorge in serata'}.${F.luce>.6?' Buona per osservare la Luna e i pianeti, meno per galassie e nebulose.':F.luce<.25?' Cielo scuro: ideale per galassie e nebulose.':''}</span></div>`}
     H.push(`<article class="att" style="--vc:${VOTI[voto][1]}"><div class="att-testa">${svgAtt(a.id)}<h2>${a.nome}</h2><span class="att-voto">${VOTI[voto][0]}</span></div>
-<p class="att-quando">${quando}</p><p class="att-sotto">Punteggio ora per ora</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length?`<ul class="att-come">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</article>`);
+<p class="att-quando">${quando}</p><p class="att-sotto">Punteggio ora per ora</p>${nastro(R,voto<3?best:null)}<p class="att-ora" aria-live="polite"></p>${come.length||extra?`<div class="det-box att-det">${come.length?`<ul class="att-come det-lista">${come.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}${extra}</div>`:''}</article>`);
   }
   try{H.splice(H.findIndex(x=>x.includes('Giardinaggio'))+1||H.length,0,cardBucato(cel,ATT.g))}catch(e){console.error(e)}
   let tv='';try{tv=cardPiatto(ATT.g)}catch(e){console.error(e)}
@@ -3464,11 +3517,12 @@ async function evPrevedi(q,el=null,compatto=false){
   const verd=`<div class="ev-verdetto"><span class="att-voto">${VOTI[voto][0]}</span><span class="att-punti">${score}/100</span><span class="ev-frase">${esc(frase)}</span></div>`;
   if(compatto){out.innerHTML=card(`${verd}${tend?`<p class="ev-tend">${tend}</p>`:''}${chips}`,VOTI[voto][1]);return}
   out.innerHTML=`<div class="ev-card" style="--vc:${VOTI[voto][1]}">${titolo}${verd}${tend?`<p class="ev-tend">${tend}</p>`:''}${chips}${striscia}
-<details class="ev-det"><summary>Più dettagli</summary>${tab}${ensT}
-${C.length?`<ul class="att-come">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-${motivi.length&&score<90?`<p class="ev-ens">Cosa abbassa il voto: ${esc(motivi.slice(0,3).join(', '))}.</p>`:''}
-<p class="ev-aff">Affidabilità <b>${aff}</b>. ${affTesto}${ricontrolla}</p>
-<p class="nota sempre">${fonte} Controlla sempre le allerte ufficiali.</p></details></div>`;
+<details class="ev-det"><summary>Più dettagli</summary><div class="det-box">
+${tab?`<div class="det-sez"><h4>Ora per ora</h4>${tab}</div>`:''}
+${C.length?`<div class="det-sez"><h4>Consigli</h4><ul class="det-lista">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+${motivi.length&&score<90||ensT?`<div class="det-sez"><h4>Perché questo voto</h4>${motivi.length&&score<90?`<p>Pesano soprattutto: ${esc(motivi.slice(0,3).join(', '))}.</p>`:''}${ensT}</div>`:''}
+<div class="det-sez det-aff"><h4>Affidabilità</h4><p><span class="det-badge det-${aff}">${cap(aff)}</span> ${affTesto}${ricontrolla}</p></div>
+<p class="det-fonte">${fonte} Controlla sempre le allerte ufficiali.</p></div></details></div>`;
 }
 // ---------- eventi salvati ----------
 function evSalvati(){try{return JSON.parse(localStorage.getItem('meteol:eventi')||'[]')}catch(e){return[]}}
@@ -5799,6 +5853,71 @@ async function initModelli(){
   await tutto(true);
 }
 
+// ---------- verifica dei modelli: pioggia prevista in 24 ore contro pioggia vista dal radar ----------
+const VER_URL='https://raw.githubusercontent.com/giaguglielmo/meteoL/main/verifica/punteggi.json';
+const VER_MOD=[['icon2i','ICON-2I','#1f6fb5'],['iconeu','ICON-EU','#2a9d8f'],['ecmwf','ECMWF','#c0392b'],['gfs','GFS','#d4890f']];
+const VER={P:null,giorni:30,g:1,errore:false};
+function verSomma(R){const t={n:0,sf:0,so:0,a1:0,b1:0,c1:0,a10:0,b10:0,c10:0,giorni:new Set()};
+  for(const r of R){t.n++;t.sf+=r.sf;t.so+=r.so;t.a1+=r.s1[0];t.b1+=r.s1[1];t.c1+=r.s1[2];t.a10+=r.s10[0];t.b10+=r.s10[1];t.c10+=r.s10[2];t.giorni.add(r.d)}
+  const csi=(a,b,c)=>a+b+c>0?Math.round(100*a/(a+b+c)):null;
+  return{giorni:t.giorni.size,csi1:csi(t.a1,t.b1,t.c1),csi10:t.a10+t.c10>=20?csi(t.a10,t.b10,t.c10):null,q:t.so>0?t.sf/t.so-1:null}}
+function verRighe(m,g){const P=VER.P;if(!P)return[];const lim=new Date(Date.now()-VER.giorni*864e5).toISOString().slice(0,10);
+  return P.righe.filter(r=>r.m===m&&(g==null||r.g===g)&&(VER.giorni>=9999||r.d>=lim))}
+function verQuantita(q){if(q==null)return'';const p=Math.round(q*100);return Math.abs(p)<10?'quantità giusta':p>0?`troppa pioggia (+${p}%)`:`poca pioggia (${p}%)`}
+async function verCarica(){
+  const box=$('ver-box');if(!box||VER.P||VER.carico)return;VER.carico=true;
+  try{const r=await fetch(VER_URL+'?t='+Math.floor(Date.now()/36e5),{cache:'no-cache'});if(!r.ok)throw new Error(r.status);VER.P=await r.json()}
+  catch(e){VER.errore=true}
+  verDisegna()}
+function verDisegna(){
+  const out=$('ver-esito');if(!out)return;
+  if(VER.errore){out.innerHTML='<p class="nota sempre">I dati della verifica non si caricano in questo momento. Riprova più tardi.</p>';return}
+  const P=VER.P;if(!P)return;
+  const giorniOss=new Set(P.righe.map(r=>r.d)).size;
+  if(!P.righe.length){out.innerHTML=`<div class="ver-vuoto"><b>Si comincia il 2 gennaio.</b><p>Ogni giorno salviamo le previsioni dei quattro modelli e la pioggia vista dal radar del giorno prima. Il primo confronto arriva appena il radar ha coperto un giorno già previsto; poi si aggiunge un giorno di anticipo alla volta, fino a una settimana.</p></div>`;return}
+  // classifica per il giorno di anticipo scelto
+  const C=VER_MOD.map(([m,n,col])=>({m,n,col,...verSomma(verRighe(m,VER.g))})).filter(x=>x.giorni);
+  C.sort((a,b)=>(b.csi1??-1)-(a.csi1??-1));
+  const clas=C.length?C.map((x,i)=>`<li><span class="ver-pos">${i+1}</span><span class="ver-nome" style="--mc:${x.col}">${x.n}</span>
+<span class="ver-barra"><i style="width:${x.csi1??0}%;background:${x.col}"></i></span><b class="ver-voto">${x.csi1??'–'}</b>
+<small class="ver-sotto">${[x.csi10!=null?`pioggia forte ${x.csi10}`:'',verQuantita(x.q),`${x.giorni} ${x.giorni===1?'giorno':'giorni'}`].filter(Boolean).join(' · ')}</small></li>`).join(''):'<li class="nota">Ancora nessun giorno con questo anticipo.</li>';
+  // curva: come cala la bravura allontanandosi
+  const G=[1,2,3,4,5,6,7],W=320,H=150,x0=28,y0=12,xs=(W-x0-10)/(G.length-1),ys=(H-y0-24)/100;
+  const linee=VER_MOD.map(([m,n,col])=>{const pt=G.map(g=>{const s=verSomma(verRighe(m,g));return s.giorni?[g,s.csi1]:null}).filter(p=>p&&p[1]!=null);
+    if(!pt.length)return'';const xy=pt.map(([g,v])=>[x0+(g-1)*xs,y0+(100-v)*ys]);
+    return`<polyline points="${xy.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${col}"/>`).join('')}`}).join('');
+  const griglia=[0,25,50,75,100].map(v=>`<line x1="${x0}" x2="${W-10}" y1="${y0+(100-v)*ys}" y2="${y0+(100-v)*ys}" stroke="#e3e9f1"/><text x="${x0-6}" y="${y0+(100-v)*ys+4}" text-anchor="end">${v}</text>`).join('')
+    +G.map(g=>`<text x="${x0+(g-1)*xs}" y="${H-6}" text-anchor="middle">${g}</text>`).join('');
+  // l'ultimo giorno verificato
+  const ult=P.righe.map(r=>r.d).sort().at(-1);
+  const U=VER_MOD.map(([m,n,col])=>{const r=P.righe.filter(x=>x.d===ult&&x.m===m).sort((a,b)=>a.g-b.g)[0];return r?{n,col,r}:null}).filter(Boolean);
+  const oss=U.length?U[0].r.so/U[0].r.n:0;
+  const ultT=U.length?`<div class="ver-ult"><h3>${cap(new Date(ult+'T12:00Z').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))}</h3>
+<p class="nota sempre">Il radar ha visto in media ${fmt(oss,1)} mm sulle zone coperte. Le previsioni fatte il giorno prima:</p>
+<ul>${U.map(({n,col,r})=>{const f=r.sf/r.n,c=r.s1[0]+r.s1[1]+r.s1[2]?Math.round(100*r.s1[0]/(r.s1[0]+r.s1[1]+r.s1[2])):null;
+  return`<li><span class="ver-nome" style="--mc:${col}">${n}</span> ${fmt(f,1)} mm in media${c!=null?` · ha preso giuste ${c} zone su 100 tra quelle con pioggia`:''}${r.g>1?` <small>(anticipo ${r.g} giorni)</small>`:''}</li>`}).join('')}</ul></div>`:'';
+  out.innerHTML=`<div class="segs ver-segs" role="group" aria-label="Periodo">${[[30,'Ultimi 30 giorni'],[90,'90 giorni'],[9999,'Tutto']].map(([v,t])=>`<button type="button" class="seg${VER.giorni===v?' on':''}" data-gg="${v}" aria-pressed="${VER.giorni===v}">${t}</button>`).join('')}</div>
+<h3 class="ver-t">Chi ha previsto meglio la pioggia</h3>
+<div class="segs ver-segs" role="group" aria-label="Anticipo">${[1,2,3].map(g=>`<button type="button" class="seg${VER.g===g?' on':''}" data-g="${g}" aria-pressed="${VER.g===g}">${g===1?'Il giorno prima':`${g} giorni`}</button>`).join('')}</div>
+<ol class="ver-clas">${clas}</ol>
+<p class="nota sempre">Il voto va da 0 a 100: è quante zone su 100 il modello ha preso giuste tra quelle dove pioveva (almeno 1 mm in 24 ore) o dove aveva previsto pioggia.</p>
+<h3 class="ver-t">Quanto si perde con l'anticipo</h3>
+<svg class="ver-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Voto dei modelli per giorni di anticipo">${griglia}${linee}</svg>
+<p class="ver-ax">Giorni di anticipo della previsione</p>
+<div class="ver-leg">${VER_MOD.map(([m,n,col])=>`<span><i style="background:${col}"></i>${n}</span>`).join('')}</div>
+${ultT}
+<details class="ev-det"><summary>Come funziona</summary><div class="det-box">
+<div class="det-sez"><h4>Cosa confrontiamo</h4><p>La pioggia caduta in un giorno intero, dalla mezzanotte alla mezzanotte UTC, su caselle di circa 10 km che coprono l'Italia. Per ogni modello usiamo le corse delle 00 e delle 12 (per ICON-EU anche quelle delle 06 e delle 18).</p></div>
+<div class="det-sez"><h4>Dove il radar non vale</h4><p>Usiamo solo le caselle che il radar della Protezione Civile ha coperto almeno 22 ore su 24. Dietro le montagne e lontano dalle antenne il radar vede poco e con la neve sottostima: quelle zone pesano meno o vengono escluse. Quando avremo abbastanza giorni asciutti, togliamo anche le caselle che segnano pioggia quando non piove.</p></div>
+<div class="det-sez"><h4>Gli altri numeri</h4><p><b>Pioggia forte</b>: lo stesso voto, ma solo per le zone con almeno 10 mm. <b>Quantità</b>: quanta pioggia ha previsto il modello rispetto a quella vista dal radar, sommata su tutte le zone.</p></div>
+<p class="det-fonte">${giorniOss} ${giorniOss===1?'giorno verificato':'giorni verificati'}${P.aggiornato?` · aggiornato ${new Date(P.aggiornato).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}. Radar: Dipartimento della Protezione Civile.</p></div></details>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#ver-esito [data-gg],#ver-esito [data-g]');if(!b)return;
+  if(b.dataset.gg)VER.giorni=+b.dataset.gg;else VER.g=+b.dataset.g;verDisegna()});
+{const box=document.getElementById('ver-box');
+  if(box&&'IntersectionObserver'in window){const io=new IntersectionObserver(E=>{if(E.some(x=>x.isIntersecting)){io.disconnect();verCarica()}},{rootMargin:'300px'});io.observe(box)}
+  else setTimeout(verCarica,4000)}
+
 // ---------- MeteoL usa solo dati elaborati da sé: nessuna chiamata a servizi meteo esterni ----------
 // (sostituisce le funzioni della base comune con MeteoRoma che scaricavano da Open-Meteo)
 async function scarica(){throw new Error('previsione MeteoL non ancora pronta per quest\'area')}
@@ -6242,6 +6361,7 @@ const AE=[['mod','Modelli sulla mappa','ICON-2I, ICON-EU, ECMWF e GFS fianco a f
  ['ens','Probabilità','Quante simulazioni superano le soglie','#1d6b3a','M2 40H22V30H42V12H62V20H82V34H102V26H122V38H138',''],
  ['sp-box','Spaghi ensemble','Tutte le simulazioni, una per linea','#e06c00','M2 24C30 22 50 20 70 14S110 6 138 4','M2 24C30 26 54 28 76 34S112 40 138 42'],
  ['sond-box',"Profilo dell'atmosfera",'Radiosondaggio previsto da ICON-2I','#0f7c86','M40 42C44 32 50 22 58 14S70 4 76 2','M24 42C30 34 34 26 40 18S54 6 60 2'],
+ ['ver-box','Verifica','Chi ha previsto meglio la pioggia','#5b4fa8','M2 36L30 30 58 20 86 24 114 10 138 8','M2 38L30 36 58 32 86 34 114 28 138 26'],
  ['wave-panel','Mare','Onde e acqua, 72 ore','#0b6fa4','M2 30C12 22 22 22 32 30S52 38 62 30 82 22 92 30 112 38 122 30 132 24 138 26','M2 38C14 34 24 34 34 38S56 42 66 38 86 34 96 38 116 42 138 38'],
  ['allerte','Allerte','Bollettini della Protezione Civile','#c0392b','M70 6L104 40H36Z','']];
 let APP_GRAF=null;
