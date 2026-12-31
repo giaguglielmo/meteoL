@@ -399,6 +399,15 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
     t2 = F['2t'] - 273.15; td = F['2d'] - 273.15; u, v = F['10u'], F['10v']
     P = F['tp']; SN = np.minimum(F['sf'], P); tcc = F['tcc']; sd = F['sd'] * 1000 / 250.0
     vel = np.hypot(u, v) * 3.6; raf = F['raffica'] * 3.6
+    # zero termico stimato dalle temperature a 850 e 500 hPa (ECMWF non lo pubblica tra i dati aperti):
+    # sopra 850 hPa (circa 1500 m) si interpola fino a 500 hPa, sotto si usa un calo di 6,5 °C ogni 1000 m
+    try:
+        t8 = F['t850'] - 273.15; t5 = F['t500'] - 273.15; z5 = F['gh500']
+        if np.nanmedian(z5) > 20000: z5 = z5 / 9.80665
+        zt = np.where(t8 > 0, 1500 + t8 * (z5 - 1500) / np.maximum(t8 - t5, 1), 1500 + t8 / 0.0065)
+        zt = np.clip(zt, 0, 5500)
+    except Exception:
+        zt = None
     # ECMWF dà la pioggia ogni 3 o 6 ore, qui divisa in parti uguali: un punto "ha pioggia" se nel suo passo
     # ne cadono almeno SOGLIA_P mm (con la soglia oraria, 0,5 mm in 3 ore risultavano asciutti)
     dur = M.get('dur'); Pp = P * dur[:, None] if dur is not None and len(dur) == len(P) else P
@@ -422,6 +431,7 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
         r['precipitation_probability'] = np.mean(Pw[:, inn], axis=1) * 100
         r['precipitation_high'] = np.percentile(P[:, inn], 90, axis=1)
         cape = np.percentile(F['mucape'][:, inn], 90, axis=1); r['cape'] = cape
+        if zt is not None: r['freezing_level_height'] = med(zt)
         g = med(raf)
         if raffiche_eu is not None:
             e = raffiche_eu['X'][i]; ge = np.where(jj >= 0, e[np.clip(jj, 0, None)], np.nan)
