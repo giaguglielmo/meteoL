@@ -1,0 +1,37 @@
+# Verifica delle previsioni di pioggia con il radar della Protezione Civile.
+# Quattro volte al giorno archivia le nuove corse dei modelli e la pioggia osservata dal radar,
+# poi aggiorna i punteggi (cartella verifica/). Si può avviare anche a mano.
+name: Verifica modelli con il radar
+
+on:
+  schedule:
+    - cron: '35 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verifica
+  cancel-in-progress: false
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Librerie
+        run: pip install -q numpy scipy rasterio imagecodecs
+      - name: Archivio e punteggi
+        run: python pipeline/verifica.py
+      - name: Salva nel repository
+        run: |
+          git config user.name "MeteoL"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A verifica
+          git commit -q -m "Verifica: archivio e punteggi" || echo "niente di nuovo"
+          git pull -q --rebase && git push
