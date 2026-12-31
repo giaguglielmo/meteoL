@@ -682,6 +682,11 @@ p.nota.chiusa{display:none}
 .ev-det>summary::-webkit-details-marker{display:none}
 .ev-det>summary::after{content:' ›'}.ev-det[open]>summary::after{content:' ⌄'}
 .ev-det .att-come{margin:6px 0;padding-left:18px;font-size:14px}
+.rt-tratti{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px}
+.rt-tratti[hidden]{display:none}
+.rt-tratti li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;line-height:1.35;color:#1c2733}
+.rt-tratti i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px}
+.rt-tratti small{color:#5b6675}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -5094,7 +5099,32 @@ function renderPercorso(){
   $('rt-waze').href=`https://www.waze.com/ul?ll=${RT.a.lat.toFixed(6)}%2C${RT.a.lon.toFixed(6)}&navigate=yes`;
   $('rt-gmaps').href=`https://www.google.com/maps/dir/?api=1&origin=${RT.da.lat.toFixed(6)},${RT.da.lon.toFixed(6)}&destination=${RT.a.lat.toFixed(6)},${RT.a.lon.toFixed(6)}&travelmode=${GMODE[m]}`;
   disegnaPercorso(s);
+  try{rtTratti(s)}catch(e){console.error(e)}
   try{radarPercorso()}catch(e){console.error(e)}
+}
+// dove e quando si trova maltempo: tratti continui del percorso, con i comuni all'inizio e alla fine
+let TRATTI_GEN=0;const TRATTI_NOMI=new Map();
+function rtTratti(s){
+  let el=$('rt-tratti');if(!el){el=document.createElement('ul');el.id='rt-tratti';el.className='rt-tratti'}
+  const fr=$('rt-frase');if(fr&&fr.nextElementSibling!==el)fr.after(el);
+  const N=s.seg.length,D=RT.route.dur*1000,km=RT.route.dist/1000;
+  const tipo=x=>x.c>=95?['temporali','#b3261e']:x.neve?['neve',PERICOLI[6][1]]:x.ghiaccio?['possibile ghiaccio',PERICOLI[5][1]]:x.p>=.2?['pioggia',PERICOLI[3][1]]:x.nebbia?['nebbia',PERICOLI[4][1]]:null;
+  const R=[];
+  s.seg.forEach((x,i)=>{const t=tipo(x);if(!t)return;const u=R.at(-1);
+    if(u&&u.k===t[0]&&i-u.j<=2){u.j=i;u.mx=Math.max(u.mx,x.p)}else R.push({k:t[0],col:t[1],i,j:i,mx:x.p})});
+  if(!R.length){el.hidden=true;el.innerHTML='';return}
+  R.forEach(r=>{if(r.k==='pioggia'){r.k=r.mx>=2.5?'pioggia':r.mx>=1?'pioggia debole':'qualche goccia';if(r.k==='qualche goccia')r.col=PERICOLI[1][1];else if(r.k==='pioggia debole')r.col=PERICOLI[2][1]}});
+  const L=(R.filter(r=>r.k!=='qualche goccia').length?R.filter(r=>r.k!=='qualche goccia'||R.length<=3):R).slice(0,6);
+  const ora=i=>hm(new Date(s.t.getTime()+(i+.5)/N*D)),kmA=i=>Math.round(i/N*km),kmB=j=>Math.round((j+1)/N*km);
+  const nome=i=>i===0?RT.da.nome:i===N-1?RT.a.nome:TRATTI_NOMI.get(RT.punti[i]+'');
+  const riga=r=>{const tutto=r.i===0&&r.j===N-1,a=nome(r.i),b=nome(r.j);
+    const dove=tutto?'su tutto il percorso':r.j-r.i<=1?(a?`vicino a ${esc(a)}`:`al km ${kmA(r.i)}`):a&&b&&a!==b?`tra ${esc(a)} e ${esc(b)}`:a?`intorno a ${esc(a)}`:`dal km ${kmA(r.i)} al km ${kmB(r.j)}`;
+    const quando=tutto?'':r.j-r.i<=1?` · verso le ${ora(r.i)}`:` · ${ora(r.i)}–${ora(r.j)}`;
+    return`<li><i style="background:${r.col}"></i><span><b>${cap(r.k)}</b> ${dove}${quando}${tutto||km<15?'':` <small>(km ${kmA(r.i)}–${kmB(r.j)})</small>`}</span></li>`};
+  const disegna=()=>{el.hidden=false;el.innerHTML=L.map(riga).join('')};
+  disegna();
+  const g=++TRATTI_GEN,serve=[...new Set(L.flatMap(r=>[r.i,r.j]))].filter(i=>i>0&&i<N-1&&!TRATTI_NOMI.has(RT.punti[i]+''));
+  if(serve.length)Promise.all(serve.map(async i=>{const p=RT.punti[i];try{const c=await comuneDiPunto(p[0],p[1]);TRATTI_NOMI.set(p+'',c?.nome||'')}catch(_){TRATTI_NOMI.set(p+'','')}})).then(()=>{if(g===TRATTI_GEN)disegna()});
 }
 function disegnaPercorso(s){
   if(!window.L)return;
