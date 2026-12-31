@@ -2443,7 +2443,7 @@ function renderHome(){
   $('h-nastro').innerHTML=P.map((r,o)=>{
     const notte=elevazioneSole(addH(r.t,.5))<-.833,mezz=r.t.getHours()===0&&o>0,lab=o===0?'adesso':mezz?GG[r.t.getDay()].slice(0,3)+' '+r.t.getDate():'';
     const neve=r.fase==='neve',v=neve?r.sn:r.rain,hb=Number.isFinite(v)?Math.min(v,neve?3:4)/(neve?3:4)*44:0,col=neve?COL_NEVE:r.fase==='mista'?COL_MISTA:'';
-    const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):'',pq=Number.isFinite(r.pp)&&r.pp>=10?`${GOCCIA_P}${Math.round(r.pp/10)*10}%`:'';
+    const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):'',pq=Number.isFinite(r.pp)&&r.pp>=20?`${GOCCIA_P}${Math.round(r.pp/10)*10}%`:'';
     return`<div class="ora${notte?' notte':''}${mezz?' giorno-nuovo':''}${o===0?' adesso-col':''}"><span class="g">${lab}</span><span class="h">${hh(r.t)}</span>${iconaMeteo(r.code,notte,30)}<span class="t">${fmt(r.temp,0)}°</span><span class="barra-p" style="height:${hb.toFixed(1)}px${col?';background:'+col:''}"></span><span class="pq">${pq}</span><span class="mm"${col?` style="color:${col}"`:''}>${et}</span></div>`}).join('');
   registraTipHtml($('h-nastro'),'.ora',i=>{const r=P[i];if(!r)return null;const neve=r.fase==='neve';
     return{titolo:`${oraH(r.t)} · ${esc(descrMeteo(r.code).toLowerCase())}`,righe:[
@@ -2481,7 +2481,7 @@ function renderHome(){
     const q=wet.length?quotaNeve(med(wet.map(r=>r.fl))):NaN,ptxt=precTesto(pt,st)||(ppG>=30?`pioggia possibile, ${Math.round(ppG/10)*10}%`:'');
     const nome=d===0?'Oggi':d===1?'Domani':cap(GG[g0.getDay()])+' '+g0.getDate();
     const corto=d===0?'Oggi':d===1?'Dom.':GG[g0.getDay()].slice(0,3),neveG=fase(pt,st)==='neve',pv=pt>=.5?(neveG?`${fmt(st,st<10?1:0)} cm`:`${fmt(pt,pt<10?1:0)} mm`):ppG>=30?`${Math.round(ppG/10)*10}%`:'';
-    righe.push(`<button type="button" class="gtile${S.g3===d&&!$('sez-3h').hidden?' on':''}" data-g="${d}" aria-expanded="${S.g3===d&&!$('sez-3h').hidden}" aria-label="${nome}: ${esc(descrMeteo(code))}, massima ${fmt(mx,0)}, minima ${fmt(mn,0)}${ptxt?', '+ptxt:''}. Apri le previsioni ogni 3 ore"><span class="gn">${d===1?'Domani':corto}</span><span class="gd">${g0.getDate()}</span>${iconaMeteo(code,false,36)}<span class="gt"><b>${fmt(mx,0)}°</b>${fmt(mn,0)}°</span><span class="gp${neveG?' neve':''}"><b class="gmm">${pt>=.5?pv:''}</b><small class="gpq" data-pp="${Math.round(ppG)}">${ppG>=10?GOCCIA_P+Math.round(ppG/10)*10+'%':''}</small></span><span class="gr" aria-hidden="true"><span class="gmn">${fmt(mn,0)}°</span><span class="gbar"><i data-mn="${mn}" data-mx="${mx}"></i></span><span class="gmx">${fmt(mx,0)}°</span></span></button>`);
+    righe.push(`<button type="button" class="gtile${S.g3===d&&!$('sez-3h').hidden?' on':''}" data-g="${d}" aria-expanded="${S.g3===d&&!$('sez-3h').hidden}" aria-label="${nome}: ${esc(descrMeteo(code))}, massima ${fmt(mx,0)}, minima ${fmt(mn,0)}${ptxt?', '+ptxt:''}. Apri le previsioni ogni 3 ore"><span class="gn">${d===1?'Domani':corto}</span><span class="gd">${g0.getDate()}</span>${iconaMeteo(code,false,36)}<span class="gt"><b>${fmt(mx,0)}°</b>${fmt(mn,0)}°</span><span class="gp${neveG?' neve':''}"><b class="gmm" data-pt="${pt}" data-pv="${esc(String(pv))}">${pt>=1||(pt>=.5&&ppG>=30)?pv:''}</b><small class="gpq" data-pp="${Math.round(ppG)}">${ppG>=30?GOCCIA_P+Math.round(ppG/10)*10+'%':''}</small></span><span class="gr" aria-hidden="true"><span class="gmn">${fmt(mn,0)}°</span><span class="gbar"><i data-mn="${mn}" data-mx="${mx}"></i></span><span class="gmx">${fmt(mx,0)}°</span></span></button>`);
   }
   $('h-giorni').innerHTML=righe.join('')||'<p class="nota">Dati non disponibili.</p>';
   probGiorni().catch(()=>{});
@@ -2625,7 +2625,9 @@ async function probGiorni(){
     for(const e of E){const idx=e.T.map((t,i)=>[t-3*36e5,i]).filter(([m])=>m>=a&&m<z).map(x=>x[1]);if(idx.length<3)continue;
       for(const pr of e.M.precipitation||[]){const tot=idx.reduce((s,i)=>s+(Number.isFinite(pr[i])?pr[i]:0),0);n++;if(tot>=1)si++}}
     const q=b.querySelector('.gpq');if(!q||n<10)return;
-    const p=Math.max(si/n*100,+q.dataset.pp||0);q.innerHTML=p>=10?GOCCIA_P+Math.round(p/10)*10+'%':'';
+    const p=Math.max(si/n*100,+q.dataset.pp||0);q.innerHTML=p>=30?GOCCIA_P+Math.round(p/10)*10+'%':'';
+    // sotto il 30% la pioggia del giorno non si mostra, i mm restano solo se è almeno 1 mm
+    const m=b.querySelector('.gmm');if(m){const pt=+m.dataset.pt||0;m.innerHTML=pt>=1||(pt>=.5&&p>=30)?m.dataset.pv:''}
   });
 }
 
