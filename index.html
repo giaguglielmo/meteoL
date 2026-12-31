@@ -2570,7 +2570,7 @@ function gPioggia(R){
   const svg=$('g-pioggia'),P=R.pioggia,X=R.indici,keys=chiaviT0(R.t0),Sn=blocchi(celleSel(S.mod),(h,i)=>sommaNeve(h.snowfall,i),keys),Pk=blocchi(celleSel(S.mod),(h,i)=>picco3(h.precipitation,i),keys);R.picco=Pk;
   const top=Math.max(10,...P.map(b=>Math.max(b.hi||0,b.med||0)))*1.2,f=telaio(svg,0,top,'mm di pioggia · cm di neve',passo(top),R.t0);let s=f.s;
   P.forEach((b,k)=>{const v0=b.med||0,sn=Sn[k]?.med,fz=fase(v0,sn),v=fz==='neve'&&Number.isFinite(sn)?sn:v0,col=fz==='neve'?COL_NEVE:fz==='mista'?COL_MISTA:LIV_P3[liv3(v0,Pk[k]?.med)][0];
-    s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${col}"><title>${oraTesto(b.key)} (+3 h): ${fz==='neve'?fmt(sn)+' cm di neve':fz==='mista'?fmt(v0)+' mm, in parte neve ('+fmt(sn)+' cm)':fmt(v0)+' mm, '+LIV_P3[liv3(v0,Pk[k]?.med)][1]}</title></rect>`;
+    s+=`<rect x="${f.xc(k)-f.bw*.4}" y="${f.y(v)}" width="${f.bw*.8}" height="${f.y(0)-f.y(v)}" fill="${col}"><title>${oraTesto(b.key)} (+3 h): ${fz==='neve'?fmt(sn)+' cm di neve':fz==='mista'?fmt(v0)+' mm, in parte neve ('+fmt(sn)+' cm)':v0<.1?'niente pioggia':fmt(v0)+' mm, '+LIV_P3[liv3(v0,Pk[k]?.med)][1]}</title></rect>`;
     if(fz==='neve'&&f.bw>30&&v>=.5)s+=`<text x="${f.xc(k)}" y="${f.y(v)-4}" text-anchor="middle" font-size="10" fill="${COL_NEVE}" font-weight="700">${fmt(sn,0)} cm</text>`;
     if(R.n>1&&Number.isFinite(b.lo)&&Number.isFinite(b.hi))s+=`<line x1="${f.xc(k)}" x2="${f.xc(k)}" y1="${f.y(b.lo)}" y2="${f.y(b.hi)}" stroke="#555" stroke-width="1.6"/>`;
     const n=saette(b,X[k]);if(n)s+=`<g transform="translate(${f.xc(k)-n*4.5} ${f.y(Math.max(b.hi||0,v))-20})">${saettaSvg(n)}</g>`});
