@@ -748,6 +748,14 @@ button.ev-o{border:0;font:inherit;cursor:pointer;min-height:0;box-shadow:none}
 button.ev-o.on{outline:2px solid #1f3f78;outline-offset:-2px}
 .ev-od{margin:4px 0 6px;padding:8px 10px;border-radius:10px;background:#eef4fb;font-size:14px;line-height:1.4;color:#1c2733}
 .ev-od[hidden]{display:none}
+/* probabilità (gocciolina) e quantità su due righe fisse */
+.ora{grid-template-rows:20px 18px 34px 26px 44px 16px 18px}
+.ora .pq{font-size:11.5px;color:#5f86b8;white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
+.gq{flex:none;vertical-align:-1px}
+.gtile .gp{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.gtile .gp .gmm{font-weight:600}
+.gtile .gp .gpq{font-size:11.5px;font-weight:500;color:#5f86b8;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.leg-pq{white-space:nowrap;color:#5f86b8}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -1282,6 +1290,8 @@ html.app #att-schede .att:not(.aperta) .att-det{display:none}
 html.app #att-schede .att:not(.off)::after{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e8eef8;color:#1f3f78;font-weight:700;font-size:12.5px;content:"Più dettagli ⌄"}
 html.app #att-schede .att.aperta::after{content:"Chiudi ⌃";background:#1f3f78;color:#fff}
 html[data-graf="ver-box"] #v-det .app-indietro .app-pill,html[data-graf="ver-box"] #v-det .app-indietro+.app-pill-riga{display:none}
+html.app #h-nastro .ora{grid-template-rows:18px 30px 24px 15px 16px}
+html.app #h-nastro .ora .pq{font-size:10.5px}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -1381,7 +1391,7 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
   <section class="blocco compatto">
     <h2 class="tit-piccolo">Prossime ore</h2>
     <div class="nastro" id="h-nastro" tabindex="0" aria-label="Previsione ora per ora"></div>
-    <div class="nastro-info" id="h-nastro-info" aria-live="polite"><span class="ni-aiuto">Tocca un'ora per i dettagli</span></div>
+    <div class="nastro-info" id="h-nastro-info" aria-live="polite"><span class="ni-aiuto">Tocca un'ora per i dettagli · <span class="leg-pq"><svg class="gq" width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M4 .6C4 .6.8 4.6.8 6.6a3.2 3.2 0 0 0 6.4 0C7.2 4.6 4 .6 4 .6z" fill="currentColor"/></svg> probabilità · mm quantità</span></span></div>
   </section>
 
   <section class="blocco compatto">
@@ -2426,12 +2436,12 @@ function renderHome(){
   $('h-nastro').innerHTML=P.map((r,o)=>{
     const notte=elevazioneSole(addH(r.t,.5))<-.833,mezz=r.t.getHours()===0&&o>0,lab=o===0?'adesso':mezz?GG[r.t.getDay()].slice(0,3)+' '+r.t.getDate():'';
     const neve=r.fase==='neve',v=neve?r.sn:r.rain,hb=Number.isFinite(v)?Math.min(v,neve?3:4)/(neve?3:4)*44:0,col=neve?COL_NEVE:r.fase==='mista'?COL_MISTA:'';
-    const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):(r.pp>=30?`<span class="pp">${Math.round(r.pp/10)*10}%</span>`:'');
-    return`<div class="ora${notte?' notte':''}${mezz?' giorno-nuovo':''}${o===0?' adesso-col':''}"><span class="g">${lab}</span><span class="h">${hh(r.t)}</span>${iconaMeteo(r.code,notte,30)}<span class="t">${fmt(r.temp,0)}°</span><span class="barra-p" style="height:${hb.toFixed(1)}px${col?';background:'+col:''}"></span><span class="mm"${col?` style="color:${col}"`:''}>${et}</span></div>`}).join('');
+    const et=r.rain>=.1?(neve?fmt(r.sn)+' cm':fmt(r.rain)):'',pq=Number.isFinite(r.pp)&&r.pp>=10?`${GOCCIA_P}${Math.round(r.pp/10)*10}%`:'';
+    return`<div class="ora${notte?' notte':''}${mezz?' giorno-nuovo':''}${o===0?' adesso-col':''}"><span class="g">${lab}</span><span class="h">${hh(r.t)}</span>${iconaMeteo(r.code,notte,30)}<span class="t">${fmt(r.temp,0)}°</span><span class="barra-p" style="height:${hb.toFixed(1)}px${col?';background:'+col:''}"></span><span class="pq">${pq}</span><span class="mm"${col?` style="color:${col}"`:''}>${et}</span></div>`}).join('');
   registraTipHtml($('h-nastro'),'.ora',i=>{const r=P[i];if(!r)return null;const neve=r.fase==='neve';
     return{titolo:`${oraH(r.t)} · ${esc(descrMeteo(r.code).toLowerCase())}`,righe:[
       [coloreTemperatura(r.temp),`Temperatura: <b>${fmt(r.temp,0)} °C</b>`],
-      r.rain>=.1?[neve?COL_NEVE:'#2f7fd1',neve?`Neve: <b>${fmt(r.sn)} cm</b>`:`Pioggia: <b>${fmt(r.rain)} mm</b>${r.fase==='mista'?' (mista a neve)':''}`]:['#2f7fd1',Number.isFinite(r.pp)&&r.pp>=10?`Pioggia: probabilità ${Math.round(r.pp/10)*10}%`:'Niente pioggia'],
+      r.rain>=.1?[neve?COL_NEVE:'#2f7fd1',neve?`Neve: <b>${fmt(r.sn)} cm</b>`:`Pioggia: <b>${fmt(r.rain)} mm</b>${r.fase==='mista'?' (mista a neve)':''}${r.pp>=10?` · probabilità ${Math.round(r.pp/10)*10}%`:''}`]:['#2f7fd1',Number.isFinite(r.pp)&&r.pp>=10?`Pioggia: probabilità ${Math.round(r.pp/10)*10}%`:'Niente pioggia'],
       r.tp>=20?['#f2b400',`Temporali: ${Math.round(r.tp/10)*10}%`]:null,
       Number.isFinite(r.sp)?['#5b6675',`Vento ${fmt(r.sp,0)} km/h da ${dir16(r.dir)}${Number.isFinite(r.gust)&&r.gust>=r.sp+10?`, raffiche ${fmt(r.gust,0)}`:''}`]:null]}},$('h-nastro-info'));
   // prossimi giorni
@@ -2464,9 +2474,10 @@ function renderHome(){
     const q=wet.length?quotaNeve(med(wet.map(r=>r.fl))):NaN,ptxt=precTesto(pt,st)||(ppG>=30?`pioggia possibile, ${Math.round(ppG/10)*10}%`:'');
     const nome=d===0?'Oggi':d===1?'Domani':cap(GG[g0.getDay()])+' '+g0.getDate();
     const corto=d===0?'Oggi':d===1?'Dom.':GG[g0.getDay()].slice(0,3),neveG=fase(pt,st)==='neve',pv=pt>=.5?(neveG?`${fmt(st,st<10?1:0)} cm`:`${fmt(pt,pt<10?1:0)} mm`):ppG>=30?`${Math.round(ppG/10)*10}%`:'';
-    righe.push(`<button type="button" class="gtile${S.g3===d&&!$('sez-3h').hidden?' on':''}" data-g="${d}" aria-expanded="${S.g3===d&&!$('sez-3h').hidden}" aria-label="${nome}: ${esc(descrMeteo(code))}, massima ${fmt(mx,0)}, minima ${fmt(mn,0)}${ptxt?', '+ptxt:''}. Apri le previsioni ogni 3 ore"><span class="gn">${d===1?'Domani':corto}</span><span class="gd">${g0.getDate()}</span>${iconaMeteo(code,false,36)}<span class="gt"><b>${fmt(mx,0)}°</b>${fmt(mn,0)}°</span><span class="gp${neveG?' neve':''}">${pv||'&nbsp;'}</span><span class="gr" aria-hidden="true"><span class="gmn">${fmt(mn,0)}°</span><span class="gbar"><i data-mn="${mn}" data-mx="${mx}"></i></span><span class="gmx">${fmt(mx,0)}°</span></span></button>`);
+    righe.push(`<button type="button" class="gtile${S.g3===d&&!$('sez-3h').hidden?' on':''}" data-g="${d}" aria-expanded="${S.g3===d&&!$('sez-3h').hidden}" aria-label="${nome}: ${esc(descrMeteo(code))}, massima ${fmt(mx,0)}, minima ${fmt(mn,0)}${ptxt?', '+ptxt:''}. Apri le previsioni ogni 3 ore"><span class="gn">${d===1?'Domani':corto}</span><span class="gd">${g0.getDate()}</span>${iconaMeteo(code,false,36)}<span class="gt"><b>${fmt(mx,0)}°</b>${fmt(mn,0)}°</span><span class="gp${neveG?' neve':''}"><b class="gmm">${pt>=.5?pv:''}</b><small class="gpq" data-pp="${Math.round(ppG)}">${ppG>=10?GOCCIA_P+Math.round(ppG/10)*10+'%':''}</small></span><span class="gr" aria-hidden="true"><span class="gmn">${fmt(mn,0)}°</span><span class="gbar"><i data-mn="${mn}" data-mx="${mx}"></i></span><span class="gmx">${fmt(mx,0)}°</span></span></button>`);
   }
   $('h-giorni').innerHTML=righe.join('')||'<p class="nota">Dati non disponibili.</p>';
+  probGiorni().catch(()=>{});
   // barre minima-massima sulla stessa scala della settimana (le mostra la versione app)
   {const B=[...$('h-giorni').querySelectorAll('.gbar i')],v=B.flatMap(i=>[+i.dataset.mn,+i.dataset.mx]).filter(Number.isFinite);
    if(v.length){const lo=Math.min(...v),hi=Math.max(...v),w=Math.max(1,hi-lo);B.forEach(i=>{const mn=+i.dataset.mn,mx=+i.dataset.mx;i.style.left=((mn-lo)/w*100).toFixed(1)+'%';i.style.right=((hi-mx)/w*100).toFixed(1)+'%';
@@ -2590,6 +2601,25 @@ async function caricaEcmwf(loc,g){
   // ECMWF elaborato da MeteoL
   const h=await pubblicatoId('ecmwf_ifs',idArea(loc));if(g!==S.gen||!h)return;
   S.ecm={cel:[h],pub:true};try{renderHome();tabella3h()}catch(e){console.error(e)}
+}
+
+// gocciolina della probabilità
+const GOCCIA_P='<svg class="gq" width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M4 .6C4 .6.8 4.6.8 6.6a3.2 3.2 0 0 0 6.4 0C7.2 4.6 4 .6 4 .6z" fill="currentColor"/></svg>';
+// probabilità del giorno: quota di simulazioni d'insieme (ECMWF, ECMWF AI, GEFS) con almeno 1 mm nella giornata;
+// mai sotto quella dell'ora peggiore
+let PG_GEN=0;
+async function probGiorni(){
+  const loc=S.loc,g=++PG_GEN;if(!loc||!Number.isFinite(loc.lat))return;
+  const E=(await Promise.all(['ifs','aifs','gefs'].map(c=>evEns(loc.lat,loc.lon,c).catch(()=>null)))).filter(Boolean);
+  if(g!==PG_GEN||!E.length)return;
+  $('h-giorni').querySelectorAll('.gtile').forEach(b=>{
+    const d=+b.dataset.g,g0=new Date();g0.setHours(0,0,0,0);g0.setDate(g0.getDate()+d);const a=g0.getTime(),z=a+864e5;
+    let n=0,si=0;
+    for(const e of E){const idx=e.T.map((t,i)=>[t-3*36e5,i]).filter(([m])=>m>=a&&m<z).map(x=>x[1]);if(idx.length<3)continue;
+      for(const pr of e.M.precipitation||[]){const tot=idx.reduce((s,i)=>s+(Number.isFinite(pr[i])?pr[i]:0),0);n++;if(tot>=1)si++}}
+    const q=b.querySelector('.gpq');if(!q||n<10)return;
+    const p=Math.max(si/n*100,+q.dataset.pp||0);q.innerHTML=p>=10?GOCCIA_P+Math.round(p/10)*10+'%':'';
+  });
 }
 
 // =====================================================================
@@ -3604,14 +3634,29 @@ ${pioT?`<div class="det-sez"><h4>Pioggia</h4>${pioT}</div>`:''}
 <p class="det-fonte">${fonte} Controlla sempre le allerte ufficiali.</p></div></details></div>`;
 }
 // ---------- eventi salvati ----------
-function evSalvati(){try{return JSON.parse(localStorage.getItem('meteol:eventi')||'[]')}catch(e){return[]}}
+// fine di un'occorrenza (se "alle" è prima di "dalle", finisce il giorno dopo)
+function evFine(e){const[Y,M,D]=e.data.split('-').map(Number),[h1,m1]=(e.da||'00:00').split(':').map(Number),[h2,m2]=(e.a||'23:59').split(':').map(Number);
+  const f=new Date(Y,M-1,D,h2,m2||0);if(h2*60+(m2||0)<=h1*60+(m1||0))f.setDate(f.getDate()+1);return f}
+// eventi salvati: un evento singolo sparisce un'ora dopo la fine; un ricorrente finito (oltre "fino al") pure
+function evSalvati(){let L;try{L=JSON.parse(localStorage.getItem('meteol:eventi')||'[]')}catch(e){return[]}
+  const ora=Date.now(),R=L.filter(e=>{try{if(!e.rip)return evFine(e).getTime()+36e5>ora;return!evProssimo(e).finito}catch(_){return true}});
+  if(R.length!==L.length)try{localStorage.setItem('meteol:eventi',JSON.stringify(R))}catch(_){}
+  return R}
+// occorrenze da mostrare: per un ricorrente con più giorni alla settimana, tutte quelle dei prossimi 7 giorni
+function evOccorrenze(e){
+  if(!e.rip)return[e];const p=evProssimo(e);if(p.finito)return[];
+  const piu=e.rip==='g'||(e.rip==='d'&&(e.gg||[]).length>1);if(!piu)return[p];
+  const out=[p],[Y,M,D]=p.data.split('-').map(Number),lim=giorno(7).getTime(),fineRip=e.al?new Date(e.al+'T23:59').getTime():Infinity;
+  for(let k=1;k<7;k++){const g=new Date(Y,M-1,D+k);if(g.getTime()>=lim||g.getTime()>fineRip)break;
+    if(e.rip==='g'||e.gg.includes(g.getDay()))out.push({...e,data:iso(g)})}
+  return out}
 // un programma che si ripete (ogni settimana o ogni giorno) vale per la sua prossima volta
 function evProssimo(e){
   if(!e?.rip)return e;const[Y,M,D]=(e.dal||e.data).split('-').map(Number),base=new Date(Y,M-1,D),ora=new Date();
   const fineRip=e.al?new Date(e.al+'T23:59'):null;
   const[hA,mA]=(e.a||'23:59').split(':').map(Number);let d=giorno(0);
   for(let k=0;k<15;k++){const g=addH(d,24*k),fine=new Date(g.getFullYear(),g.getMonth(),g.getDate(),hA,mA||0);
-    if(fine<ora||g<new Date(base.getFullYear(),base.getMonth(),base.getDate()))continue;
+    if(fine.getTime()+36e5<ora||g<new Date(base.getFullYear(),base.getMonth(),base.getDate()))continue;
     if(fineRip&&g>fineRip)return{...e,data:e.al,finito:true};
     if(e.rip==='g'||(e.rip==='d'&&Array.isArray(e.gg)&&e.gg.length?e.gg.includes(g.getDay()):g.getDay()===base.getDay()))return{...e,data:iso(g)}}
   return e;
@@ -3622,7 +3667,7 @@ const evRipBase=e=>e.rip==='g'?'ogni giorno':e.rip==='d'&&e.gg?.length?'ogni '+E
 function evSalva(L){try{localStorage.setItem('meteol:eventi',JSON.stringify(L.slice(0,6)))}catch(e){}EVH.chiave=''}
 function evRenderSalvati(){
   const el=$('ev-salvati');if(!el)return;const oggi=giorno(0).getTime();
-  const L=evSalvati().filter(e=>e.rip||new Date(e.data+'T23:59').getTime()>=oggi);evSalva(L);
+  const L=evSalvati();
   el.innerHTML=L.length?'<span>I tuoi eventi:</span>'+L.map((e0,i)=>{const e=evProssimo(e0),[Y,M,D]=e.data.split('-').map(Number),d=new Date(Y,M-1,D);
     return`<span class="ev-chip"><button type="button" data-ev="${i}">${esc((EV_TIPI.find(t=>t.id===e.tipo)||EV_TIPI[0]).nome)} · ${esc(e.luogo.nome)} · ${e.rip?evRipTesto(e0)+', ':GG[d.getDay()].slice(0,3)+' '+d.getDate()+', '}${e.da}</button><button type="button" class="x" data-del="${i}" aria-label="Togli questo evento">×</button></span>`}).join(''):'';
 }
@@ -3686,8 +3731,8 @@ function evAggiornaLuogo(){const inp=$('ev-luogo');if(!inp||EV.luogo&&EV.scelto)
 const EVH={chiave:'',quando:0};
 function renderHomeEventi(forza=false){
   const box=$('h-ev-lista');if(!box)return;
-  const oggi=giorno(0).getTime(),L=evSalvati().map(evProssimo).filter(e=>new Date(e.data+'T23:59').getTime()>=oggi)
-    .sort((a,b)=>(a.data+a.da).localeCompare(b.data+b.da)).slice(0,2);
+  const ora=Date.now(),L=evSalvati().flatMap(evOccorrenze).filter(e=>evFine(e).getTime()+36e5>ora)
+    .sort((a,b)=>(a.data+a.da).localeCompare(b.data+b.da)).slice(0,6);
   const k=JSON.stringify(L);if(!forza&&k===EVH.chiave&&Date.now()-EVH.quando<10*6e4)return;EVH.chiave=k;EVH.quando=Date.now();
   if(!L.length){box.innerHTML=`<p class="ev-invito">Un matrimonio, una grigliata, una gita o una partita? Scegli luogo, giorno e orario: ti diciamo che tempo farà, con i consigli e quanto è affidabile la previsione, fino a 15 giorni prima.</p><button type="button" class="ev-vai ev-nuovo">Prepara la previsione del tuo evento</button>`;return}
   box.innerHTML=L.map((_,i)=>`<div class="ev-h" data-i="${i}"></div>`).join('')+`<button type="button" class="sec ev-nuovo">Aggiungi un altro evento</button>`;
@@ -6180,7 +6225,7 @@ function initApp(){
   appTestata();
   // ore: si capisce che si scorre e si tocca
   const na=$('h-nastro');if(na){
-    const t1=document.createElement('div');t1.className='app-hint';t1.innerHTML='<b>Prossime ore</b><span>scorri <span aria-hidden="true">→</span> · tocca un\'ora per i dettagli</span>';
+    const t1=document.createElement('div');t1.className='app-hint';t1.innerHTML='<b>Prossime ore</b><span>scorri <span aria-hidden="true">→</span> · '+GOCCIA_P+' probabilità · mm quantità</span>';
     na.before(t1);const bordo=()=>na.classList.toggle('a-fine',na.scrollLeft+na.clientWidth>=na.scrollWidth-4);na.addEventListener('scroll',bordo,{passive:true});
     let vista=false;try{vista=localStorage.getItem('meteol:nastro')==='1'}catch(_){}
     if(!vista&&!matchMedia('(prefers-reduced-motion: reduce)').matches)new IntersectionObserver((E,o)=>{if(!E[0].isIntersecting||!na.scrollWidth)return;o.disconnect();
@@ -6189,12 +6234,14 @@ function initApp(){
   const gi=$('h-giorni');if(gi){const t2=document.createElement('div');t2.className='app-hint';t2.innerHTML='<b>Prossimi giorni</b><span>tocca un giorno per i dettagli</span>';gi.before(t2)}
 }
 // ---------- Per te: i tuoi programmi in cima, il modulo solo quando serve ----------
+let APP_OCC=[];
 function appProgrammi(){
   const box=$('app-prog');if(!box)return;const oggi=giorno(0).getTime();
-  const L=evSalvati().map((e,i)=>({e0:e,e:evProssimo(e),i})).filter(x=>new Date(x.e.data+'T23:59').getTime()>=oggi).sort((a,b)=>(a.e.data+a.e.da).localeCompare(b.e.data+b.e.da));
+  const ora=Date.now(),L=evSalvati().flatMap((e,i)=>evOccorrenze(e).map((o,j)=>({e0:e,e:o,i,j}))).filter(x=>evFine(x.e).getTime()+36e5>ora).sort((a,b)=>(a.e.data+a.e.da).localeCompare(b.e.data+b.e.da));
   if(!L.length){box.innerHTML='<p class="app-vuoto">Aggiungi un programma: una partita, una corsa che fai ogni settimana, un viaggio. Ti diciamo che tempo farà, ora per ora, e se conviene.</p>';return}
-  box.innerHTML=L.map(x=>`<div class="app-prog" data-i="${x.i}"><div class="app-prog-c"></div>${x.e0.rip?`<span class="app-rip">${esc(evRipTesto(x.e0))}</span>`:''}<button type="button" class="app-prog-x" data-del="${x.i}" aria-label="Togli questo programma">×</button></div>`).join('');
-  L.forEach(x=>{const el=box.querySelector(`[data-i="${x.i}"] .app-prog-c`);evPrevedi(x.e,el,true).catch(()=>{el.textContent=''})});
+  APP_OCC=L.map(x=>x.e);
+  box.innerHTML=L.map((x,n)=>`<div class="app-prog" data-i="${x.i}" data-n="${n}"><div class="app-prog-c"></div>${x.e0.rip?`<span class="app-rip">${esc(evRipTesto(x.e0))}</span>`:''}<button type="button" class="app-prog-x" data-del="${x.i}" aria-label="Togli questo programma">×</button></div>`).join('');
+  L.forEach((x,n)=>{const el=box.querySelector(`[data-n="${n}"] .app-prog-c`);evPrevedi(x.e,el,true).catch(()=>{el.textContent=''})});
 }
 function initPerTe(){
   const sez=$('v-att')?.querySelector('.blocco');if(!sez)return;
@@ -6218,7 +6265,7 @@ function initPerTe(){
   {const mb=document.createElement('button');mb.type='button';mb.className='app-modifica';mb.textContent='Modifica il programma';$('ev-esito').before(mb);mb.addEventListener('click',()=>box.classList.remove('app-esito'))}
   $('app-nuovo').addEventListener('click',()=>{box.classList.remove('app-esito');box.classList.toggle('app-chiuso');if(!box.classList.contains('app-chiuso'))setTimeout(()=>$('ev-luogo')?.focus(),50)});
   $('app-prog').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const L=evSalvati();L.splice(+d.dataset.del,1);evSalva(L);evRenderSalvati();return}
-    const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;box.classList.remove('app-chiuso');box.classList.add('app-esito');evMetti(q);evPrevedi(evProssimo(q)).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
+    const c=e.target.closest('.app-prog');if(!c)return;const q=evSalvati()[+c.dataset.i];if(!q)return;const occ=APP_OCC[+c.dataset.n]||evProssimo(q);box.classList.remove('app-chiuso');box.classList.add('app-esito');evMetti(q);evPrevedi(occ).catch(()=>{});setTimeout(()=>$('ev-esito')?.scrollIntoView({behavior:'smooth',block:'start'}),200)});
   const vecchiaS=evSalva;evSalva=function(L){vecchiaS(L);setTimeout(appProgrammi,0)};
   addEventListener('hashchange',()=>{if(location.hash==='#attivita')appProgrammi()});
   appProgrammi();
