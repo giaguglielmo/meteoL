@@ -5447,6 +5447,8 @@ async function caricaRadarPercorso(){
   const ar=areaRadar(a,b,c,d,1);if(ar.nx*ar.ny>25){RADP=null;return}
   await caricaRadarArea(ar);RADP=ar;
 }
+// l'ora in corso nella striscia segue il radar quando il radar non vede niente per un'ora
+function oraAsciutta(){document.querySelectorAll('.adesso-col').forEach(c=>{const pq=c.querySelector('.pq'),mm=c.querySelector('.mm'),sv=c.querySelector('svg.ic');if(pq)pq.innerHTML='';if(mm)mm.textContent='';if(sv)sv.outerHTML=iconaMeteo(3,c.classList.contains('notte'),30)})}
 function renderRadarHome(){
   const box=$('h-radar');if(!radarFresco(RAD)){box.hidden=true;return}
   try{renderTessere()}catch(e){}
@@ -5469,8 +5471,9 @@ function renderRadarHome(){
     else if(ora<.3&&arr<0&&RAD.moto&&S.arrivo&&S.arrivo.t-Date.now()<=2*36e5){
       // il modello fa arrivare la pioggia entro l'ora, il radar non vede niente: per la prossima ora vale il radar
       $('h-frase').textContent=`Asciutto per almeno un'ora, secondo il radar. Più tardi ${S.arrivo.nome} possibile.`;ico(3);
-      document.querySelectorAll('.adesso-col').forEach(c=>{const pq=c.querySelector('.pq'),mm=c.querySelector('.mm'),sv=c.querySelector('svg.ic');if(pq)pq.innerHTML='';if(mm)mm.textContent='';if(sv)sv.outerHTML=iconaMeteo(3,c.classList.contains('notte'),30)})}
-    else if(ora<.3&&S.modelloPiove){$('h-frase').textContent='Ora non piove e non nevica.'+(arr>0?` Precipitazioni in arrivo tra circa ${lead[arr]} minuti.`:' Il radar non vede precipitazioni in arrivo nella prossima ora.');ico(3)}
+      oraAsciutta()}
+    else if(ora<.3&&S.modelloPiove){// la neve si nomina solo se fa abbastanza freddo da poterla vedere
+      const fr=S.oraTemp<=3,cosa=fr?'precipitazioni':'pioggia';$('h-frase').textContent=(fr?'Ora non piove e non nevica.':'Ora non piove.')+(arr>0?` ${cap(cosa)} in arrivo tra circa ${lead[arr]} minuti.`:` Il radar non vede ${cosa} in arrivo nella prossima ora.`);ico(3);if(arr<0)oraAsciutta()}
     else{$('h-frase').textContent=S.fraseModello;$('h-ora').innerHTML=S.oraHTML}}
 }
 function coloreTassello(p,t,x,y){
