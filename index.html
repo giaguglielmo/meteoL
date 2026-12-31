@@ -730,6 +730,24 @@ p.nota.chiusa{display:none}
 .ver-ult ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;font-size:14px}
 .ver-vuoto{padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#eef4fb,#f6f9fd);border:1px solid #dbe5f2}
 .ver-vuoto p{margin:6px 0 0;font-size:14px;line-height:1.45}
+/* tabella ogni 3 ore: colonne sempre uguali, qualunque giorno si scelga */
+.tab3{table-layout:fixed}
+.tab3 col.c-ora{width:96px}.tab3 col.c-t{width:112px}.tab3 col.c-p{width:200px}.tab3 col.c-v{width:200px}.tab3 col.c-d{width:96px}.tab3 col.c-m{width:130px}
+.tab3 td:nth-child(4),.tab3 td:nth-child(5){white-space:normal}
+@media (max-width:680px){
+  .tab3 colgroup{display:none}
+  .tab3 tr{grid-template-columns:54px minmax(0,1fr) 86px}
+}
+.citta[hidden]{display:none!important}
+/* giorno, dalle e alle sulla stessa riga */
+.ev-orari{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.ev-orari:has(.ev-giorno[hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ev-orari input{width:100%;min-width:0}
+.ev-periodo{grid-column:1/-1}
+button.ev-o{border:0;font:inherit;cursor:pointer;min-height:0;box-shadow:none}
+button.ev-o.on{outline:2px solid #1f3f78;outline-offset:-2px}
+.ev-od{margin:4px 0 6px;padding:8px 10px;border-radius:10px;background:#eef4fb;font-size:14px;line-height:1.4;color:#1c2733}
+.ev-od[hidden]{display:none}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -1323,7 +1341,7 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
       <button id="vai" type="button">Cerca</button>
     </div>
     <div id="risultati" role="listbox" aria-label="Indirizzi trovati"></div>
-    <div class="citta" id="citta" aria-label="Città principali"></div>
+    <div class="citta" id="citta" hidden></div>
   </div>
 </div>
 
@@ -1540,7 +1558,7 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
   <h2>Profilo dell'atmosfera</h2>
   <p class="nota">Radiosondaggio previsto da ICON-2I sui suoi livelli interni (una trentina, fitti vicino al suolo), dal suolo (in basso) a circa 12 km (in alto). Linea rossa la temperatura, linea blu il punto di rugiada: dove le due linee si avvicinano l'aria è satura. Le fasce grigie sono le nubi del modello, dove c'è acqua o ghiaccio. A destra il vento a ogni quota: la freccia indica dove va l'aria, il numero la velocità in km/h. Le linee tratteggiate sono le adiabatiche: le marroni mostrano come si raffredda l'aria secca che sale, le verdi l'aria satura. La linea arancione segue un'aria che sale dal basso: dove resta più calda di quella intorno (area arancione) può salire da sola e formare cumuli e temporali.</p>
   <div class="segs" id="sond-ore" role="group" aria-label="Momento"></div>
-  <div class="sp-leg" id="sond-leg"><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#d63a2f" stroke-width="2.6"/></svg>Temperatura</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#2f7fd1" stroke-width="2.6"/></svg>Punto di rugiada</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#e06c00" stroke-width="2.2" stroke-dasharray="7 4"/></svg>Aria che sale dal basso</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#f28c28" fill-opacity=".3"/></svg>Energia per i temporali</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#6fb3e8" stroke-width="1.6"/></svg>0 °C</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#c9a37a" stroke-dasharray="5 4"/></svg>Adiabatiche secche</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#7fb48a" stroke-dasharray="2 3"/></svg>Adiabatiche sature</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#7d8a99" fill-opacity=".3"/></svg>Nubi</span></div>
+  <div class="sp-leg" id="sond-leg"><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#d63a2f" stroke-width="2.6"/></svg>Temperatura</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#2f7fd1" stroke-width="2.6"/></svg>Punto di rugiada</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#e06c00" stroke-width="2.2" stroke-dasharray="7 4"/></svg>Aria che sale dal basso</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#f28c28" fill-opacity=".3"/></svg>Energia per i temporali</span><span class="sp-li"><svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4" fill="#fff" stroke="#e06c00" stroke-width="2"/></svg>Base delle nubi a cumulo (dove l'aria che sale si condensa)</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#6fb3e8" stroke-width="1.6"/></svg>0 °C</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#c9a37a" stroke-dasharray="5 4"/></svg>Adiabatiche secche</span><span class="sp-li"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="#7fb48a" stroke-dasharray="2 3"/></svg>Adiabatiche sature</span><span class="sp-li"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="2" fill="#7d8a99" fill-opacity=".3"/></svg>Nubi</span></div>
   <svg class="ch" id="sond-chart" height="420" aria-describedby="sond-testo"></svg>
   <ul class="sond-testo" id="sond-testo"></ul>
   <p class="nota sempre" id="sond-dove"></p>
@@ -1574,10 +1592,8 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
       
       <label>Quando<select id="ev-rip"><option value="">Una volta, in un giorno preciso</option><option value="d">Ogni settimana, nei giorni scelti</option><option value="g">Ogni giorno</option></select></label>
       <fieldset class="ev-gg" id="ev-gg" hidden><legend>In quali giorni</legend><label><input type="checkbox" value="1"><span>Lun</span></label><label><input type="checkbox" value="2"><span>Mar</span></label><label><input type="checkbox" value="3"><span>Mer</span></label><label><input type="checkbox" value="4"><span>Gio</span></label><label><input type="checkbox" value="5"><span>Ven</span></label><label><input type="checkbox" value="6"><span>Sab</span></label><label><input type="checkbox" value="0"><span>Dom</span></label></fieldset>
-      <label>Giorno<input id="ev-data" type="date"></label>
       <div class="ev-periodo" id="ev-periodo" hidden><label>A partire dal <small>(facoltativo)</small><input id="ev-dal" type="date"></label><label>Fino al <small>(facoltativo)</small><input id="ev-al" type="date"></label></div>
-      <label>Dalle<input id="ev-da" type="time" value="15:00" step="900"></label>
-      <label>Alle<input id="ev-a" type="time" value="18:00" step="900"></label>
+      <div class="ev-orari"><label class="ev-giorno">Giorno<input id="ev-data" type="date"></label><label>Dalle<input id="ev-da" type="time" value="15:00" step="900"></label><label>Alle<input id="ev-a" type="time" value="18:00" step="900"></label></div>
       <button type="submit" class="ev-vai">Prepara la previsione</button>
     </form>
     <div class="ev-salvati" id="ev-salvati"></div>
@@ -2180,8 +2196,9 @@ const intensNeve=cmh=>cmh>=3?'forte':cmh>=1?'moderata':'debole';
 // ICON-2I da Meteo-Hub dà la quota neve vera; altrimenti si stima dallo zero termico (300 m sotto)
 const flNeve=(sh,fl)=>Number.isFinite(sh)?sh+300:fl;
 const quotaNeve=fl=>Number.isFinite(fl)?Math.max(0,Math.round((fl-300)/100)*100):NaN;
-// la quota neve interessa solo se non supera di oltre 500 m il punto più alto del comune
-function quotaUtile(q){if(!Number.isFinite(q)||q>=4000)return false;const z=(celleModello(S.mod)||[]).map(h=>h._elev).filter(Number.isFinite);return!z.length||q<=Math.max(...z)+500}
+// la quota neve si mostra (e si nomina) solo se è entro 1000 m sopra l'altitudine del luogo
+function quotaLuogo(){const c=(celleModello(S.mod)||[]).filter(Boolean);const Q=c[0]?._quota;if(Q&&Number.isFinite(Q.med))return Q.med;const z=c.map(h=>h._elev).filter(Number.isFinite);return z.length?med(z):NaN}
+function quotaUtile(q){if(!Number.isFinite(q))return false;const a=quotaLuogo();return Number.isFinite(a)&&q<=a+1000}
 const numM=m=>m>=1000?String(m).replace(/\B(?=(\d{3})+$)/,'.'):String(m);
 function precTesto(p,sn){const f=fase(p,sn);if(f==='secco')return null;if(f==='neve')return`${fmt(sn,sn<10?1:0)} cm di neve`;if(f==='mista')return`${fmt(p,p<10?1:0)} mm, in parte neve (${fmt(sn,sn<10?1:0)} cm)`;return`${fmt(p,p<10?1:0)} mm di pioggia`}
 const COL_NEVE='#8e7cc3',COL_MISTA='#6f8fd6';
@@ -2249,17 +2266,17 @@ function iconaMeteo(c,n=false,s=26){
   else if(c===2)g=`${at(astro,'translate(-3 -3.5) scale(.9)')}${nube('#f3f5f7','#8592a0','translate(5.5 5) scale(.8)')}`;
   // variabile: sole in parte coperto, nuvola e qualche goccia
   else if(c===6)g=`${at(astro,'translate(-1.5 -2.5) scale(.75)')}${nube('#eef1f4','#7f8b97','translate(5 0) scale(.8)')}${goccia(13.5,27,.85)}${goccia(20.5,28.5,.85)}`;
-  // nuvoloso: una nuvola; coperto: due nuvole grigie scure
+  // nuvoloso: una nuvola; coperto: due nuvole grigie chiare (scure solo quando piove)
   else if(c===3)g=nube('#eef1f4','#7f8b97','translate(0 -1)');
-  else if(c===4)g=`${nube(scura[0],scura[1],'translate(7 -5) scale(.74)')}${nube('#bcc5cf','#56616d','translate(0 1.5)')}`;
+  else if(c===4)g=`${nube('#d5dbe2','#7d8995','translate(7 -5) scale(.74)')}${nube('#e3e8ed','#6f7b88','translate(0 1.5)')}`;
   // foschia: strisce che coprono in parte il sole (o la luna); nebbia: solo le strisce
   else if(c===5)g=`${at(astro,'translate(0 -3)')}${nebbia([[17,5,27],[21.5,7,25],[26,9,23]],'#8f9aa5')}`;
   else if(c===45||c===48)g=nebbia([[8,6,26],[13,4,28],[18,6,26],[23,4,28],[28,8,24]],'#8f9aa5');
   else if(c<=57)g=`${alta(...chiara)}<g fill="#2f7fd1">${[[13.2,25.6],[19,27.8]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('')}</g>`;
   // pioggia: più gocce e nuvola più scura man mano che aumenta
-  else if(c===61)g=`${alta(...chiara)}${goccia(12.5,26,.8)}${goccia(19.5,27,.8)}`;
-  else if(c===63)g=`${alta(...media)}${goccia(10.5,26)}${goccia(16.5,28)}${goccia(22.5,26)}`;
-  else if(c===65)g=`${alta(...scura)}${goccia(8.5,25.5,1.1)}${goccia(14,28.5,1.1)}${goccia(19.5,25.5,1.1)}${goccia(25,28.5,1.1)}`;
+  else if(c===61)g=`${alta(...media)}${goccia(12.5,26,.8)}${goccia(19.5,27,.8)}`;
+  else if(c===63)g=`${alta(...scura)}${goccia(10.5,26)}${goccia(16.5,28)}${goccia(22.5,26)}`;
+  else if(c===65)g=`${alta(...tempesta)}${goccia(8.5,25.5,1.1)}${goccia(14,28.5,1.1)}${goccia(19.5,25.5,1.1)}${goccia(25,28.5,1.1)}`;
   else if(c===66||c===67)g=`${alta(...media)}${goccia(11,26,.9,'#5b8fc9')}${goccia(21,26,.9,'#5b8fc9')}${fiocco(16,28,2,'#5b8fc9')}`;
   else if(c===68||c===69)g=`${alta(...media)}${goccia(10.5,26)}${fiocco(16.5,28)}${goccia(22.5,26)}`;
   // neve: uno, due o tre fiocchi
@@ -2267,8 +2284,8 @@ function iconaMeteo(c,n=false,s=26){
   else if(c===73)g=`${alta(...chiara)}${fiocco(12,26.5,2.7)}${fiocco(20.5,28,2.7)}`;
   else if(c<=77)g=`${alta(...media)}${fiocco(9.5,26,2.6)}${fiocco(16.5,28.5,2.6)}${fiocco(23.5,26,2.6)}`;
   // rovesci: scrosci obliqui sotto la nuvola
-  else if(c===80||c===81)g=`${alta(...media)}${scrosci([11,16.5,22])}`;
-  else if(c===82)g=`${alta(...scura)}${scrosci([8.5,13.5,18.5,23.5])}`;
+  else if(c===80||c===81)g=`${alta(...scura)}${scrosci([11,16.5,22])}`;
+  else if(c===82)g=`${alta(...tempesta)}${scrosci([8.5,13.5,18.5,23.5])}`;
   else if(c<=86)g=`${alta(...media)}${fiocco(12,26.5,2.7)}${fiocco(20.5,28,2.7)}`;
   // temporali; forti: nuvola più scura, saetta più grande e pioggia
   else if(c===95)g=`${alta(...scura)}${saetta()}`;
@@ -2467,8 +2484,8 @@ function tabella3h(){
   const g=giorno(S.g3),lab=`${GG[g.getDay()]} ${g.getDate()} ${g.toLocaleString('it-IT',{month:'long'})}`;
   $('g3-giorno').textContent=cap(lab);
   $('h-giorni').querySelectorAll('.gtile').forEach(b=>{const on=!$('sez-3h').hidden&&+b.dataset.g===S.g3;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
-  const ora=Date.now(),mare=mareRilevante();let neve=false;
-  let html=`<table class="tab3"><thead><tr><th>Orario</th><th>Previsione</th><th>Temperatura</th><th>Precipitazioni</th><th>Vento medio / raffica</th><th>Vento</th>${mare?'<th>Mare</th>':''}</tr></thead><tbody>`;
+  const ora=Date.now(),mare=mareRilevante();let neve=false,qMostra=false;
+  let html=`<table class="tab3"><colgroup><col class="c-ora"><col class="c-prev"><col class="c-t"><col class="c-p"><col class="c-v"><col class="c-d">${mare?'<col class="c-m">':''}</colgroup><thead><tr><th>Orario</th><th>Previsione</th><th>Temperatura</th><th>Precipitazioni</th><th>Vento medio / raffica</th><th>Vento</th>${mare?'<th>Mare</th>':''}</tr></thead><tbody>`;
   for(let k=0;k<8;k++){
     const s=slot3(S.g3,k),e=addH(s,3),r=riga3h(cel,s);
     if(!Number.isFinite(r.t)&&!Number.isFinite(r.p))continue;
@@ -2477,7 +2494,7 @@ function tabella3h(){
     const extra=Number.isFinite(r.pp)?`<small class="qn">${r.pp>=10?`probabilità ${Math.round(r.pp/10)*10}%`:'probabilità bassa'}${r.ph>=r.p+.5&&r.ph>=1?` · fino a ${fmt(r.ph,0)} mm`:''}</small>`:'';
     if(f==='secco')pc=`${fmt(Number.isFinite(r.p)?r.p:0)} mm${r.pp>=20?extra:''}`;
     else{if(f!=='pioggia')neve=true;const col=f==='neve'?COL_NEVE:f==='mista'?COL_MISTA:coloreLayer(r.p,'rain');
-      pc=`<i class="dot" style="background:${col}"></i>${f==='neve'?`${fmt(r.sn)} cm di neve`:f==='mista'?`${fmt(r.p)} mm, neve ${fmt(r.sn)} cm`:`${fmt(r.p)} mm`}${extra}${quotaUtile(q)?`<small class="qn">quota neve ${numM(q)} m</small>`:''}`}
+      pc=`<i class="dot" style="background:${col}"></i>${f==='neve'?`${fmt(r.sn)} cm di neve`:f==='mista'?`${fmt(r.p)} mm, neve ${fmt(r.sn)} cm`:`${fmt(r.p)} mm`}${extra}${quotaUtile(q)?(qMostra=true,`<small class="qn">quota neve ${numM(q)} m</small>`):''}`}
     html+=`<tr class="${e.getTime()<=ora?'passato':''}"><td>${hh(s)}–${hh(e)}</td>
 <td class="prev"><span class="wx">${iconaMeteo(r.c,nt)}</span>${esc(descrMeteo(r.c))}</td>
 <td><i class="dot" style="background:${Number.isFinite(r.t)?coloreTemperatura(r.t):'#eee'}"></i>${fmt(r.t,0)} °C</td>
@@ -2487,7 +2504,7 @@ function tabella3h(){
   }
   $('tab-3h').innerHTML=html+'</tbody></table>';
   const conPP=cel.some(h=>h.precipitation_probability);
-  $('n-3h').textContent='Temperatura e vento medi nelle tre ore, raffica più forte e precipitazioni totali: pioggia in millimetri, neve fresca in centimetri (1 mm d\'acqua ≈ 1 cm di neve).'+(conPP?` La probabilità guarda anche i dintorni (circa ${cel[0]._raggio||10} km) e l'ora prima e dopo, perché il modello può sbagliare di poco dove e quando passa un rovescio; "fino a" è quanto può piovere se ti passa sopra.`:'')+(neve?' Quota neve: stimata circa 300 m sotto lo zero termico.':'')+(mare?' Mare: onda più alta nelle tre ore e grado della scala Douglas; la freccia indica dove vanno le onde.':'');
+  $('n-3h').textContent='Temperatura e vento medi nelle tre ore, raffica più forte e precipitazioni totali: pioggia in millimetri'+(neve?', neve fresca in centimetri (1 mm d\'acqua ≈ 1 cm di neve)':'')+'.'+(conPP?` La probabilità guarda anche i dintorni (circa ${cel[0]._raggio||10} km) e l'ora prima e dopo, perché il modello può sbagliare di poco dove e quando passa un rovescio; "fino a" è quanto può piovere se ti passa sopra.`:'')+(qMostra?' Quota neve: stimata circa 300 m sotto lo zero termico.':'')+(mare?' Mare: onda più alta nelle tre ore e grado della scala Douglas; la freccia indica dove vanno le onde.':'');
 }
 function gPioggia(R){
   const svg=$('g-pioggia'),P=R.pioggia,X=R.indici,keys=chiaviT0(R.t0),Sn=blocchi(celleSel(S.mod),(h,i)=>sommaNeve(h.snowfall,i),keys);
@@ -3492,8 +3509,10 @@ async function evPrevedi(q,el=null,compatto=false){
   const chips=`<div class="ev-num"><span>${iconaMeteo(cMed||0,notte,22)}<b>${Number.isFinite(tmin)?(Math.round(tmin)===Math.round(tmax)?`${fmt(tmin,0)}°`:`${fmt(tmin,0)}–${fmt(tmax,0)}°`):'–'}</b></span>
 <span>${GOC(cl)}${NOMI_P[cl]}${!righe.length&&cl&&Number.isFinite(pc)?` <small>${Math.round(pc*100)}%</small>`:''}</span>${vNome?`<span>${vNome}${vmax>=25?` <small>${fmt(vmax,0)} km/h</small>`:''}</span>`:''}</div>`;
   // ---- striscia ora per ora
-  const striscia=righe.length>1?`<div class="ev-ore">${righe.slice(0,12).map(x=>{const r=Number.isFinite(x.rain)?x.rain:0,hb=r<.1?0:Math.max(3,Math.min(18,Math.round(Math.sqrt(r)*9)));
-    return`<div class="ev-o"><span class="ev-oh">${x.t.getHours()}</span>${iconaMeteo(Number.isFinite(x.code)?x.code:0,elevazioneSole(addH(x.t,.5),q.luogo.lat,q.luogo.lon)<0,22)}<b>${fmt(x.temp,0)}°</b><i class="ev-ob"><i style="height:${hb}px"></i></i><span class="ev-op" style="background:${VOTI[votoDa(x.s)][1]}"></span></div>`}).join('')}</div>`:'';
+  const dettOra=x=>{const r=Number.isFinite(x.rain)?x.rain:0,mm=[...new Set((x.m||[]).filter(z=>z[0]>=5).sort((a,b)=>b[0]-a[0]).map(z=>z[1]))].slice(0,2);
+    return`Ore ${x.t.getHours()}: ${fmt(x.temp,0)}°${Number.isFinite(x.app)&&Math.abs(x.app-x.temp)>=2?` (percepiti ${fmt(x.app,0)}°)`:''} · ${r>=.1?`${fmt(r,1)} mm di pioggia`:'asciutto'} · raffiche ${fmt(x.gust,0)} km/h · voto ${x.s}/100${mm.length?`, pesano ${mm.join(' e ')}`:''}.`};
+  const striscia=righe.length>1?`<div class="ev-ore" role="group" aria-label="Ora per ora: tocca un'ora per i dettagli">${righe.slice(0,12).map(x=>{const r=Number.isFinite(x.rain)?x.rain:0,hb=r<.1?0:Math.max(3,Math.min(18,Math.round(Math.sqrt(r)*9)));
+    return`<button type="button" class="ev-o" data-d="${esc(dettOra(x))}"><span class="ev-oh">${x.t.getHours()}</span>${iconaMeteo(Number.isFinite(x.code)?x.code:0,elevazioneSole(addH(x.t,.5),q.luogo.lat,q.luogo.lon)<0,22)}<b>${fmt(x.temp,0)}°</b><i class="ev-ob"><i style="height:${hb}px"></i></i><span class="ev-op" style="background:${VOTI[votoDa(x.s)][1]}"></span></button>`}).join('')}</div><p class="ev-od" aria-live="polite" hidden></p>`:'';
   // ---- consigli, proporzionati
   const C=[];
   if(temporali)C.push('Temporali possibili: il giorno prima controlla le allerte.');
@@ -3511,7 +3530,14 @@ async function evPrevedi(q,el=null,compatto=false){
 <tr><td>Pioggia mm</td>${righe.map(x=>`<td class="c">${x.rain>=.1?fmt(x.rain,1):'–'}</td>`).join('')}</tr>
 <tr><td>Raffiche km/h</td>${righe.map(x=>`<td class="c">${fmt(x.gust,0)}</td>`).join('')}</tr>
 <tr><td>Punteggio</td>${righe.map(x=>`<td class="c"><span class="ev-pt" style="background:${VOTI[votoDa(x.s)][1]}">${x.s}</span></td>`).join('')}</tr></table></div>`:'';
-  const ensT=nE?`<p class="ev-ens">${Number.isFinite(pPioggia)?`Pioggia in ${Math.round(pPioggia*100)} simulazioni su 100${pForte>=.1?`, oltre 10 mm in ${Math.round(pForte*100)}`:''}. `:''}Temperatura tra ${fmt(q_(Tm,.1),0)}° e ${fmt(q_(Tx,.9),0)}° nella maggior parte dei casi.</p>`:'';
+  // probabilità di pioggia e, se piove, di che tipo (dalle simulazioni d'insieme)
+  let pioT='';
+  if(P.length){const n=P.length,pp=P.filter(a=>a>=.5).length/n,pc_=k=>Math.round(k*100);
+    const deb=P.filter(a=>a>=.5&&a<3).length/n,mod=P.filter(a=>a>=3&&a<10).length/n,fo=P.filter(a=>a>=10).length/n;
+    const parti=[[deb,'pioviggine o poca pioggia'],[mod,'pioggia moderata'],[fo,temporali?'pioggia forte, anche a rovesci o temporali':'pioggia forte o rovesci']].filter(([k])=>k>=.03).map(([k,t])=>`${t} ${pc_(k)}%`);
+    pioT=`<p><b>Probabilità di pioggia ${pc_(pp)}%</b>${pp>=.1&&parti.length?`: ${parti.join(', ')}.`:'.'}</p>`;
+    if(pp>=.1){const prev=deb>=mod+fo?'Se piove, quasi sempre si tratta di poca pioggia.':fo>=.15?'Se piove, può piovere forte.':'';if(prev)pioT+=`<p>${prev}</p>`}}
+  const ensT=nE?`<p class="ev-ens">Temperatura tra ${fmt(q_(Tm,.1),0)}° e ${fmt(q_(Tx,.9),0)}° nella maggior parte delle simulazioni.</p>`:'';
   const ricontrolla=lead>72?` Ricontrolla da ${evGiorno(addH(t0,-72))}, quando arriva la previsione ora per ora.`:'';
   const fonte=det?`Previsione ora per ora: ${det[1]}${q.luogo.id!==pid?` per ${esc(areaNome)}`:''}.`:`Previsione da simulazioni d'insieme (${nomiE.join(', ')}), a blocchi di 6 ore.`;
   const verd=`<div class="ev-verdetto"><span class="att-voto">${VOTI[voto][0]}</span><span class="att-punti">${score}/100</span><span class="ev-frase">${esc(frase)}</span></div>`;
@@ -3520,6 +3546,7 @@ async function evPrevedi(q,el=null,compatto=false){
 <details class="ev-det"><summary>Più dettagli</summary><div class="det-box">
 ${tab?`<div class="det-sez"><h4>Ora per ora</h4>${tab}</div>`:''}
 ${C.length?`<div class="det-sez"><h4>Consigli</h4><ul class="det-lista">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+${pioT?`<div class="det-sez"><h4>Pioggia</h4>${pioT}</div>`:''}
 ${motivi.length&&score<90||ensT?`<div class="det-sez"><h4>Perché questo voto</h4>${motivi.length&&score<90?`<p>Pesano soprattutto: ${esc(motivi.slice(0,3).join(', '))}.</p>`:''}${ensT}</div>`:''}
 <div class="det-sez det-aff"><h4>Affidabilità</h4><p><span class="det-badge det-${aff}">${cap(aff)}</span> ${affTesto}${ricontrolla}</p></div>
 <p class="det-fonte">${fonte} Controlla sempre le allerte ufficiali.</p></div></details></div>`;
@@ -3624,6 +3651,10 @@ function initHomeEventi(){
     const a=e.target.closest('.ev-apri');if(a){const h=a.closest('.ev-h');evApriAttivita(h?._q||null)}});
   $('h-ev-nuovo')?.addEventListener('click',e=>{e.preventDefault();evApriAttivita(null)});
 }
+// toccando un'ora della striscia si legge il dettaglio sotto
+document.addEventListener('click',e=>{const b=e.target.closest('.ev-o[data-d]');if(!b)return;const c=b.closest('.ev-card');if(!c)return;const p=c.querySelector('.ev-od');if(!p)return;
+  const gia=b.classList.contains('on');c.querySelectorAll('.ev-o.on').forEach(x=>x.classList.remove('on'));
+  if(gia){p.hidden=true;return}b.classList.add('on');p.textContent=b.dataset.d;p.hidden=false});
 
 // =====================================================================
 // A tavola: piatto del giorno secondo il tempo, la stagione e la regione
@@ -4469,7 +4500,7 @@ function sondPasso(D,i){
 }
 // quota di un livello: dalla quota dell'area più lo spessore standard tra il suolo e quel livello
 const zLiv=(V,p)=>Math.max(0,(V.zs??zStd(V.p[0]))+zStd(p)-zStd(V.p[0]));
-const fmtZ=z=>z>=1000?(Math.round(z/100)/10).toLocaleString('it-IT')+' km':Math.round(z/50)*50+' m';
+const fmtZ=z=>(z>=1000?Math.round(z/100)*100:Math.round(z/50)*50).toLocaleString('it-IT')+' m';
 // valore interpolato (in log p) a una pressione qualsiasi
 function interpP(V,A,p){const P=V.p;for(let k=0;k<P.length-1;k++)if(p<=P[k]&&p>=P[k+1]&&Number.isFinite(A[k])&&Number.isFinite(A[k+1])){const f=Math.log(P[k]/p)/Math.log(P[k]/P[k+1]);return A[k]+(A[k+1]-A[k])*f}return NaN}
 async function renderSondaggio(){
@@ -4618,7 +4649,7 @@ function leggiSondaggio(V){
     if(t85>=20)L.push(`A 1500 m ${fmt(t85,1)} °C: <b>aria molto calda</b>, giornate di caldo intenso.`)}
   // vento in quota
   let jet=0;P.forEach((p,j)=>{if(p<=400&&V.ws[j]>jet)jet=V.ws[j]});
-  if(jet>=150)L.push(`<b>Corrente a getto</b> sopra gli 8 km: fino a ${jet} km/h. Il tempo cambia più in fretta del solito.`);
+  if(jet>=150)L.push(`<b>Corrente a getto</b> sopra gli 8.000 m: fino a ${jet} km/h. Il tempo cambia più in fretta del solito.`);
   const pb=P.find(p=>zLiv(V,p)-z0>=800)||P[0],u=p=>{let j=0,bd=1e9;P.forEach((q,k)=>{const d=Math.abs(Math.log(q/p));if(d<bd){bd=d;j=k}});return[V.ws[j],V.wd[j]]};
   {const[w5,d5]=u(500),[wb,db]=u(pb);if(ok(w5)&&ok(wb)&&ok(t85)&&ok(t50)){const a=d5*Math.PI/180,b=db*Math.PI/180,sh=Math.hypot(w5*Math.sin(a)-wb*Math.sin(b),w5*Math.cos(a)-wb*Math.cos(b));
     if(sh>=70&&t85-t50>=24)L.push(`<b>Vento molto diverso tra basso e alto</b> (${Math.round(sh)} km/h di differenza): se nascono temporali, possono organizzarsi e durare a lungo.`)}}
