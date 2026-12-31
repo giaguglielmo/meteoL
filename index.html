@@ -2336,7 +2336,8 @@ function nomePrec(run){
   if(run.some(r=>r.code>=95))return'temporali';
   if(sn>=mi+pi)return'neve '+intensNeve(Math.max(...run.map(r=>r.sn||0)));
   if(mi+sn>pi)return'pioggia mista a neve';
-  const mx=Math.max(...run.map(r=>r.rain));return mx<PIOVIGGINE?'pioviggine':'pioggia '+intens(mx);
+  // stessi livelli dei simboli: 0,5–2 debole, 2–6 moderata, 6–10 forte, 10–20 molto forte, oltre nubifragio
+  const mx=Math.max(...run.map(r=>r.rain));return mx<PIOVIGGINE?'pioviggine':mx>=20?'nubifragi':'pioggia '+['debole','moderata','forte','molto forte'][livOra(mx)-1];
 }
 function fraseHome(O){
   const bagna=r=>r.rain>=.2,W=O.slice(0,12);
@@ -2348,7 +2349,10 @@ function fraseHome(O){
     return f<=12?`${cosa}, fino ${fino(O[f].t)} circa.`:`${cosa} per buona parte della giornata.`;
   }
   const i=W.findIndex(bagna);
-  if(i>0){const f=O.findIndex((r,j)=>j>i&&!bagna(r)),run=O.slice(i,f<0?undefined:f);return`Asciutto fino ${fino(O[i].t)}, poi ${nomePrec(run)}.`}
+  if(i>0){const f=O.findIndex((r,j)=>j>i&&!bagna(r)),run=O.slice(i,f<0?undefined:f);
+    // l'ora prima è già molto probabile: l'inizio non è preciso, si dà la forchetta
+    if(W[i-1].pp>=70)return`${cap(nomePrec(run))} in arrivo tra le ${W[i-1].t.getHours()} e le ${O[i].t.getHours()}.`;
+    return`Asciutto fino ${fino(O[i].t)}, poi ${nomePrec(run)}.`}
   // il modello non bagna l'area, ma l'intorno sì: lo si dice invece di promettere asciutto
   const pmax=Math.max(0,...W.map(r=>r.pp).filter(Number.isFinite)),tmax=Math.max(0,...W.map(r=>r.tp).filter(Number.isFinite));
   if(pmax>=30){const k=W.findIndex(r=>r.pp>=30);return`Probabilmente asciutto, ma ${tmax>=30?'temporali':'rovesci'} possibili nei dintorni ${dalle(W[k].t)} (probabilità fino al ${Math.round(pmax/10)*10}%).`}
