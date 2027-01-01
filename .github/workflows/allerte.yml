@@ -1,0 +1,53 @@
+# Allerte regionali (vento, neve e simili).
+# Ogni ora legge gli avvisi ufficiali delle Regioni e salva regioni.json nel ramo "allerte-dati",
+# da cui lo leggono MeteoL e MeteoRoma. Il ramo contiene solo quel file e non tocca il sito.
+name: Allerte regionali
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: 'Solo prova: rilegge le ultime N pagine di avvisi del Lazio (0 = lettura normale)'
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: allerte
+  cancel-in-progress: false
+
+jobs:
+  allerte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Librerie
+        run: pip install -q pypdf
+      - name: Prova sugli avvisi passati
+        if: ${{ inputs.prova && inputs.prova != '0' }}
+        env:
+          PAGINE: ${{ inputs.prova }}
+        run: python pipeline/allerte_regioni.py --prova "$PAGINE"
+      - name: Legge le Regioni
+        if: ${{ !inputs.prova || inputs.prova == '0' }}
+        run: |
+          mkdir -p /tmp/dati
+          git fetch -q --depth 1 origin allerte-dati && git show FETCH_HEAD:regioni.json > /tmp/prima.json || echo '{}' > /tmp/prima.json
+          python pipeline/allerte_regioni.py --prima /tmp/prima.json --uscita /tmp/dati/regioni.json
+      - name: Salva nel ramo allerte-dati
+        if: ${{ !inputs.prova || inputs.prova == '0' }}
+        run: |
+          cd /tmp/dati
+          git init -q -b allerte-dati
+          git config user.name "MeteoL"
+          git config user.email "actions@users.noreply.github.com"
+          git add regioni.json
+          git commit -q -m "Allerte regionali"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" allerte-dati
