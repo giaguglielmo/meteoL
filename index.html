@@ -452,7 +452,7 @@ details[open]>summary{margin-bottom:10px}
 .al-t svg{width:22px;height:22px}
 .al-t .al-tn{font-size:13px;line-height:1.2}
 .al-t b{font-size:17px;margin-top:auto}
-.al-t.al-0{background:#e3f3e8;color:#1d5a36}
+.al-t.al-0{background:#e3f3e8;color:#1d5a36}.al-t b.al-v{font-size:14px;line-height:1.15}
 .al-zona{margin:8px 0 0;font-size:13px;color:var(--mute)}
 .al-zone{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .al-zone li{padding:7px 9px;border-radius:10px;background:#f4f6f9}
@@ -1724,12 +1724,10 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
   <div id="al-fascia" class="al-fascia" aria-live="polite"></div>
   <div id="al-roma" class="al-roma"></div>
   <div class="al-leg" aria-hidden="true"><span><i class="al-0"></i>nessuna</span><span><i class="al-1"></i>gialla</span><span><i class="al-2"></i>arancione</span><span><i class="al-3"></i>rossa</span></div>
+  <p class="nota sempre" id="al-reg"></p>
   <p class="nota" id="al-info">Carico le allerte…</p>
   <div id="al-tab" class="scroll"></div>
   <details class="espandi"><summary>Piogge previste e altri fenomeni</summary><div id="al-vig" class="al-vig"></div></details>
-  <details class="espandi"><summary>Vento, neve, mare e temperature</summary>
-    <p>Queste allerte non sono nel bollettino nazionale: le emette ogni Regione. Consulta il sito della protezione civile della tua regione<span id="al-regione"></span>.</p>
-  </details>
   <p class="nota">Livelli delle zone di allerta che comprendono il comune, dal Bollettino di criticità nazionale del Dipartimento della Protezione Civile, che recepisce le valutazioni dei Centri Funzionali regionali. Fa fede sempre il documento ufficiale della Regione.</p>
 </section>
 </div>
@@ -4384,9 +4382,9 @@ function renderTessere(){
   try{const ora=new Date();ora.setMinutes(0,0,0);const V=[0,1,2].map(o=>oraAtt(cel,addH(ora,o))).filter(v=>Number.isFinite(v.temp));
     if(V.length){const ta=med(V.map(percepita)),cp=capoPer(ta,V);T.push(tessera('#attivita','vesti','Come vestirsi',cp.breve))}}catch(e){console.error(e)}
   // allerte
-  if(ALLERTE?.giorni){const lv=[0,1].map(r=>{const Z=ALLERTE.giorni[r];return Z?.length?Math.max(-1,...[0,1,2].map(j=>maxRoma(Z,j)).filter(v=>v!=null)):-1});
+  if(ALLERTE?.giorni){const lv=[0,1].map(r=>{const Z=ALLERTE.giorni[r];return Z?.length?Math.max(-1,...TUTTI.map(j=>maxRoma(Z,j)).filter(v=>v!=null)):-1});
     const top=Math.max(...lv),quando=lv[0]===top?'oggi':'domani';
-    T.push(tessera('#allerte','allerte','Allerte',top>=1?`${NOMI_LIV[top]} ${quando}`:'Nessuna allerta oggi e domani',top>=1?['#2e9d5b','#e0b400','#ff8a00','#e53935'][top]:'#2e9d5b'))}
+    T.push(tessera('#allerte','allerte','Allerte',top>=1?`${NOMI_LIV[top]} ${quando}`:ALLERTE.reg?.dubbi?'Vento e neve da verificare':'Nessuna allerta oggi e domani',top>=1?['#2e9d5b','#e0b400','#ff8a00','#e53935'][top]:'#2e9d5b'))}
   else T.push(tessera('#allerte','allerte','Allerte','Bollettino della Protezione Civile'));
   // mare
   if(S.loc.costa&&mareOk()){const hs=mareA(new Date(new Date().setMinutes(0,0,0))),sst=mareA(new Date(new Date().setMinutes(0,0,0)),'sst');
@@ -5345,15 +5343,41 @@ async function scaricaZone(){
   ZONE_CACHE={nome:meta.name||file,data:meta.date,dataBol:dBol,crit,vig,preso:Date.now(),oggi:iso(giorno(0))};
   return ZONE_CACHE;
 }
+// vento, neve e simili: avvisi delle Regioni, riletti ogni ora dall'attività automatica "Allerte regionali" (ramo allerte-dati)
+const REG_URL='https://raw.githubusercontent.com/giaguglielmo/meteoL/allerte-dati/regioni.json';
+const REG_SITI={Lazio:'https://www.regione.lazio.it/protezione-civile/centro-funzionale-regionale/bollettini-allertamenti','Emilia-Romagna':'https://allertameteo.regione.emilia-romagna.it',Marche:'https://allertameteo.regione.marche.it',Umbria:'https://cfumbria.regione.umbria.it',Lombardia:'https://www.allertalom.regione.lombardia.it'};
+// dal quarto in poi: tipi regionali. Vento e neve si mostrano sempre, gli altri solo se c'è qualcosa da dire
+const TIPI_REG=['vento','neve','ghiaccio','mareggiate','mare','temperature'],TUTTI=[0,1,2,3,4,5,6,7,8];
+let REGIONI=null;
+async function leggiRegioni(){
+  if(REGIONI&&Date.now()-REGIONI.preso<5*6e4)return REGIONI;
+  const r=await fetch(REG_URL,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);
+  return REGIONI={regioni:(await r.json()).regioni||{},preso:Date.now()};
+}
+// livello del tipo k nella zona: 0-3; null non ancora emesso; 'verifica' non certo; undefined tipo non seguito. Mai un verde per mancanza di dati
+function livReg(X,zona,g,k){
+  const base=k==='vento'||k==='neve'&&!X?.zone||k==='neve'&&Object.values(X.zone).some(G=>Object.values(G).some(d=>'neve'in d));
+  if(!X?.zone||!(Date.now()-new Date(X.letto)<5*36e5)||!X.zone[zona])return base?'verifica':undefined;
+  const G=X.zone[zona][g];return G?G[k]:base?null:undefined;
+}
+function unisciRegione(giorni,nomeReg,F){
+  if(!REG_SITI[nomeReg])return null;const X=F?.regioni?.[nomeReg]||null;
+  // domani: se il bollettino nazionale non c'è ancora ma la Regione ha già emesso un avviso, lo si mostra
+  if(!giorni[1]&&giorni[0]?.some(z=>TIPI_REG.some(k=>livReg(X,z.zona,iso(giorno(1)),k)>0)))giorni[1]=giorni[0].map(z=>({...z,liv:[null,null,null],testo:['','',''],soloReg:true}));
+  for(const r of[0,1])for(const z of giorni[r]||[]){z.reg=TIPI_REG.map(k=>livReg(X,z.zona,iso(giorno(r)),k));z.liv=[...z.liv.slice(0,3),...z.reg.map(l=>Number.isFinite(l)?l:null)]}
+  const tutti=[0,1].flatMap(r=>(giorni[r]||[]).flatMap(z=>z.reg));
+  return{nome:nomeReg,fonte:X?.fonte||'Regione '+nomeReg,link:/^https:/.test(X?.link||'')?X.link:REG_SITI[nomeReg],letto:X?.letto||null,vecchio:!X||!(Date.now()-new Date(X.letto)<5*36e5),dubbi:tutti.includes('verifica'),senzaNeve:!!X?.zone&&livReg(X,Object.keys(X.zone)[0],iso(giorno(0)),'neve')===undefined};
+}
 async function prendiAllerte(){
-  const Z=await scaricaZone(),loc=S.loc,giorni={};
+  const[Z,F]=await Promise.all([scaricaZone(),leggiRegioni().catch(()=>null)]),loc=S.loc,giorni={};
   for(const[r,zz]of Object.entries(Z.crit))giorni[r]=zoneArea(zz,loc,'Comuni').map(({z,quota,dove})=>({zona:z.p['Nome zona'],quota,dove,liv:RISCHI.map(([k])=>livello(z.p[k])),testo:RISCHI.map(([k])=>z.p[k]||'')}));
   let vig=null;
   if(Z.vig){vig={nome:Z.vig.nome,data:Z.vig.data,giorni:{}};
     for(const[r,G]of Object.entries(Z.vig.giorni)){const zz=zonaPrincipale(G.Z,loc,'comuni');
       const ids=[...new Set(G.fen.filter(p=>distM([p.lat,p.lon],[loc.lat,loc.lon])<=75e3).map(p=>p.id_fenomeno))].sort((a,b)=>a-b);
       vig.giorni[r]={testo:G.testo,quant:zz?{id:zz.p.id_classificazione,testo:zz.p.Quantitativi_previsti,zona:zz.p.Nome_Zona}:null,fen:ids}}}
-  return{nome:Z.nome,data:Z.data,dataBol:Z.dataBol,giorni,vig};
+  const nr=loc.regione||loc.parent?.regione||COMUNI?.find(x=>x.sigla===(loc.sigla||loc.parent?.sigla))?.regione,reg=unisciRegione(giorni,nr,F);
+  return{nome:Z.nome,data:Z.data,dataBol:Z.dataBol,giorni,vig,reg,regione:nr};
 }
 let ALLERTE=null,ALLERTE_P=null,ALLERTE_GEN=-1;
 function caricaAllerte(){
@@ -5362,29 +5386,38 @@ function caricaAllerte(){
   ALLERTE_P.then(renderAllerte).catch(e=>{ALLERTE_P=null;$('al-info').textContent='Allerte non disponibili ('+e.message+').'});
   return ALLERTE_P;
 }
-const RISCHI_BREVI=['Frane e allagamenti','Temporali','Piene dei fiumi'];
-const icoRischio=['<path d="M3 20h18M5 20l5-9 3 4 2-3 4 8"/><path d="M9 7c1-1 2 0 3-1"/>','<path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A3.5 3.5 0 0 1 17 15z"/><path d="M12 15l-2 4h3l-2 4"/>','<path d="M3 9c2 0 2-1.5 4-1.5S9 9 11 9s2-1.5 4-1.5S17 9 19 9M3 14c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M3 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/>'];
+const RISCHI_BREVI=['Frane e allagamenti','Temporali','Piene dei fiumi','Vento','Neve','Ghiaccio','Mareggiate','Mare agitato','Temperature estreme'];
+const icoRischio=['<path d="M3 20h18M5 20l5-9 3 4 2-3 4 8"/><path d="M9 7c1-1 2 0 3-1"/>','<path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1A3.5 3.5 0 0 1 17 15z"/><path d="M12 15l-2 4h3l-2 4"/>','<path d="M3 9c2 0 2-1.5 4-1.5S9 9 11 9s2-1.5 4-1.5S17 9 19 9M3 14c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M3 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5"/>',
+  '<path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/>','<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.8 4.6 12 6.6l2.2-2M9.8 19.4l2.2-2 2.2 2"/>','<path d="M4 6h16M7 6l1.5 9L10 6M12 6l1.3 13L15 6M16.5 6l1 6L19 6"/>',
+  '<path d="M3 18c5 0 6-3 6-6s2-6 6-6c3 0 5 2 5 4.5S18 14 16 13"/><path d="M3 21h18"/>','<path d="M3 11c2 0 2-2.5 4.5-2.5S9.5 11 12 11s2-2.5 4.5-2.5S19 11 21 11M3 17c2 0 2-2.5 4.5-2.5S9.5 17 12 17s2-2.5 4.5-2.5S19 17 21 17"/>','<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>'];
+// riquadri di un giorno: i tre nazionali, poi vento e neve, poi gli altri tipi regionali solo se serve
+const tessGiorno=Z=>TUTTI.map(j=>{if(j<3)return tessLiv(j,maxRoma(Z,j));const R=Z.map(z=>z.reg?.[j-3]),l=maxRoma(Z,j),v=R.includes('verifica');
+  if(j<5?R.every(x=>x===undefined):!(l>=1)&&!v)return'';
+  return tessLiv(j,v?null:l).replace('<b>n.d.</b>',v?'<b class="al-v">Da verificare</b>':'<b class="al-v">Non ancora emessa</b>')}).join('');
 const tessLiv=(j,l)=>`<div class="al-t al-${l==null?'x':l}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icoRischio[j]}</svg><span class="al-tn">${RISCHI_BREVI[j]}</span><b>${l==null?'n.d.':l===0?'Nessuna':NOMI_LIV[l].replace('Allerta ','')}</b></div>`;
 const maxRoma=(Z,j)=>{const ls=(Z||[]).map(z=>z.liv[j]).filter(v=>v!=null);return ls.length?Math.max(...ls):null};
+const elencoE=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
 function renderAllerte(A){
   if(!A)return;const dB=A.dataBol,rel=diffGiorni(dB),nome=nomeComune(S.loc);
   $('al-tit').textContent=`Allerte meteo a ${nome}`;
-  $('al-regione').textContent=S.loc.regione?` (${S.loc.regione})`:'';
+  const X=A.reg,ora=X?.letto?new Date(X.letto):null,quandoL=ora?`${iso(ora)===iso(giorno(0))?'':`il ${ora.getDate()}/${ora.getMonth()+1} `}alle ${ora.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})}`:'';
+  $('al-reg').innerHTML=X?`${X.vecchio?`<b>Vento e neve da verificare:</b> ${ora?`ultima lettura riuscita ${quandoL}`:'non riesco a leggere gli avvisi della Regione adesso'}.`:`${X.senzaNeve?'Vento':'Vento, neve e altri avvisi regionali'}: ${esc(X.fonte)}, lettura ${quandoL}.${X.dubbi?' <b>Una parte non si legge con certezza: controllala.</b>':''}${X.senzaNeve?' La neve non è ancora compresa.':''}`} <a href="${esc(X.link)}" target="_blank" rel="noopener">Avviso ufficiale</a>`
+    :`Le allerte per vento, neve, mare e temperature le emette ogni Regione e qui non sono ancora comprese${A.regione?` per la regione ${esc(A.regione)}`:''}: consulta il sito della protezione civile regionale.`;
   $('al-info').textContent=`${A.nome}, Dipartimento della Protezione Civile.`+(rel<0?` Il bollettino di oggi non è ancora uscito (di solito entro le 16): per oggi valgono le valutazioni emesse ${rel===-1?'ieri':'il '+dB.toLocaleDateString('it-IT')}.`:'');
   const card=r=>{const Z=A.giorni[r];
     if(!Z)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><p class="nota" style="margin:0">Il bollettino per ${r===1?'domani':'questo giorno'} non è ancora uscito: di solito viene pubblicato entro le 16.</p></div>`;
     if(!Z.length)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><p class="nota" style="margin:0">Non trovo la zona di allerta di questo comune nel bollettino.</p></div>`;
-    if(Z.length===1)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><div class="al-tess">${RISCHI.map((x,j)=>tessLiv(j,maxRoma(Z,j))).join('')}</div><p class="al-zona">Zona di allerta: ${esc(Z[0].zona)}</p></div>`;
+    if(Z.length===1)return`<div class="al-card"><h3>${NOME_REL(r)}</h3><div class="al-tess">${tessGiorno(Z)}</div><p class="al-zona">Zona di allerta: ${esc(Z[0].zona)}${Z[0].soloReg?'. Il bollettino nazionale per domani non è ancora uscito.':''}</p></div>`;
     // luogo diviso tra più zone: in alto il livello più alto, sotto zona per zona con la parte del luogo
     const righe=Z.map(z=>{const al=z.liv.map((l,j)=>l>=1?`<span class="al-zc al-${l}">${RISCHI_BREVI[j]}: ${NOMI_LIV[l].replace('Allerta ','')}</span>`:'').join('');
       return`<li><b>${esc(cap(z.dove||'gran parte'))}</b> (${Math.max(5,Math.round(z.quota*20)*5)}%) · ${esc(z.zona)}<div>${al||'<span class="al-zc al-0">Nessuna allerta</span>'}</div></li>`}).join('');
-    return`<div class="al-card"><h3>${NOME_REL(r)}</h3><div class="al-tess">${RISCHI.map((x,j)=>tessLiv(j,maxRoma(Z,j))).join('')}</div><p class="al-zona">${esc(S.loc.zona?(/^municipio/i.test(luogoAl())?'Il ':'')+luogoAl():nome)} è diviso tra ${Z.length} zone di allerta: sopra il livello più alto, qui sotto zona per zona.</p><ul class="al-zone">${righe}</ul>${S.loc.zona||S.loc.punto?'':'<p class="nota" style="margin:6px 0 0">Cerca il tuo quartiere o indirizzo per vedere solo la tua zona.</p>'}</div>`};
+    return`<div class="al-card"><h3>${NOME_REL(r)}</h3><div class="al-tess">${tessGiorno(Z)}</div><p class="al-zona">${esc(S.loc.zona?(/^municipio/i.test(luogoAl())?'Il ':'')+luogoAl():nome)} è diviso tra ${Z.length} zone di allerta: sopra il livello più alto, qui sotto zona per zona.</p><ul class="al-zone">${righe}</ul>${S.loc.zona||S.loc.punto?'':'<p class="nota" style="margin:6px 0 0">Cerca il tuo quartiere o indirizzo per vedere solo la tua zona.</p>'}</div>`};
   // fascia in alto: il livello più alto tra oggi e domani, in una frase
-  const lv=[0,1].map(r=>{const Z=A.giorni[r];return Z?.length?[0,1,2].map(j=>maxRoma(Z,j)):null});
-  let top=0,fr='Nessuna allerta oggi e domani';
+  const lv=[0,1].map(r=>{const Z=A.giorni[r];return Z?.length?TUTTI.map(j=>maxRoma(Z,j)):null});
+  let top=0,fr=!A.reg?'Nessuna allerta oggi e domani nel bollettino nazionale':A.reg.dubbi?'Nessuna allerta idrogeologica oggi e domani. Avvisi della Regione da verificare':'Nessuna allerta oggi e domani'+(A.reg.senzaNeve?' (neve non compresa)':'');
   for(const r of[0,1]){if(!lv[r])continue;lv[r].forEach((l,j)=>{if(l>top){top=l}})}
-  if(top>=1){const parti=[];for(const r of[0,1]){if(!lv[r])continue;const R2=lv[r].map((l,j)=>l===top?RISCHI_BREVI[j].toLowerCase():null).filter(Boolean);if(R2.length)parti.push(`${r?'domani':'oggi'} per ${R2.join(' e ')}${doveLiv(A.giorni[r],top,nome)}`)}
-    fr=`${NOMI_LIV[top]} ${parti.join(', ')}`}
+  if(top>=1){const parti=[];for(const r of[0,1]){if(!lv[r])continue;const R2=lv[r].map((l,j)=>l===top?RISCHI_BREVI[j].toLowerCase():null).filter(Boolean);if(R2.length)parti.push(`${r?'domani':'oggi'} per ${elencoE(R2)}${doveLiv(A.giorni[r],top,nome)}`)}
+    fr=`${NOMI_LIV[top]} ${parti.join(', ')}`+(A.reg?.dubbi?'. Altri avvisi della Regione da verificare':'')}
   else if(!lv[0]&&!lv[1])fr='Bollettino non ancora disponibile';
   $('al-fascia').className='al-fascia al-'+top;$('al-fascia').innerHTML=`<strong>${esc(fr)}</strong>`;
   $('al-roma').innerHTML=card(0)+card(1);
@@ -5400,7 +5433,7 @@ function renderAllerte(A){
     if(testi)h+=`<details class="vig-testo"><summary>Testo completo del bollettino nazionale</summary>${testi}</details>`}
   $('al-vig').innerHTML=h;
   bannerAllerte(A);
-  const mx=Math.max(-1,...[0,1,2].map(j=>maxRoma(A.giorni[0],j)).filter(v=>v!=null));
+  const mx=Math.max(-1,...TUTTI.map(j=>maxRoma(A.giorni[0],j)).filter(v=>v!=null));
   try{renderTessere()}catch(e){}
   $('tab-all').innerHTML=`Allerte${mx>=0?`<span class="pallino" style="background:${COL_LIV[mx]}" title="Oggi: ${NOMI_LIV[mx]}"></span>`:''}`;
 }
@@ -5412,13 +5445,13 @@ function bannerAllerte(A){
   const el=$('banner-allerta');if(!A){el.innerHTML='';return}
   const frasi=[],voci=[];let top=0;const nome=nomeComune(S.loc);
   for(const[k,et]of[[0,'Oggi'],[1,'Domani']]){const Z=A.giorni[k];if(!Z?.length)continue;
-    const per={};RISCHI.forEach((r,j)=>{const l=maxRoma(Z,j);if(l>=1)(per[l]=per[l]||[]).push(r[1].toLowerCase())});
-    Object.keys(per).sort((a,b)=>b-a).forEach(l=>{top=Math.max(top,+l);const dv=doveLiv(Z,+l,nome);const ris=per[l].join(', ').replace(/idrogeologica/g,'idrogeologico').replace(/idraulica/g,'idraulico');frasi.push(`${et} ${NOMI_LIV[l].toLowerCase()} ${dv?dv.trim():'a '+nome} per rischio ${ris}.`);voci.push({l:+l,et,ris,dove:dv?dv.trim().replace(/^nella /,''):nome})})}
+    const per={};TUTTI.forEach(j=>{const l=maxRoma(Z,j);if(l>=1)(per[l]=per[l]||[]).push(j)});
+    Object.keys(per).sort((a,b)=>b-a).forEach(l=>{top=Math.max(top,+l);const dv=doveLiv(Z,+l,nome);const Rn=per[l].filter(j=>j<3).map(j=>['idrogeologico','idrogeologico per temporali','idraulico'][j]),ris=[...per[l].filter(j=>j>2).map(j=>RISCHI_BREVI[j].toLowerCase()),...(Rn.length?['rischio '+Rn.join(', ')]:[])].join(' e ');frasi.push(`${et} ${NOMI_LIV[l].toLowerCase()} ${dv?dv.trim():'a '+nome} per ${ris}.`);voci.push({l:+l,et,ris,dove:dv?dv.trim().replace(/^nella /,''):nome})})}
   if(!frasi.length){el.innerHTML='';el.className='banner-allerta';return}
   el.className='banner-allerta l'+top;
   // nell'app: una scheda come le altre, tutta toccabile, con il livello a colori
   if(document.documentElement.classList.contains('app')){const v=voci[0];
-    el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l${v.l}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.6v.4" stroke="#1d2733" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(NOMI_LIV[v.l])} ${v.et.toLowerCase()}</b><small>Rischio ${esc(v.ris)} · ${esc(v.dove)}</small>${voci.slice(1).map(w=>`<small>${esc(w.et)}: ${esc(NOMI_LIV[w.l].toLowerCase())}, rischio ${esc(w.ris)}</small>`).join('')}</span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
+    el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l${v.l}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.6v.4" stroke="#1d2733" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(NOMI_LIV[v.l])} ${v.et.toLowerCase()}</b><small>${esc(cap(v.ris))} · ${esc(v.dove)}</small>${voci.slice(1).map(w=>`<small>${esc(w.et)}: ${esc(NOMI_LIV[w.l].toLowerCase())}, ${esc(w.ris)}</small>`).join('')}</span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
   el.innerHTML=`<p><strong>${esc(frasi[0])}</strong>${frasi.length>1?' '+esc(frasi.slice(1).join(' ')):''} <a href="#allerte">Leggi le allerte</a></p>`;
 }
 
