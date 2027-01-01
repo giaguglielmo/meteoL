@@ -7,7 +7,7 @@ Livelli: 0 verde, 1 gialla, 2 arancione, 3 rossa. Se un dato manca non si scrive
   - "verifica"  avviso presente ma non letto con certezza: il sito rimanda al documento ufficiale
 Le zone hanno gli stessi nomi del bollettino nazionale.
 """
-import argparse, datetime as dt, html, io, json, re, sys, time, unicodedata, urllib.parse, urllib.request
+import argparse, datetime as dt, html, io, json, re, ssl, sys, time, unicodedata, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
@@ -17,12 +17,47 @@ COL = {'green': 0, 'yellow': 1, 'orange': 2, 'red': 3}
 LIV = {'GIALLA': 1, 'ARANCIONE': 2, 'ROSSA': 3}
 
 
+CONTESTI = {}
+
+
+def catena(host):
+    """alcuni server (Marche) non mandano il certificato intermedio: lo si scarica dall'indirizzo scritto nel loro certificato,
+    come fanno i browser. La verifica resta completa, fino a un'autorità riconosciuta."""
+    from cryptography import x509
+    from cryptography.x509.oid import AuthorityInformationAccessOID
+    from cryptography.hazmat.primitives.serialization import Encoding, pkcs7
+    ctx, c = ssl.create_default_context(), x509.load_pem_x509_certificate(ssl.get_server_certificate((host, 443), timeout=30).encode())
+    ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    for _ in range(3):
+        try:
+            A = c.extensions.get_extension_for_class(x509.AuthorityInformationAccess).value
+        except x509.ExtensionNotFound:
+            break
+        u = next((a.access_location.value for a in A if a.access_method == AuthorityInformationAccessOID.CA_ISSUERS), None)
+        if not u:
+            break
+        with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30) as r:
+            b = r.read()
+        try:
+            c = x509.load_der_x509_certificate(b)
+        except ValueError:
+            c = x509.load_pem_x509_certificate(b) if b'BEGIN CERT' in b else pkcs7.load_der_pkcs7_certificates(b)[0]
+        if c.issuer == c.subject:
+            break
+        ctx.load_verify_locations(cadata=c.public_bytes(Encoding.PEM).decode())
+    return ctx
+
+
 def leggi(url, prove=3):
+    host = urllib.parse.urlsplit(url).hostname
     for k in range(prove):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40, context=CONTESTI.get(host)) as r:
                 return r.read()
-        except Exception:
+        except Exception as e:
+            if 'unable to get local issuer' in str(e) and host not in CONTESTI:
+                CONTESTI[host] = catena(host)
+                continue
             if k == prove - 1:
                 raise
             time.sleep(4 * (k + 1))
