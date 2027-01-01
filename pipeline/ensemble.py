@@ -11,7 +11,7 @@ import os, json, time, datetime as dt, urllib.request, urllib.error, concurrent.
 import numpy as np
 
 UA = {'User-Agent': 'MeteoL (github.com/giaguglielmo/meteoL)'}
-NOMI = ('t2', 'msl', 'u10', 'v10', 'tp', 't850')
+NOMI = ('t2', 'msl', 'u10', 'v10', 'tp', 't850', 'gust')
 PROCESSI, FILI = 8, 6
 MIN_MEMBRI = 10
 
@@ -33,7 +33,8 @@ CAMPI_NOAA = {'TMP:2 m above ground': 't2', 'UGRD:10 m above ground': 'u10', 'VG
 PASSI_GEFS = list(range(0, 385, 6))
 # ---- ICON-EU-EPS / ICON-EU (DWD)
 DWD = 'https://opendata.dwd.de/weather/nwp/v1/m'
-VAR_DWD = {'T_2M': 't2', 'U_10M': 'u10', 'V_10M': 'v10', 'TOT_PREC': 'tp', 'PMSL': 'msl', 'T/lvt1/100/lv1/85000': 't850'}
+# VMAX_10M: raffica massima a 10 m (solo ICON; per gli altri modelli la variabile resta vuota e non viene scritta)
+VAR_DWD = {'T_2M': 't2', 'U_10M': 'u10', 'V_10M': 'v10', 'TOT_PREC': 'tp', 'PMSL': 'msl', 'T/lvt1/100/lv1/85000': 't850', 'VMAX_10M': 'gust'}
 PASSI_ICON = list(range(0, 121, 6))
 
 
@@ -360,7 +361,7 @@ def _converti(X, fattore):
     pr = np.clip(np.diff(tp, axis=-1, prepend=tp[..., :1]), 0, None)
     pr[..., 0] = np.where(np.isfinite(tp[..., 0]), 0, np.nan)
     return {'temperature_2m': (t2, 1), 'temperature_850hPa': (t850, 1), 'precipitation': (pr, 1),
-            'wind_speed_10m': (ws, 0), 'pressure_msl': (msl, 1)}
+            'wind_speed_10m': (ws, 0), 'pressure_msl': (msl, 1), 'wind_gusts_10m': (X['gust'] * 3.6, 0)}
 
 
 def _lista(a, nd):
