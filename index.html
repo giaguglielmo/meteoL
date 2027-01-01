@@ -851,7 +851,7 @@ html.app #banner-allerta.banner-allerta{margin:12px 14px 4px;padding:0;border:0;
 html.app .ab{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(20,40,80,.12);color:#1d2733;text-decoration:none}
 html.app .ab-ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff3b0;color:#f2c200}
 html.app .ab-ic svg{width:22px;height:22px}
-html.app .ab-ic.l2{background:#ffe1bd;color:#ff9f1c}html.app .ab-ic.l3{background:#fdd3d1;color:#e53935}
+html.app .ab-ic.l0{background:#e3edf9;color:#2f6db3}html.app .ab-ic.l2{background:#ffe1bd;color:#ff9f1c}html.app .ab-ic.l3{background:#fdd3d1;color:#e53935}
 html.app .ab-t{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
 html.app .ab-t b{font-size:16px}html.app .ab-t small{font-size:13.5px;color:#5b6675}
 html.app .ab-f{font-size:24px;color:#9aa5b2;line-height:1}
@@ -5396,18 +5396,31 @@ function renderAllerte(A){
 function doveLiv(Z,l,nome){if(!Z||Z.length<2)return'';const con=Z.filter(z=>Math.max(...z.liv.filter(v=>v!=null))>=l);if(con.length===Z.length||!con.length)return'';
   const d=con.map(z=>z.dove).filter(Boolean);return d.length?` nella ${d.join(' e nella ')} ${S.loc.zona?(/^municipio/i.test(luogoAl())?'del ':'di ')+luogoAl():'di '+nome}`:''}
 const luogoAl=()=>S.loc.zona?String(S.loc.nome||S.loc.zona):nomeComune(S.loc);
+// fenomeni della vigilanza nazionale che vale la pena dire in Home (entro circa 75 km): non sono allerte
+const VIG_HOME={4:'nevicate abbondanti',7:'rovesci e temporali diffusi',11:'venti di burrasca',12:'venti di tempesta',13:'frequenti raffiche di vento',21:'gelate fino in pianura',31:'nebbie diffuse e persistenti',41:'mare agitato',42:'mare grosso',61:'temperature molto elevate',63:'temperature molto basse'};
+function vigHome(A){const out=[];if(!A?.vig)return out;
+  for(const[k,et]of[[0,'Oggi'],[1,'Domani']]){const G=A.vig.giorni[k];if(!G)continue;
+    let f=G.fen.filter(id=>VIG_HOME[id]&&((id!==41&&id!==42)||S.loc?.costa));if(f.includes(12))f=f.filter(x=>x!==11&&x!==13);if(f.includes(11))f=f.filter(x=>x!==13);if(f.includes(42))f=f.filter(x=>x!==41);
+    if(f.length)out.push({et,testo:elencoE(f.map(id=>VIG_HOME[id]))})}
+  return out}
+const elencoE=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
 function bannerAllerte(A){
   const el=$('banner-allerta');if(!A){el.innerHTML='';return}
   const frasi=[],voci=[];let top=0;const nome=nomeComune(S.loc);
   for(const[k,et]of[[0,'Oggi'],[1,'Domani']]){const Z=A.giorni[k];if(!Z?.length)continue;
     const per={};RISCHI.forEach((r,j)=>{const l=maxRoma(Z,j);if(l>=1)(per[l]=per[l]||[]).push(r[1].toLowerCase())});
     Object.keys(per).sort((a,b)=>b-a).forEach(l=>{top=Math.max(top,+l);const dv=doveLiv(Z,+l,nome);const ris=per[l].join(', ').replace(/idrogeologica/g,'idrogeologico').replace(/idraulica/g,'idraulico');frasi.push(`${et} ${NOMI_LIV[l].toLowerCase()} ${dv?dv.trim():'a '+nome} per rischio ${ris}.`);voci.push({l:+l,et,ris,dove:dv?dv.trim().replace(/^nella /,''):nome})})}
-  if(!frasi.length){el.innerHTML='';el.className='banner-allerta';return}
+  const vh=vigHome(A);
+  if(!frasi.length&&!vh.length){el.innerHTML='';el.className='banner-allerta';return}
   el.className='banner-allerta l'+top;
+  const vigT=vh.map(v=>`${v.et}: ${v.testo} nella zona, segnalati dalla Protezione Civile.`);
+  if(!frasi.length){
+    if(document.documentElement.classList.contains('app')){el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l0" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v6M12 16.6v.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(vh[0].et)}: ${esc(vh[0].testo)}</b><small>Segnalati dalla Protezione Civile nella zona${vh[1]?` · ${esc(vh[1].et.toLowerCase())}: ${esc(vh[1].testo)}`:''}</small></span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
+    el.innerHTML=`<p><strong>${esc(vigT[0])}</strong>${vigT[1]?' '+esc(vigT[1]):''} <a href="#allerte">Dettagli</a></p>`;return}
   // nell'app: una scheda come le altre, tutta toccabile, con il livello a colori
   if(document.documentElement.classList.contains('app')){const v=voci[0];
-    el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l${v.l}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.6v.4" stroke="#1d2733" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(NOMI_LIV[v.l])} ${v.et.toLowerCase()}</b><small>Rischio ${esc(v.ris)} · ${esc(v.dove)}</small>${voci.slice(1).map(w=>`<small>${esc(w.et)}: ${esc(NOMI_LIV[w.l].toLowerCase())}, rischio ${esc(w.ris)}</small>`).join('')}</span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
-  el.innerHTML=`<p><strong>${esc(frasi[0])}</strong>${frasi.length>1?' '+esc(frasi.slice(1).join(' ')):''} <a href="#allerte">Leggi le allerte</a></p>`;
+    el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l${v.l}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.6v.4" stroke="#1d2733" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(NOMI_LIV[v.l])} ${v.et.toLowerCase()}</b><small>Rischio ${esc(v.ris)} · ${esc(v.dove)}</small>${voci.slice(1).map(w=>`<small>${esc(w.et)}: ${esc(NOMI_LIV[w.l].toLowerCase())}, rischio ${esc(w.ris)}</small>`).join('')}${vh.map(v=>`<small>${esc(v.et)}: ${esc(v.testo)} nella zona</small>`).join('')}</span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
+  el.innerHTML=`<p><strong>${esc(frasi[0])}</strong>${frasi.length>1?' '+esc(frasi.slice(1).join(' ')):''}${vigT.length?' '+esc(vigT.join(' ')):''} <a href="#allerte">Leggi le allerte</a></p>`;
 }
 
 // ---------- percorso: pioggia, neve, ghiaccio e nebbia lungo la strada ----------
