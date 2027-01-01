@@ -928,6 +928,7 @@ def main():
     ap.add_argument('--sito', required=True); ap.add_argument('--cache', required=True)
     ap.add_argument('--uscita', default=None); ap.add_argument('--prova', default=None)
     ap.add_argument('--forza', action='store_true')
+    ap.add_argument('--forza-ens-icon', action='store_true')   # rielabora solo gli spaghi ICON-EU-EPS
     # si elabora a passi, ognuno pubblicato appena pronto: 'icon' (ICON-2I con radiosondaggi, ICON-EU),
     # 'globali' (ECMWF, GFS, mare WW3), 'spaghi' (ensemble); 'tutto' fa tutto insieme
     ap.add_argument('--parte', choices=['tutto', 'icon', 'globali', 'spaghi', 'modelli'], default='tutto')
@@ -979,7 +980,7 @@ def main():
     for chiave in ('ens_gefs', 'ens_icon'):
         try:
             r_, b_ = ensemble.FONTI[chiave][0]()
-            nuovo_ = a.forza or stato.get(chiave, {}).get('run') != r_.strftime('%Y-%m-%dT%H:%MZ')
+            nuovo_ = a.forza or (a.forza_ens_icon and chiave == 'ens_icon') or stato.get(chiave, {}).get('run') != r_.strftime('%Y-%m-%dT%H:%MZ')
             log(f'{chiave}:', r_, '(nuovo)' if nuovo_ else '')
             if nuovo_: altre_ens[chiave] = (r_, b_)
         except Exception as e: log(f'  {chiave} non disponibile:', e)
