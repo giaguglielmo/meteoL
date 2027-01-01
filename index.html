@@ -847,7 +847,14 @@ html.app .tessere{margin:10px 0}
 html.app .tessera{border:0;border-radius:18px}
 html.app .dettagli-prev{background:#fff;border-radius:18px;padding:4px 14px;margin:10px 0 16px}
 html.app .ev-home{border:2px solid #f2b400}
-html.app #banner-allerta>*{border-radius:16px;margin-top:10px}
+html.app #banner-allerta.banner-allerta{margin:12px 14px 4px;padding:0;border:0;background:none}
+html.app .ab{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(20,40,80,.12);color:#1d2733;text-decoration:none}
+html.app .ab-ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff3b0;color:#f2c200}
+html.app .ab-ic svg{width:22px;height:22px}
+html.app .ab-ic.l2{background:#ffe1bd;color:#ff9f1c}html.app .ab-ic.l3{background:#fdd3d1;color:#e53935}
+html.app .ab-t{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+html.app .ab-t b{font-size:16px}html.app .ab-t small{font-size:13.5px;color:#5b6675}
+html.app .ab-f{font-size:24px;color:#9aa5b2;line-height:1}
 
 /* i 7 giorni in elenco, tutti subito visibili, con la barra minima-massima */
 html.app .giorni-riga{display:flex;flex-direction:column;gap:0}
@@ -903,7 +910,7 @@ html.app #f-imp footer.piede{margin:16px 0 0;padding:0 4px;font-size:13px;backgr
 /* ---- Home compatta, come nelle bozze ---- */
 html.app #v-home{display:flex;flex-direction:column}
 html.app #v-home>*{order:5}
-html.app #v-home>#banner-allerta{order:0}html.app #v-home>.eroe{order:1}html.app #v-home>#h-sapere{order:2}
+html.app #v-home>.eroe,html.app #v-home>#h-festa{order:1}html.app #v-home>#banner-allerta,html.app #v-home>#h-sapere{order:2}
 html.app #v-home>#h-evento{order:3}html.app #v-home>section.compatto:not(#h-evento){order:4}
 html.app #h-radar,html.app .tessere{display:none!important}
 html.app #h-festa{margin:12px 14px 0}html.app #h-festa[hidden]{display:none}
@@ -2491,7 +2498,10 @@ function renderHome(){
   if(sn24>=.5)L.push(`Neve prevista: circa ${fmt(sn24,0)} cm nelle prossime 24 ore, ${rn?dalle(rn.t):''}. Strade innevate: servono catene o gomme invernali.`);
   else if(rn)L.push(`Possibili fiocchi di neve ${alle(rn.t)}.`);
   if(P.some(r=>r.code>=95||r.tp>=30))L.push('Possibili temporali in zona: evita i sottopassi se piove forte e i luoghi aperti se tuona.');
-  else if(liquida>=20)L.push(`Piogge abbondanti, circa ${fmt(liquida,0)} mm in 24 ore: possibili allagamenti nei sottopassi.`);
+  // i sottopassi si allagano con la pioggia intensa, non con tanta pioggia debole distribuita nel giorno
+  else{const pk=Math.max(0,...P.map(r=>r.fase==='pioggia'?r.rain:0)),p3=Math.max(0,...P.map((r,i)=>P.slice(i,i+3).reduce((a,x)=>a+(x.fase==='pioggia'?x.rain:0),0)));
+    if(pk>=10||p3>=20)L.push(`Pioggia intensa, fino a ${fmt(Math.max(pk,p3/3),0)} mm in un'ora: possibili allagamenti nei sottopassi.`);
+    else if(liquida>=20)L.push(`Piogge abbondanti, circa ${fmt(liquida,0)} mm in 24 ore.`)}
   if(tmin<=0)L.push(`Temperatura fino a ${fmt(tmin,0)}°: possibile ghiaccio su strade e marciapiedi.`);
   else if(tmin<=2)L.push('Temperatura vicina a zero nelle ore più fredde: possibili gelate.');
   const rf=P.find(r=>r.code===45||r.code===48);if(rf)L.push(`Nebbia probabile ${alle(rf.t)}: visibilità ridotta alla guida.`);
@@ -5388,12 +5398,15 @@ function doveLiv(Z,l,nome){if(!Z||Z.length<2)return'';const con=Z.filter(z=>Math
 const luogoAl=()=>S.loc.zona?String(S.loc.nome||S.loc.zona):nomeComune(S.loc);
 function bannerAllerte(A){
   const el=$('banner-allerta');if(!A){el.innerHTML='';return}
-  const frasi=[];let top=0;const nome=nomeComune(S.loc);
+  const frasi=[],voci=[];let top=0;const nome=nomeComune(S.loc);
   for(const[k,et]of[[0,'Oggi'],[1,'Domani']]){const Z=A.giorni[k];if(!Z?.length)continue;
     const per={};RISCHI.forEach((r,j)=>{const l=maxRoma(Z,j);if(l>=1)(per[l]=per[l]||[]).push(r[1].toLowerCase())});
-    Object.keys(per).sort((a,b)=>b-a).forEach(l=>{top=Math.max(top,+l);const dv=doveLiv(Z,+l,nome);frasi.push(`${et} ${NOMI_LIV[l].toLowerCase()} ${dv?dv.trim():'a '+nome} per rischio ${per[l].join(', ').replace(/idrogeologica/g,'idrogeologico').replace(/idraulica/g,'idraulico')}.`)})}
+    Object.keys(per).sort((a,b)=>b-a).forEach(l=>{top=Math.max(top,+l);const dv=doveLiv(Z,+l,nome);const ris=per[l].join(', ').replace(/idrogeologica/g,'idrogeologico').replace(/idraulica/g,'idraulico');frasi.push(`${et} ${NOMI_LIV[l].toLowerCase()} ${dv?dv.trim():'a '+nome} per rischio ${ris}.`);voci.push({l:+l,et,ris,dove:dv?dv.trim().replace(/^nella /,''):nome})})}
   if(!frasi.length){el.innerHTML='';el.className='banner-allerta';return}
   el.className='banner-allerta l'+top;
+  // nell'app: una scheda come le altre, tutta toccabile, con il livello a colori
+  if(document.documentElement.classList.contains('app')){const v=voci[0];
+    el.innerHTML=`<a class="ab" href="#allerte"><span class="ab-ic l${v.l}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.6v.4" stroke="#1d2733" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="ab-t"><b>${esc(NOMI_LIV[v.l])} ${v.et.toLowerCase()}</b><small>Rischio ${esc(v.ris)} · ${esc(v.dove)}</small>${voci.slice(1).map(w=>`<small>${esc(w.et)}: ${esc(NOMI_LIV[w.l].toLowerCase())}, rischio ${esc(w.ris)}</small>`).join('')}</span><span class="ab-f" aria-hidden="true">›</span></a>`;return}
   el.innerHTML=`<p><strong>${esc(frasi[0])}</strong>${frasi.length>1?' '+esc(frasi.slice(1).join(' ')):''} <a href="#allerte">Leggi le allerte</a></p>`;
 }
 
