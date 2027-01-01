@@ -4541,6 +4541,7 @@ const SP_VAR=[
   ['precipitation','Precipitazione cumulata','mm'],
   ['wind_speed_10m','Vento a 10 m','km/h'],
   ['pressure_msl','Pressione al livello del mare','hPa'],
+  ['wind_gusts_10m','Raffiche di vento','km/h',['icon_seamless']],
 ];
 const SP={mod:'ecmwf_ifs025',var:'temperature_2m',cache:new Map()};
 function spPunto(){const l=S.loc;if(!l)return null;return[+(+l.lat).toFixed(2),+(+l.lon).toFixed(2)]}
@@ -4587,7 +4588,9 @@ function spQuantile(a,q){const b=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!
 async function renderSpaghi(){
   const box=$('sp-box');if(!box)return;
   $('sp-mod').innerHTML=SP_MODELLI.map(([m,n])=>`<button type="button" class="seg${m===SP.mod?' on':''}" data-m="${m}" aria-pressed="${m===SP.mod}">${n}</button>`).join('');
-  $('sp-var').innerHTML=SP_VAR.map(([v,n])=>`<button type="button" class="seg${v===SP.var?' on':''}" data-v="${v}" aria-pressed="${v===SP.var}">${n}</button>`).join('');
+  // alcune grandezze ci sono solo per certi modelli (le raffiche solo per ICON-EU-EPS)
+  const okV=x=>!x[3]||x[3].includes(SP.mod);if(!okV(SP_VAR.find(x=>x[0]===SP.var)))SP.var='temperature_2m';
+  $('sp-var').innerHTML=SP_VAR.filter(okV).map(([v,n])=>`<button type="button" class="seg${v===SP.var?' on':''}" data-v="${v}" aria-pressed="${v===SP.var}">${n}</button>`).join('');
   const svg=$('sp-chart'),nota=$('sp-nota'),info=SP_MODELLI.find(x=>x[0]===SP.mod),vv=SP_VAR.find(x=>x[0]===SP.var);
   nota.textContent=`Carico ${info[1]}…`;$('sp-sint').innerHTML='';if($('sp-testa'))$('sp-testa').textContent=`${info[1]} · ${S.loc?.nome||''}`;
   let j;try{j=await spCarica(SP.mod)}catch(e){if(info[0]!==SP.mod)return;svg.innerHTML='';$('sp-leg').innerHTML='';nota.textContent=`${info[1]} non disponibile in questo momento: i dati elaborati da MeteoL arrivano con il prossimo aggiornamento.`;return}
@@ -4603,7 +4606,7 @@ async function renderSpaghi(){
   const okCL=CL&&CL.every(c=>Number.isFinite(c.media));
   const W=svg.clientWidth||900,H=+svg.getAttribute('height')||340,m={l:46,r:12,t:okCL?40:12,b:40},w=W-m.l-m.r,h=H-m.t-m.b;
   const tutti=M.flatMap(x=>x.y).concat(CL?CL.flatMap(c=>[c.p10,c.p90]):[]).concat(U||[]).filter(Number.isFinite);let y0=Math.min(...tutti),y1=Math.max(...tutti);
-  if(SP.var==='precipitation'||SP.var==='wind_speed_10m')y0=0;
+  if(SP.var==='precipitation'||SP.var==='wind_speed_10m'||SP.var==='wind_gusts_10m')y0=0;
   const pad=(y1-y0)*.06||1;y1+=pad;if(y0!==0)y0-=pad;
   const passo=[.5,1,2,5,10,20,25,50,100,200].find(s=>(y1-y0)/s<=8)||500;
   const X=t=>m.l+(t-T[0])/(T.at(-1)-T[0])*w,Y=v=>m.t+h-(v-y0)/(y1-y0)*h;
@@ -4712,7 +4715,7 @@ const spG=d=>{const o=new Date();o.setHours(0,0,0,0);const x=new Date(d);x.setHo
 const spFino=d=>{const t=spG(d);return t==='oggi'?'oggi':`fino a ${t}`};
 const spMaiusc=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // soglie di dispersione (8 simulazioni su 10) oltre le quali la previsione diventa incerta: [ancora buona, poco affidabile]
-const SP_DISP={temperature_2m:[3,6],temperature_850hPa:[3.5,7],wind_speed_10m:[12,24],pressure_msl:[6,14]};
+const SP_DISP={temperature_2m:[3,6],temperature_850hPa:[3.5,7],wind_speed_10m:[12,24],wind_gusts_10m:[18,36],pressure_msl:[6,14]};
 function spAffidabile(v,T,q10,q90){
   const G=spGiorni(T).filter(g=>g.idx.length>=2||g===spGiorni(T).at(-1)),lim=SP_DISP[v];if(!lim)return'';
   let buono=null,medio=null;
@@ -4757,6 +4760,11 @@ function spRiassunto(v,T,M,q10,q50,q90,CL,nomeMod){
     const gv=avanti.map(g=>({g,m:Math.max(...g.idx.map(i=>q50[i]).filter(Number.isFinite)),p:med(g.idx.map(i=>M.filter(x=>x.y[i]>=30).length/M.length))}));
     const forti=gv.filter(x=>x.m>=25||x.p>=.3);
     frasi.push(forti.length?`Vento più sostenuto ${forti.slice(0,3).map(x=>`<b>${spG(x.g.d)}</b> (mediana fino a ${fmt(x.m,0)} km/h)`).join(', ')}.`:`Nessuna giornata particolarmente ventosa: la mediana resta sotto i 25 km/h.`);
+  }else if(v==='wind_gusts_10m'){
+    // raffiche: giorni con raffiche forti (oltre 60 km/h) e quante simulazioni le danno
+    const gv=avanti.map(g=>({g,m:Math.max(...g.idx.map(i=>q50[i]).filter(Number.isFinite)),p:Math.max(0,...g.idx.map(i=>M.filter(x=>x.y[i]>=60).length/M.length))}));
+    const forti=gv.filter(x=>x.m>=50||x.p>=.3);
+    frasi.push(forti.length?`Raffiche più forti ${forti.slice(0,3).map(x=>`<b>${spG(x.g.d)}</b> (mediana fino a ${fmt(x.m,0)} km/h${x.p>=.1?`, ${Math.round(x.p*100)}% delle simulazioni oltre 60`:''})`).join(', ')}.`:`Nessuna giornata con raffiche forti: la mediana resta sotto i 50 km/h.`);
   }else if(v==='pressure_msl'){
     const gp=avanti.map(g=>({g,m:med(g.idx.map(i=>q50[i]))})).filter(x=>Number.isFinite(x.m));
     const fasi=[];for(const x of gp){const c=x.m>=1020?'alta':x.m<=1008?'bassa':'media';if(fasi.length&&fasi.at(-1).c===c)fasi.at(-1).fine=x.g;else fasi.push({c,ini:x.g,fine:x.g})}
