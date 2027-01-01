@@ -2384,8 +2384,8 @@ function momento(t){
   const h=t.getHours(),oggi=new Date();oggi.setHours(0,0,0,0);const g=Math.round((new Date(t).setHours(0,0,0,0)-oggi)/864e5);
   const f=h<6?'notte':h<12?'mattina':h<18?'pomeriggio':'sera';
   if(g<=0)return{notte:'nella notte',mattina:'in mattinata',pomeriggio:'nel pomeriggio',sera:'in serata'}[f];
-  // dopo mezzanotte "nella notte" è quella in corso: la notte seguente va detta per esteso
-  if(g===1)return h<6?(new Date().getHours()>=6?'nella notte':`nella notte tra ${GG[new Date().getDay()]} e ${GG[t.getDay()]}`):`domani ${f}`;
+  // dopo mezzanotte "nella notte" è quella in corso e "domani" è ambiguo: si usa il nome del giorno
+  if(g===1)return h<6?(new Date().getHours()>=6?'nella notte':`nella notte tra ${GG[new Date().getDay()]} e ${GG[t.getDay()]}`):new Date().getHours()<6?`${GG[t.getDay()]} ${f}`:`domani ${f}`;
   return`${GG[t.getDay()]} ${f}`;
 }
 // tempo asciutto: si racconta il cielo e come cambia, non solo "niente pioggia"
