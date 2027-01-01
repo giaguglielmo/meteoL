@@ -779,6 +779,7 @@ html.app #tab-ita{display:none}
 .ita-mappa{height:min(74vh,640px);border-radius:14px;overflow:hidden;background:#dfe9f3}
 .ita-nota{margin:8px 0 0}
 .ita-mk{background:none;border:0}
+.ita-lontano .ita-sec{display:none}
 .ita-m{display:flex;flex-direction:column;align-items:center;gap:0;min-height:0;padding:3px 6px 4px;border:0;border-radius:12px;background:rgba(255,255,255,.93);box-shadow:0 1px 4px rgba(0,0,0,.25);color:#1d2733;cursor:pointer;transform:translate(-50%,-50%);font:inherit}
 .ita-m svg{width:30px;height:30px}
 .ita-t{font-size:12.5px;white-space:nowrap}.ita-t b{margin-right:3px;color:#b3261e}
@@ -4435,6 +4436,8 @@ const CITTA_IT=[
   ['Bari','BA',41.117,16.872,'s'],['Lecce','LE',40.353,18.174,'s'],['Potenza','PZ',40.640,15.806,'s'],['Catanzaro','CZ',38.910,16.588,'s'],
   ['Reggio di Calabria','RC',38.111,15.647,'s'],['Palermo','PA',38.116,13.361,'s'],['Catania','CT',37.502,15.087,'s'],['Cagliari','CA',39.223,9.122,'s'],
   ['Sassari','SS',40.727,8.560,'s']];
+// città che sulla mappa intera si sovrappongono alle vicine: compaiono avvicinando
+const SEC_IT=new Set(['Aosta','Bolzano','Campobasso','Reggio di Calabria','Potenza']);
 const NOME_BREVE={'Reggio di Calabria':'Reggio Calabria'};
 const ITA={g:0,map:null,marc:null,dati:new Map(),ecm:new Map(),gen:0};
 const sitoItalia=()=>!document.documentElement.classList.contains('app');
@@ -4455,6 +4458,8 @@ async function giornoCitta(c,d){
 
 const nomeC=c=>NOME_BREVE[c[0]]||c[0];
 const elenco=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
+// "a Roma", "ad Aosta"
+const aL=L=>(/^a/i.test(L[0]||'')?'ad ':'a ')+elenco(L);
 const bagnato=code=>code>=51&&code!==94||code===6;
 const cieloDi=R=>{const n=R.length,k=x=>R.filter(r=>x(r.code)).length;
   if(k(c=>c===45||c===48)*2>n)return'nebbia';if(k(c=>c<=1||c===5)*2>n)return'sole';if(k(c=>c<=2||c===5)*2>n)return'sole e qualche nube';if(k(c=>c===3||c===4)*2>n)return'cielo nuvoloso';return'nuvolosità variabile'};
@@ -4465,10 +4470,10 @@ function fraseZona(nome,R){
     pioggia=R.filter(r=>bagnato(r.code)&&!neve.includes(r)&&!temp.includes(r)),forte=pioggia.filter(r=>r.pt>=20),asciutte=R.filter(r=>!bagnato(r.code)&&r.code<94);
   const parti=[];
   if(pioggia.length+temp.length+neve.length===R.length&&R.length>2)parti.push(temp.length>R.length/2?'temporali diffusi':neve.length>R.length/2?'neve diffusa':'pioggia quasi ovunque');
-  else{if(pioggia.length)parti.push(`${pioggia.every(r=>r.code===51)?'qualche goccia':'pioggia'} a ${elenco(pioggia.map(r=>nomeC(r.c)))}`);
-    if(temp.length)parti.push(`temporali a ${elenco(temp.map(r=>nomeC(r.c)))}`);
-    if(neve.length)parti.push(`neve a ${elenco(neve.map(r=>nomeC(r.c)))}`)}
-  if(forte.length&&parti.length)parti.push(`forte a ${elenco(forte.map(r=>nomeC(r.c)))}`);
+  else{if(pioggia.length)parti.push(`${pioggia.every(r=>r.code===51)?'qualche goccia':'pioggia'} ${aL(pioggia.map(r=>nomeC(r.c)))}`);
+    if(temp.length)parti.push(`temporali ${aL(temp.map(r=>nomeC(r.c)))}`);
+    if(neve.length)parti.push(`neve ${aL(neve.map(r=>nomeC(r.c)))}`)}
+  if(forte.length&&parti.length)parti.push(`forte ${aL(forte.map(r=>nomeC(r.c)))}`);
   if(asciutte.length)parti.push(`${parti.length?'altrove ':''}${cieloDi(asciutte)}`);
   const iso=R.filter(r=>r.code===94);if(iso.length)parti.push(`qualche temporale isolato vicino a ${elenco(iso.map(r=>nomeC(r.c)))}`);
   return`<p><b>${nome}</b>: ${esc(parti.join('; '))}.</p>`;
@@ -4477,9 +4482,9 @@ function riassuntoItalia(R,d){
   const Z={n:'Nord',c:'Centro',s:'Sud e isole'};
   let h=Object.entries(Z).map(([k,n])=>fraseZona(n,R.filter(r=>r.c[4]===k))).join('');
   const mx=R.reduce((a,r)=>r.mx>a.mx?r:a),mn=R.reduce((a,r)=>r.mn<a.mn?r:a);
-  h+=`<p><b>Temperature</b>: massime fino a ${fmt(mx.mx,0)}° a ${esc(nomeC(mx.c))}, minime fino a ${fmt(mn.mn,0)}° a ${esc(nomeC(mn.c))}.</p>`;
+  h+=`<p><b>Temperature</b>: massime fino a ${fmt(mx.mx,0)}° ${esc(aL([nomeC(mx.c)]))}, minime fino a ${fmt(mn.mn,0)}° ${esc(aL([nomeC(mn.c)]))}.</p>`;
   const v=R.filter(r=>r.gust>=60).sort((a,b)=>b.gust-a.gust);
-  if(v.length)h+=`<p><b>Vento</b>: raffiche forti a ${esc(elenco(v.slice(0,4).map(r=>`${nomeC(r.c)} (${fmt(r.gust,0)} km/h)`)))}.</p>`;
+  if(v.length)h+=`<p><b>Vento</b>: raffiche forti ${esc(aL(v.slice(0,4).map(r=>`${nomeC(r.c)} (${fmt(r.gust,0)} km/h)`)))}.</p>`;
   return h;
 }
 const ETI_G=d=>d===0?'Oggi':d===1?'Domani':GG[giorno(d).getDay()].replace(/^./,x=>x.toUpperCase());
@@ -4491,7 +4496,8 @@ async function renderItalia(){
   $('ita-tit').textContent=`Il tempo in Italia ${d===0?'oggi':d===1?'domani':GG[giorno(d).getDay()]}`;
   if(!ITA.map){
     ITA.map=L.map('ita-mappa',{zoomSnap:.25,scrollWheelZoom:false,attributionControl:true,minZoom:5,maxZoom:9});sfondoMappa(ITA.map);
-    ITA.map.fitBounds([[36.6,6.7],[47.1,18.5]]);ITA.marc=L.layerGroup().addTo(ITA.map);
+    ITA.map.fitBounds([[37.2,7.2],[46.9,18.3]]);ITA.marc=L.layerGroup().addTo(ITA.map);
+    const zz=()=>$('ita-mappa').classList.toggle('ita-lontano',ITA.map.getZoom()<6.6);ITA.map.on('zoomend',zz);zz();
     addEventListener('resize',()=>ITA.map&&ITA.map.invalidateSize());
   }else setTimeout(()=>ITA.map.invalidateSize(),30);
   $('ita-riass').innerHTML='<p class="nota">Carico le previsioni delle città…</p>';
@@ -4500,7 +4506,7 @@ async function renderItalia(){
   ITA.marc.clearLayers();
   for(const r of R){
     const html=`<button type="button" class="ita-m" aria-label="${esc(nomeC(r.c))}: ${esc(descrMeteo(r.code))}, massima ${fmt(r.mx,0)}, minima ${fmt(r.mn,0)}">${iconaMeteo(r.code,false,30)}<span class="ita-t"><b>${fmt(r.mx,0)}°</b>${fmt(r.mn,0)}°</span><span class="ita-n">${esc(nomeC(r.c))}</span></button>`;
-    L.marker([r.c[2],r.c[3]],{icon:L.divIcon({className:'ita-mk',html,iconSize:null}),keyboard:false}).on('click',()=>apriCittaIt(r.c)).addTo(ITA.marc)}
+    L.marker([r.c[2],r.c[3]],{icon:L.divIcon({className:'ita-mk'+(SEC_IT.has(r.c[0])?' ita-sec':''),html,iconSize:null}),keyboard:false}).on('click',()=>apriCittaIt(r.c)).addTo(ITA.marc)}
   $('ita-riass').innerHTML=R.length?riassuntoItalia(R,d):'<p class="nota">Previsioni delle città non disponibili in questo momento.</p>';
   $('ita-citta').innerHTML=R.map(r=>`<button type="button" class="ita-c" data-c="${CITTA_IT.indexOf(r.c)}">${iconaMeteo(r.code,false,34)}<span class="ita-cn">${esc(nomeC(r.c))}<small>${esc(descrMeteo(r.code))}</small></span><span class="ita-ct"><b>${fmt(r.mx,0)}°</b> ${fmt(r.mn,0)}°${r.pt>=1?`<small>${fmt(r.pt,r.pt<10?1:0)} mm</small>`:''}</span></button>`).join('');
 }
