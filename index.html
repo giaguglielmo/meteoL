@@ -5397,10 +5397,10 @@ function doveLiv(Z,l,nome){if(!Z||Z.length<2)return'';const con=Z.filter(z=>Math
   const d=con.map(z=>z.dove).filter(Boolean);return d.length?` nella ${d.join(' e nella ')} ${S.loc.zona?(/^municipio/i.test(luogoAl())?'del ':'di ')+luogoAl():'di '+nome}`:''}
 const luogoAl=()=>S.loc.zona?String(S.loc.nome||S.loc.zona):nomeComune(S.loc);
 // fenomeni della vigilanza nazionale che vale la pena dire in Home (entro circa 75 km): non sono allerte
-const VIG_HOME={4:'nevicate abbondanti',7:'rovesci e temporali diffusi',11:'venti di burrasca',12:'venti di tempesta',13:'frequenti raffiche di vento',21:'gelate fino in pianura',31:'nebbie diffuse e persistenti',41:'mare agitato',42:'mare grosso',61:'temperature molto elevate',63:'temperature molto basse'};
+const VIG_HOME={10:'venti forti',4:'nevicate abbondanti',7:'rovesci e temporali diffusi',11:'venti di burrasca',12:'venti di tempesta',13:'frequenti raffiche di vento',21:'gelate fino in pianura',31:'nebbie diffuse e persistenti',41:'mare agitato',42:'mare grosso',61:'temperature molto elevate',63:'temperature molto basse'};
 function vigHome(A){const out=[];if(!A?.vig)return out;
   for(const[k,et]of[[0,'Oggi'],[1,'Domani']]){const G=A.vig.giorni[k];if(!G)continue;
-    let f=G.fen.filter(id=>VIG_HOME[id]&&((id!==41&&id!==42)||S.loc?.costa));if(f.includes(12))f=f.filter(x=>x!==11&&x!==13);if(f.includes(11))f=f.filter(x=>x!==13);if(f.includes(42))f=f.filter(x=>x!==41);
+    let f=G.fen.filter(id=>VIG_HOME[id]&&((id!==41&&id!==42)||S.loc?.costa));if(f.includes(12))f=f.filter(x=>x!==11&&x!==13&&x!==10);if(f.includes(11))f=f.filter(x=>x!==13&&x!==10);if(f.includes(42))f=f.filter(x=>x!==41);
     if(f.length)out.push({et,testo:elencoE(f.map(id=>VIG_HOME[id]))})}
   return out}
 const elencoE=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
