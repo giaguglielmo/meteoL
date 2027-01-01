@@ -1052,7 +1052,7 @@ html.app.app-graf.app-graf-nd #v-det .app-indietro::after{content:"Questo dato n
 .am-man-t{background:none}.am-man-f{font-size:15px;line-height:1}
 .am-man::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#cfd7e0}
 .am-top .am-man{position:relative;padding-top:12px}
-.am-iso{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14.5px;color:#2b3440}.am-iso[hidden]{display:none}.am-iso input{width:20px;height:20px;accent-color:#2a64ad}
+.am-iso{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14.5px;color:#2b3440}.am-iso[hidden]{display:none}.am-iso input{width:20px;height:20px;accent-color:#2a64ad}.am-iso.off{color:#7a8592}
 .am-riga{display:flex;align-items:center;gap:10px}
 .am-riga #rd-play{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#1f3f78;color:#fff;border:0;font-size:14px;font-weight:600}
 .am-riga .rd-tempo{flex:1;min-width:0;margin:0;flex-wrap:wrap;gap:0 8px}
@@ -6679,7 +6679,8 @@ async function afDisegna(){
   $('af-mod').innerHTML=AF_MOD.map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}" ${(MO.idx[k]?.strati||[]).includes(moBase(v))?'':'disabled'}>${n}</button>`).join('');
   $('af-leg').innerHTML=afLegenda(v);
   // 850 e 500 hPa: isobare al suolo o geopotenziale a 500 hPa, su richiesta
-  const soI=v==='t5'?'z5':'m';$('af-iso-w').hidden=!MO_BANDE[v]||!(I?.strati||[]).includes(soI);$('af-iso-t').textContent=v==='t5'?'Geopotenziale a 500 hPa':'Isobare (pressione al livello del mare)';$('af-iso').checked=!!AF.iso;
+  const soI=v==='t5'?'z5':'m',haI=(I?.strati||[]).includes(soI);$('af-iso-w').hidden=!MO_BANDE[v];$('af-iso').disabled=!haI;$('af-iso-w').classList.toggle('off',!haI);
+  $('af-iso-t').textContent=(v==='t5'?'Geopotenziale a 500 hPa':'Isobare (pressione al livello del mare)')+(haI?'':` · non disponibile con ${AF_MOD.find(x=>x[0]===m)?.[1]||'questo modello'}: scegli ${AF_MOD.filter(([k])=>(MO.idx[k]?.strati||[]).includes(soI)).map(x=>x[1]).join(', ')}`);$('af-iso').checked=!!AF.iso&&haI;
   const Lt=afTempi(),k=Lt.indexOf(AF.T);$('af-prev').disabled=k<=0;$('af-next').disabled=k<0||k>=Lt.length-1;
   setTimeout(amMini,0);$('af-ora').textContent=AF.T?(AF_DUR0[v]?afIntervallo(AF.T-(+MO.dur[v]||6)*3600e3,AF.T):moFmt(AF.T)):'nessun dato';
   $('af-fonte').textContent=I?`${AF_MOD.find(x=>x[0]===m)[1]}, ${moCorsa(I)}. Tocca la mappa per il valore in un punto.`:'Dati del modello non disponibili.';
