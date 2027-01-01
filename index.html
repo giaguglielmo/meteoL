@@ -874,7 +874,8 @@ html.app #v-home{display:flex;flex-direction:column}
 html.app #v-home>*{order:5}
 html.app #v-home>#banner-allerta{order:0}html.app #v-home>.eroe{order:1}html.app #v-home>#h-sapere{order:2}
 html.app #v-home>#h-evento{order:3}html.app #v-home>section.compatto:not(#h-evento){order:4}
-html.app #h-radar,html.app .tessere,html.app #h-festa{display:none!important}
+html.app #h-radar,html.app .tessere{display:none!important}
+html.app #h-festa{margin:12px 14px 0}html.app #h-festa[hidden]{display:none}
 html.app .eroe{padding-bottom:clamp(74px,22vw,110px)}
 html.app .eroe-linea svg{height:clamp(80px,24vw,120px)}
 html.app .eroe-velo{background:linear-gradient(180deg,rgba(8,22,48,.40) 0%,rgba(8,22,48,.22) 60%,rgba(8,22,48,.05) 100%)}
@@ -1016,7 +1017,11 @@ html.app.app-graf.app-graf-nd #v-det .app-indietro::after{content:"Questo dato n
 .am-chips button[aria-pressed="true"]{background:#1f3f78;color:#fff;font-weight:600}
 .am-pann{position:absolute;z-index:1000;left:10px;right:10px;bottom:10px;background:#fff;border-radius:22px;padding:4px 14px 12px;box-shadow:0 2px 12px rgba(21,32,46,.16);max-height:58%;overflow-y:auto}
 .am-man{display:flex;justify-content:center;width:100%;min-height:22px;padding:6px 0;border:0;background:none;box-shadow:none}
-.am-man span{width:36px;height:4px;border-radius:2px;background:#cfd7e0}
+.am-man{align-items:center;gap:6px;color:#2a64ad;font-weight:700;font-size:14px}
+.am-man-t{background:none}.am-man-f{font-size:15px;line-height:1}
+.am-man::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#cfd7e0}
+.am-top .am-man{position:relative;padding-top:12px}
+.am-iso{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14.5px;color:#2b3440}.am-iso[hidden]{display:none}.am-iso input{width:20px;height:20px;accent-color:#2a64ad}
 .am-riga{display:flex;align-items:center;gap:10px}
 .am-riga #rd-play{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#1f3f78;color:#fff;border:0;font-size:14px;font-weight:600}
 .am-riga .rd-tempo{flex:1;min-width:0;margin:0;flex-wrap:wrap;gap:0 8px}
@@ -1298,6 +1303,11 @@ html.app #att-schede .att.aperta::after{content:"Chiudi ⌃";background:#1f3f78;
 html[data-graf="ver-box"] #v-det .app-indietro .app-pill,html[data-graf="ver-box"] #v-det .app-indietro+.app-pill-riga{display:none}
 html.app #h-nastro .ora{grid-template-rows:18px 30px 24px 15px 16px}
 html.app #h-nastro .ora .pq{font-size:10.5px}
+
+/* ricerca del luogo: foglio su tutto lo spazio visibile mentre si scrive */
+html.app #f-luoghi.cerca{top:0;bottom:auto;max-height:none;border-radius:0;overflow:hidden;transform:none;transition:none;padding-top:calc(10px + env(safe-area-inset-top))}
+html.app #f-luoghi.cerca #apri-via,html.app #f-luoghi.cerca #geo,html.app #f-luoghi.cerca #via-sel,html.app #f-luoghi.cerca #box-via,html.app #f-luoghi.cerca .f-sotto{display:none!important}
+html.app #f-luoghi.cerca #comune-s{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* app sul telefono */
 .installa{margin-left:auto;order:3;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;background:#fff;color:var(--blu);border:0;border-radius:var(--r);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
@@ -2483,7 +2493,8 @@ function renderHome(){
         code=rov&&l===1&&chiare>=3?6:(rov?COD_ROVESCI:COD_PIOGGIA)[l-1]}}
     else if(gocce>=3&&chiare<3)code=51;
     else code=cieloGiorno(diurne.map(r=>r.code));
-    const ppG=Math.max(0,...H.map(r=>r.pp).filter(Number.isFinite));
+    // la probabilità del giorno guarda le ore in cui si esce (6-22): la pioggia solo di notte non la fa comparire
+    const ppG=Math.max(0,...H.filter(r=>r.t.getHours()>=6&&r.t.getHours()<22).map(r=>r.pp).filter(Number.isFinite));
     const q=wet.length?quotaNeve(med(wet.map(r=>r.fl))):NaN,ptxt=precTesto(pt,st)||(ppG>=30?`pioggia possibile, ${Math.round(ppG/10)*10}%`:'');
     const nome=d===0?'Oggi':d===1?'Domani':cap(GG[g0.getDay()])+' '+g0.getDate();
     const corto=d===0?'Oggi':d===1?'Dom.':GG[g0.getDay()].slice(0,3),neveG=fase(pt,st)==='neve',pv=pt>=.5?(neveG?`${fmt(st,st<10?1:0)} cm`:`${fmt(pt,pt<10?1:0)} mm`):ppG>=30?`${Math.round(ppG/10)*10}%`:'';
@@ -2628,7 +2639,9 @@ async function probGiorni(){
   $('h-giorni').querySelectorAll('.gtile').forEach(b=>{
     const d=+b.dataset.g,g0=new Date();g0.setHours(0,0,0,0);g0.setDate(g0.getDate()+d);const a=g0.getTime(),z=a+864e5;
     let n=0,si=0;
-    for(const e of E){const idx=e.T.map((t,i)=>[t-3*36e5,i]).filter(([m])=>m>=a&&m<z).map(x=>x[1]);if(idx.length<3)continue;
+    // blocchi di 6 ore che coprono almeno 3 ore della fascia 6-22
+    const a6=a+6*36e5,a22=a+22*36e5;
+    for(const e of E){const idx=e.T.map((t,i)=>[Math.min(t,a22)-Math.max(t-6*36e5,a6),i]).filter(([ov])=>ov>=3*36e5).map(x=>x[1]);if(idx.length<2)continue;
       for(const pr of e.M.precipitation||[]){const tot=idx.reduce((s,i)=>s+(Number.isFinite(pr[i])?pr[i]:0),0);n++;if(tot>=1)si++}}
     const q=b.querySelector('.gpq');if(!q||n<10)return;
     const p=Math.max(si/n*100,+q.dataset.pp||0);q.innerHTML=p>=30?GOCCIA_P+Math.round(p/10)*10+'%':'';
@@ -6146,7 +6159,7 @@ const appStesso=(a,b)=>!!a&&!!b&&(a.nome||'')===(b.nome||'')&&(a.comune||'')===(
 const appIndice=()=>appLuoghi().findIndex(x=>appStesso(x,S.loc));
 
 // fogli che salgono dal basso
-let APP_FOGLIO=null,APP_PRIMA=null;
+let APP_FOGLIO=null,APP_PRIMA=null,APP_FUORI_CERCA=()=>{};
 function appApri(id){
   appChiudi(true);const f=$(id);if(!f)return;APP_PRIMA=document.activeElement;APP_FOGLIO=f;
   if(id==='f-luoghi')appDisegnaLuoghi();
@@ -6154,7 +6167,7 @@ function appApri(id){
   document.body.classList.add('app-bloccato');setTimeout(()=>(id==='f-luoghi'?f.querySelector('.f-chiudi'):f.querySelector('input,button,a'))?.focus({preventScroll:true}),60);
 }
 function appChiudi(subito){
-  const f=APP_FOGLIO;if(!f)return;f.classList.remove('cerca');APP_FOGLIO=null;f.classList.remove('su');$('app-velo').classList.remove('su');document.body.classList.remove('app-bloccato');
+  const f=APP_FOGLIO;if(!f)return;if(f.id==='f-luoghi')APP_FUORI_CERCA();f.classList.remove('cerca');APP_FOGLIO=null;f.classList.remove('su');$('app-velo').classList.remove('su');document.body.classList.remove('app-bloccato');
   const fine=()=>{f.hidden=true;$('app-velo').hidden=true};
   if(subito||matchMedia('(prefers-reduced-motion: reduce)').matches)fine();else setTimeout(fine,220);
   try{APP_PRIMA?.focus({preventScroll:true})}catch(e){}
@@ -6177,7 +6190,8 @@ async function appMeteoOra(lat,lon){
   let c=!(cc===cc)?2:cc<15?0:cc<45?1:cc<80?2:3;
   if(pp>=.3)c=t<=1?(pp>=2?73:71):pp<1?61:pp<4?63:65;
   return{t,c,notte:elevazioneSole(new Date(T),lat,lon)<-.833}}
-function appVaiA(i){const L=appLuoghi();if(!L.length)return;i=(i+L.length)%L.length;caricaLuogo(L[i]);location.hash!=='#previsioni'&&(location.hash='previsioni')}
+// cambiando luogo si resta nella sezione in cui si è
+function appVaiA(i){const L=appLuoghi();if(!L.length)return;i=(i+L.length)%L.length;caricaLuogo(L[i])}
 function appTestata(){
   if(!S.loc)return;const L=appLuoghi(),i=appIndice();
   $('app-nome').textContent=S.loc.nome||'';
@@ -6209,6 +6223,8 @@ function initApp(){
   document.addEventListener('touchend',e=>{if(!st)return;const b=st.b;st=null;if(!b.isConnected)return;e.preventDefault();b.click()},{passive:false,capture:true});
   // la ricerca del luogo vive nel foglio dei luoghi
   $('f-luoghi-cerca').appendChild($('barra-luogo'));$('barra-luogo').hidden=false;
+  // auguri delle feste: nell'app sotto il cielo della Home
+  document.querySelector('#v-home .eroe')?.after($('h-festa'));
   $('f-imp').appendChild(document.querySelector('footer.piede'));
   $('app-cerca').addEventListener('click',()=>appApri('f-luoghi'));
   // stellina accanto al nome: un tocco salva o toglie il luogo; il nome apre l'elenco dei luoghi
@@ -6222,8 +6238,16 @@ function initApp(){
   // nel foglio: prima i miei luoghi, poi la ricerca; mentre si cerca l'elenco si nasconde
   const fl=$('f-luoghi');fl.querySelector('.f-testa').after($('f-luoghi-lista'));
   const tc=document.createElement('h3');tc.className='f-sotto';tc.textContent='Cerca un altro luogo';$('f-luoghi-cerca').before(tc);
-  $('comune').addEventListener('focus',()=>fl.classList.add('cerca'));
-  $('comune').addEventListener('blur',()=>setTimeout(()=>{if(!$('comune').value.trim()||!$('comune-s').innerHTML)fl.classList.remove('cerca')},250));
+  // mentre si scrive il foglio occupa lo spazio visibile sopra la tastiera: campo in alto, risultati subito sotto, scorrevoli
+  const vv=window.visualViewport,sg=$('comune-s');
+  const adatta=()=>{if(!fl.classList.contains('cerca'))return;const h=vv?vv.height:innerHeight,t=vv?vv.offsetTop:0;fl.style.top=t+'px';fl.style.height=h+'px';fl.scrollTop=0;
+    const r=sg.getBoundingClientRect();sg.style.maxHeight=Math.max(140,t+h-r.top-12)+'px'};
+  APP_FUORI_CERCA=()=>{fl.classList.remove('cerca');fl.style.top=fl.style.height='';sg.style.maxHeight=''};
+  vv?.addEventListener('resize',adatta);vv?.addEventListener('scroll',adatta);
+  $('comune').setAttribute('enterkeyhint','search');
+  $('comune').addEventListener('focus',()=>{fl.classList.add('cerca');requestAnimationFrame(adatta);setTimeout(adatta,300);setTimeout(adatta,700)});
+  $('comune').addEventListener('input',()=>{sg.scrollTop=0;requestAnimationFrame(adatta)});
+  $('comune').addEventListener('blur',()=>setTimeout(()=>{if(!$('comune').value.trim()||!$('comune-s').innerHTML)APP_FUORI_CERCA()},250));
   $('app-imp').addEventListener('click',()=>appApri('f-imp'));
   $('app-velo').addEventListener('click',()=>appChiudi());
   document.querySelectorAll('.app-foglio [data-chiudi]').forEach(b=>b.addEventListener('click',()=>appChiudi()));
@@ -6372,10 +6396,10 @@ function initMappe(){
 <div class="am-zoom"><button type="button" data-z="1" aria-label="Avvicina">+</button><button type="button" data-z="-1" aria-label="Allontana">−</button></div></div>
 <div class="am-stage"><div id="am-campo"></div></div>
 <div class="am-pann"><button type="button" class="am-mini" id="am-mini" aria-label="Mostra il pannello"><span class="am-mini-t" id="am-mini-t"></span><span class="am-mini-f" aria-hidden="true">⌃</span></button>
-<div class="am-top"><button type="button" class="am-man" aria-expanded="false" aria-label="Mostra altre opzioni"><span></span></button><button type="button" class="am-riduci" id="am-riduci" aria-label="Riduci il pannello">⌄</button></div><div class="am-luogo"></div><div class="am-r"></div>
+<div class="am-top"><button type="button" class="am-man" aria-expanded="false"><span class="am-man-t">Altre opzioni</span><span class="am-man-f" aria-hidden="true">⌃</span></button><button type="button" class="am-riduci" id="am-riduci" aria-label="Riduci il pannello">⌄</button></div><div class="am-luogo"></div><div class="am-r"></div>
 <div class="am-m"><div class="am-tempo"><button type="button" class="am-fr" id="af-prev" aria-label="Ora precedente">‹</button><button type="button" class="am-fr am-play" id="af-play" aria-label="Anima">▶</button><span id="af-ora" aria-live="polite"></span><button type="button" class="am-fr" id="af-next" aria-label="Ora successiva">›</button></div>
 <div class="am-dur" id="af-dur" role="group" aria-label="Intervallo di tempo">${AF_DUR.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===6}">${d} ore</button>`).join('')}</div>
-<div class="am-leg" id="af-leg"></div><div class="am-val" id="af-val" aria-live="polite"></div><div class="am-mod" role="group" aria-label="Modello" id="af-mod"></div><p class="am-fonte" id="af-fonte"></p></div>
+<label class="am-iso" id="af-iso-w" hidden><input type="checkbox" id="af-iso"> <span id="af-iso-t"></span></label><div class="am-leg" id="af-leg"></div><div class="am-val" id="af-val" aria-live="polite"></div><div class="am-mod" role="group" aria-label="Modello" id="af-mod"></div><p class="am-fonte" id="af-fonte"></p></div>
 <div class="am-al" id="af-al"><div class="am-alg" role="group" aria-label="Giorno"><button type="button" data-g="0" aria-pressed="true">Oggi</button><button type="button" data-g="1" aria-pressed="false">Domani</button></div>
 <div class="am-al-leg"><span><i style="background:#9fd6ad"></i>nessuna</span><span><i style="background:#ffe94d"></i>gialla</span><span><i style="background:#ff9f1c"></i>arancione</span><span><i style="background:#e53935"></i>rossa</span></div>
 <div class="am-val" id="af-al-info"></div><p class="am-fonte" id="af-al-fonte">Bollettino di criticità della Protezione Civile. Tocca una zona.</p></div>
@@ -6410,6 +6434,7 @@ function initMappe(){
   $('af-prev').addEventListener('click',()=>{afFerma();afPasso(-1)});$('af-next').addEventListener('click',()=>{afFerma();afPasso(1)});
   $('af-play').addEventListener('click',()=>{if(AF.play){afFerma();return}const Lt=afTempi();if(Lt.indexOf(AF.T)>=Lt.length-1&&Lt.length){AF.T=Lt[0];afDisegna()}
     $('af-play').textContent='❚❚';$('af-play').setAttribute('aria-label','Ferma');AF.play=setInterval(()=>{if(!afPasso(1))afFerma()},1000)});
+  $('af-iso').addEventListener('change',e=>{AF.iso=e.target.checked;afDisegna()});
   $('af-mod').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;AF.mod=b.dataset.m;afFerma();afScegliT();afLimiti();afDisegna()});
   $('af-dur').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;MO.dur[AF.v]=+b.dataset.d;$('af-dur').querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b));afFerma();afDisegna()});
   $('af-al').querySelector('.am-alg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;AF.alG=+b.dataset.g;$('af-al').querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));afAllerte()});
@@ -6417,7 +6442,7 @@ function initMappe(){
 }
 // pannello delle mappe: ridotto a una riga, normale o tutto aperto
 function amStato(st){const b=$('app-mappe');if(!b)return;b.classList.toggle('am-min',st==='min');b.classList.toggle('am-su',st==='su');
-  b.querySelector('.am-man').setAttribute('aria-expanded',st==='su');amMini()}
+  const mn=b.querySelector('.am-man');mn.setAttribute('aria-expanded',st==='su');mn.querySelector('.am-man-t').textContent=st==='su'?'Meno opzioni':'Altre opzioni';mn.querySelector('.am-man-f').textContent=st==='su'?'⌄':'⌃';amMini()}
 function amMini(){const t=$('am-mini-t');if(!t)return;const k=AM_CHIPS.find(c=>c[0]===AM_K)?.[1]||'';
   t.textContent=AM_K==='r'?`${k} · ${$('rd-ora')?.textContent||''}`:AM_K==='al'?`${k} · ${AF.alG?'domani':'oggi'}`:`${k} · ${$('af-ora')?.textContent||''}`}
 // mappa dei campi dei modelli su tutta l'Italia (gli stessi dati della sezione Modelli)
@@ -6478,6 +6503,8 @@ async function afDisegna(){
   const tok=++AF.tok,v=AF.v,m=AF.mod,I=MO.idx[m];
   $('af-mod').innerHTML=AF_MOD.map(([k,n])=>`<button type="button" data-m="${k}" aria-pressed="${k===m}" ${(MO.idx[k]?.strati||[]).includes(moBase(v))?'':'disabled'}>${n}</button>`).join('');
   $('af-leg').innerHTML=afLegenda(v);
+  // 850 e 500 hPa: isobare al suolo o geopotenziale a 500 hPa, su richiesta
+  const soI=v==='t5'?'z5':'m';$('af-iso-w').hidden=!MO_BANDE[v]||!(I?.strati||[]).includes(soI);$('af-iso-t').textContent=v==='t5'?'Geopotenziale a 500 hPa':'Isobare (pressione al livello del mare)';$('af-iso').checked=!!AF.iso;
   const Lt=afTempi(),k=Lt.indexOf(AF.T);$('af-prev').disabled=k<=0;$('af-next').disabled=k<0||k>=Lt.length-1;
   setTimeout(amMini,0);$('af-ora').textContent=AF.T?(AF_DUR0[v]?afIntervallo(AF.T-(+MO.dur[v]||6)*3600e3,AF.T):moFmt(AF.T)):'nessun dato';
   $('af-fonte').textContent=I?`${AF_MOD.find(x=>x[0]===m)[1]}, ${moCorsa(I)}. Tocca la mappa per il valore in un punto.`:'Dati del modello non disponibili.';
@@ -6502,8 +6529,10 @@ async function afLinee(C,v,m,tok){
   const et=(S,txt,cls)=>{const k=Math.floor(S.length/3);for(const j of[k,2*k]){const p=S[j]?.[0];if(p)L.marker(p,{pane:'af-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-iso-et '+(cls||''),html:txt,iconSize:null})}).addTo(AF.linee)}};
   if(MO_BANDE[v]){const pb=MO_BANDE[v],lv=[];for(let x=-60;x<=40;x+=pb)lv.push(x);
     for(const[l,S]of moIsolinee(C,lv,Math.max(1,Math.round(C.I.ris/0.0625)))){L.polyline(S,{pane:'af-linee',color:'#1b2330',weight:l===0?1.5:.8,opacity:l===0?.95:.6,interactive:false}).addTo(AF.linee);if(l%(pb*2)===0)et(S,String(l).replace('-','−'),'mo-iso-t')}
-    if(v==='t5'&&(MO.idx[m]?.strati||[]).includes('z5')){const Z=await moCampo(m,'z5',moPasso(m,AF.T));if(tok!==AF.tok||!Z)return;const lv2=[];for(let x=480;x<=600;x+=4)lv2.push(x);
-      for(const[l,S]of moIsolinee(Z,lv2,Math.max(1,Math.round(Z.I.ris/0.0625)))){L.polyline(S,{pane:'af-linee',color:'#000',weight:l===552?2.2:1.6,opacity:.85,interactive:false}).addTo(AF.linee);et(S,String(l))}}}
+    const soI=v==='t5'?'z5':'m';
+    if(AF.iso&&(MO.idx[m]?.strati||[]).includes(soI)){const Z=await moCampo(m,soI,moPasso(m,AF.T));if(tok!==AF.tok||!Z)return;const lv2=[];if(soI==='z5')for(let x=480;x<=600;x+=4)lv2.push(x);else for(let x=960;x<=1060;x+=4)lv2.push(x);
+      for(const[l,S]of moIsolinee(Z,lv2,Math.max(1,Math.round(Z.I.ris/0.0625)))){L.polyline(S,{pane:'af-linee',color:'#000',weight:l===552||l===1012?2.2:1.6,opacity:.85,interactive:false}).addTo(AF.linee);et(S,String(l))}
+      if(soI==='m')for(const[t,la,lo,x]of moCentri(Z))L.marker([la,lo],{pane:'af-linee',interactive:false,keyboard:false,icon:L.divIcon({className:'mo-centro mo-'+t,html:`<b>${t}</b><span>${Math.round(x)}</span>`,iconSize:null})}).addTo(AF.linee)}}
   else if(v==='t'){const z=moIsolinee(C,[0],Math.max(1,Math.round(C.I.ris/0.05))).get(0);
     if(z){L.polyline(z,{pane:'af-linee',color:'#fff',weight:3,opacity:.85,interactive:false}).addTo(AF.linee);L.polyline(z,{pane:'af-linee',color:'#2c5aa0',weight:1.3,dashArray:'4 3',interactive:false}).addTo(AF.linee)}}
 }
