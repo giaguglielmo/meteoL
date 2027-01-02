@@ -1815,7 +1815,7 @@ const med=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);const n=a.length;retu
 const perc=(a,q)=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return NaN;const i=(a.length-1)*q,l=Math.floor(i);return a[l]+(a[Math.ceil(i)]-a[l])*(i-l)};
 const giorno=o=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+o);return d};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace('.',','):'–';
+const fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d).replace(/^-(?=[0.]+$)/,'').replace('.',','):'–';   // mai "-0"
 const classe=(L,v)=>L.find(c=>v<c[0])||L.at(-1);
 const addH=(d,o)=>new Date(d.getTime()+o*3600000);
 const hh=d=>String(d.getHours()).padStart(2,'0');
@@ -4532,17 +4532,18 @@ function fraseMacro(F,mac){
   // estensione del gruppo: media delle quote di territorio interessate
   const est=L=>{const f=L.reduce((a,k)=>a+Z[k].f,0)/L.length;return f>=.6?'diffuse':f>=.3?'sparse':'isolate'};
   let primo=true;const metti=t=>{parti.push(t+(primo?quando:''));primo=false};
-  // stessa intensità, zone divise tra diffuse e no
-  for(const l of[3,2,1]){const L=con(z=>piove(z)&&!neve(z)&&liv(z)===l);if(!L.length)continue;
-    const D=L.filter(k=>Z[k].f>=.6),R=L.filter(k=>Z[k].f<.6);
-    for(const G of[D,R])if(G.length)metti(`piogge ${['','deboli','moderate','forti'][l]} e ${est(G)} ${suZone(G,K)}`)}
+  // piogge estese o sparse in una frase sola, con l'intensità zona per zona; quelle isolate a parte
+  const PI=con(z=>piove(z)&&!neve(z)&&z.f>=.3),IS=con(z=>piove(z)&&!neve(z)&&z.f<.3);
+  if(PI.length){const V=[3,2,1].map(l=>[l,PI.filter(k=>liv(Z[k])===l)]).filter(x=>x[1].length),n=l=>['','deboli','moderate','forti'][l];
+    metti(V.length===1?`piogge ${n(V[0][0])} e ${est(PI)} ${suZone(PI,K)}`:`piogge ${est(PI)}, ${elenco(V.map(([l,L])=>`${n(l)} ${suZone(L,K)}`))}`)}
   const NE=con(neve);if(NE.length){const q=med(NE.map(k=>Z[k].qn)),l=Math.max(...NE.map(k=>liv(Z[k])));metti(`nevicate ${['','deboli','moderate','forti'][l]} ${suZone(NE,K)}${q>=300&&q<=2500?` oltre i ${Math.round(q/100)*100} metri`:''}`)}
-  const LO=con(z=>piove(z)&&liv(z)<3&&z.q3>=.08&&!neve(z));if(LO.length)parti.push(`localmente forti ${suZone(LO,K)}`);
+  const LO=con(z=>piove(z)&&liv(z)<3&&z.q3>=.12&&!neve(z)&&z.f>=.3);if(LO.length)parti.push(`localmente forti ${suZone(LO,K)}`);
+  if(IS.length)metti(`piogge isolate ${suZone(IS,K)}`);
   const TE=con(z=>z.tem>=.08);if(TE.length)parti.push(`${con(z=>z.tem>=.3).length?'temporali':'locali temporali'} ${suZone(TE,K)}`);
   // neve in montagna dove in basso piove
   const MO=con(z=>piove(z)&&!neve(z)&&z.sn>=.05&&z.qn!=null);
-  if(MO.length){const q=Math.round(med(MO.map(k=>Z[k].qn))/100)*100;if(q>=200&&q<=2200)parti.push(`neve ${mac==='n'?'sui rilievi':"sull'Appennino"} oltre i ${q} metri`)}
-  const NB=con(z=>z.neb>=.15);if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
+  if(MO.length&&!NE.length){const q=Math.round(med(MO.map(k=>Z[k].qn))/100)*100;if(q>=200&&q<=2200)parti.push(`neve ${mac==='n'?'sui rilievi':"sull'Appennino"} oltre i ${q} metri`)}
+  const NB=con(z=>z.neb>=(piove(z)?.3:.15));if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
   const A=con(z=>!piove(z));
   if(A.length){const C=ITA_CIELI.map(([x,n,i],j)=>[n,A.filter(k=>Z[k].c<x&&(!j||Z[k].c>=ITA_CIELI[j-1][0])),i]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
     if(C.length===1)parti.push(parti.length?`altrove ${C[0][0]}`:`${C[0][0]} ${suZone(A,K)}`);
@@ -4560,24 +4561,27 @@ function bollettinoItalia(B,d){
   if(!F)return tit(data)+'<p class="nota sempre">Il bollettino di questo giorno arriva con la prossima corsa di ICON-2I.</p>';
   const riga=(ic,t,x)=>`<div class="ita-b">${ic}<h3>${t}</h3><p>${esc(x)}</p></div>`,M=Object.keys(ITA_MACRO);
   let H=tit(!d&&F.w?`Oggi, dalle ${F.w*3} a mezzanotte`:data);
-  for(const m of M){const f=fraseMacro(F,m);H+=riga(iconaMeteo(f.code,false,38),ITA_MACRO[m],f.testo)}
-  // temperature: valori più comuni nelle zone di pianura, collina e costa (senza le Alpi), con la tendenza sul giorno prima
-  const te=(G,m,i,f)=>{const V=Object.entries(G?.t||{}).filter(([k])=>ITA_ZONE[k][2]===m&&!'ad'.includes(k)).map(x=>x[1][i]);return V.length?f(...V):NaN},BR={n:'al Nord',c:'al Centro',s:'al Sud'};
-  const int=(m,i)=>{const a=te(F.G,m,i,Math.min),z=te(F.G,m,i+1,Math.max);return(a===z?`${a}°`:a<0||z<0?`tra ${a}° e ${z}°`:`${a}-${z}°`)+' '+BR[m]};
-  if(Number.isFinite(te(F.G,'n',0,Math.min))){let x=`Massime ${elenco(M.map(m=>int(m,0)))}; minime ${elenco(M.map(m=>int(m,2)))}`;
-    const P=B.giorni[iso(giorno(d-1))],media=(G,m)=>{const V=Object.entries(G.t).filter(([k])=>ITA_ZONE[k][2]===m).map(y=>(y[1][0]+y[1][1])/2);return V.reduce((a,b)=>a+b,0)/V.length};
-    if(d&&P&&Object.keys(P.t).length){const D=M.map(m=>[BR[m],media(F.G,m)-media(P,m)]),su=D.filter(y=>y[1]>=1.5),giu=D.filter(y=>y[1]<=-1.5),q=L=>L.length===M.length?'ovunque':elenco(L.map(y=>y[0])),w=[];
-      if(su.length)w.push(`in aumento ${q(su)}`);if(giu.length)w.push(`in calo ${q(giu)}`);x+=`. Massime ${w.length?w.join(', '):'senza grandi variazioni'}`}
-    const ic=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/></svg>`;
-    H+=riga(ic,'Temperature',x+'.')}
-  // venti: zone con raffiche forti su buona parte del territorio, raccolte per direzione
-  const N={};let top=0,tip=[];
-  for(const k in F.Z){const z=F.Z[k];if(z.g50<50)continue;tip.push(z.g50);const n=VENTI_IT[Math.round(z.dir/45)%8];(N[n]=N[n]||[]).push(k);top=Math.max(top,z.g95)}
-  const VV=Object.entries(N).sort((a,b)=>b[1].length-a[1].length).filter((x,i)=>i<2||i<3&&x[1].length>1);
   const suT=z=>{const V=M.map(m=>[m,z.filter(k=>ITA_ZONE[k][2]===m),Object.keys(F.Z).filter(k=>ITA_ZONE[k][2]===m)]).filter(x=>x[1].length);if(V.length===M.length&&V.every(x=>x[1].length===x[2].length))return'su tutta Italia';
     const I=V.filter(x=>x[1].length===x[2].length).map(x=>x[0]),re=z.filter(k=>!I.includes(ITA_ZONE[k][2])),s=elenco(I.map(m=>({n:'al Nord',c:'al Centro e in Sardegna',s:'al Sud e in Sicilia'})[m]));return[s,re.length?suZone(re,[]):''].filter(Boolean).join(' e ')};
-  const ve=VV.length?VV.map(([n,z],i)=>`${i?n:'Forti venti di '+n} ${suT(z)}`).join('; ')+`. Raffiche di ${(([a,b])=>a===b?a:a+'-'+b)([Math.min(...tip),Math.max(...tip)].map(x=>Math.round(x/10)*10))} km/h in gran parte di queste zone${top>=Math.max(...tip)+20?`, fino a ${Math.round(top/10)*10} sulle cime e sui crinali più esposti`:''}`:'Deboli o moderati, senza raffiche forti estese';
-  H+=riga('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/></svg>','Venti',ve+'.');
+  for(const m of M){const f=fraseMacro(F,m);H+=riga(iconaMeteo(f.code,false,38),ITA_MACRO[m],f.testo)}
+  const ic=x=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${x}</svg>`,BR={n:'al Nord',c:'al Centro',s:'al Sud'};
+  // "in aumento al Nord, stazionarie al Centro e al Sud": stesso giudizio, zone raccolte
+  const raccogli=(f,tutti)=>{const N=new Map();for(const m of M){const t=f(m);if(t)N.set(t,[...(N.get(t)||[]),BR[m]])}return[...N].map(([t,L])=>`${t} ${L.length===M.length?tutti:elenco(L)}`).join(', ')};
+  const media=(V,f)=>{const L=Object.entries(V).filter(([k])=>!'ad'.includes(k)).map(x=>[ITA_ZONE[k0(x)][2],f(x[1])]);return m=>{const Y=L.filter(x=>x[0]===m).map(x=>x[1]);return Y.reduce((a,b)=>a+b,0)/Y.length}},k0=x=>x[0];
+  // temperature: tendenza sul giorno prima, confronto con la media del periodo (850 hPa, 1991-2020), punte e gelo. Niente intervalli
+  const tt=F.G.t||{},P=B.giorni[iso(giorno(d-1))]?.t,X=[];
+  if(Object.keys(tt).length&&P&&Object.keys(P).length){const a=media(tt,v=>(v[0]+v[1])/2),b=media(P,v=>(v[0]+v[1])/2);
+    X.push('Massime '+raccogli(m=>{const x=a(m)-b(m),g=Math.abs(x)>=5?'sensibile ':'';return x>=1.5?`in ${g}aumento`:x<=-1.5?`in ${g}diminuzione`:'stazionarie'},'ovunque'))}
+  if(F.G.a){const a=media(F.G.a,v=>v[0]),q=media(F.G.a,v=>v[1]);X.push('Valori '+raccogli(m=>{const x=a(m),f=Math.abs(q(m))>=.5?'ben ':'';return x>=2.5?f+'sopra la media':x<=-2.5?f+'sotto la media':'vicini alla media'},'del periodo ovunque'))}
+  const mx=Object.entries(tt).map(([k,v])=>[k,v[4]??v[1]]).sort((a,b)=>b[1]-a[1]);
+  if(mx.length){const L=mx.filter(x=>x[1]===mx[0][1]).slice(0,3).map(x=>x[0]);X.push(`Punte di ${mx[0][1]}° ${suZone(L,[])}`);
+    const G=Object.entries(tt).filter(([k,v])=>(v[5]??(v[2]+v[3])/2)<0).map(x=>x[0]);if(G.length)X.push(`${d?'Minime':'Minime del mattino'} sotto zero ${suT(G)}`)}
+  if(X.length)H+=riga(ic('<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>'),'Temperature',X.join('. ')+'.');
+  // venti: forza e direzione prevalenti per zona, senza numeri
+  const N={};for(const k in F.Z){const z=F.Z[k];if(z.g50<50)continue;const n=(z.g50>=75?'b':'f')+Math.round(z.dir/45)%8;(N[n]=N[n]||[]).push(k)}
+  const VV=Object.entries(N).sort((a,b)=>a[0][0]<b[0][0]?-1:a[0][0]>b[0][0]?1:b[1].length-a[1].length).filter(([n,z],i,A)=>n[0]==='b'||z.length>1||A.length<4),MO=Object.keys(F.Z).filter(k=>F.Z[k].g50>=35&&F.Z[k].g50<50);let pr='';
+  const ve=VV.length?VV.map(([n,z])=>{const f=n[0]===pr?'':n[0]==='b'?'venti di burrasca di ':pr?'forti di ':'venti forti di ';pr=n[0];return`${f}${VENTI_IT[+n[1]]} ${suT(z)}`}).join('; ')+(Object.values(N).flat().length<Object.keys(F.Z).length?`; altrove ${MO.length?'moderati':'deboli'}`:''):MO.length?`moderati ${suT(MO)}; altrove deboli`:'deboli o moderati su tutta Italia';
+  H+=riga(ic('<path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/>'),'Venti',cap(ve)+'.');
   const r=new Date(B.run);return H+`<p class="nota sempre ita-nota">Testo automatico dai campi del modello ICON-2I su tutto il territorio, corsa delle ${String(r.getUTCHours()).padStart(2,'0')} UTC del ${r.getUTCDate()}/${r.getUTCMonth()+1}.</p>`;
 }
 const ETI_G=d=>d===0?'Oggi':d===1?'Domani':GG[giorno(d).getDay()].replace(/^./,x=>x.toUpperCase());
