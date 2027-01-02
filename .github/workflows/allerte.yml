@@ -6,6 +6,10 @@ name: Allerte regionali
 on:
   schedule:
     - cron: '23 * * * *'
+  # la programmazione di GitHub salta molte ore: si parte anche insieme a "Previsioni e sito", che è puntuale
+  workflow_run:
+    workflows: ['Previsioni e sito']
+    types: [requested]
   workflow_dispatch:
     inputs:
       prova:
