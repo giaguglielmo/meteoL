@@ -1117,6 +1117,11 @@ def main():
             import sondaggi as _so; q2 = _so.QUOTA
         except Exception: q2 = None
         campi_modello(dest, M2, Fmh, q2)
+        # numeri per il bollettino della home: tutti i punti del modello, raccolti in grandi zone
+        try:
+            import bollettino
+            bollettino.scrivi(dest, M2, Fmh, a.sito, a.cache, ROMA, liscia, bulbo_umido, log)
+        except Exception as e: log('  bollettino non scritto:', e)
         # temperatura dell'acqua per le aree costiere (serve il mare WW3 già calcolato almeno una volta)
         if Fmh is not None and np.isfinite(Fmh.get('tg', np.array([np.nan]))).any():
             try:
