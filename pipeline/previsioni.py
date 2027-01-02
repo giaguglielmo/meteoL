@@ -200,6 +200,16 @@ def ultimo_run_2i():
     run = dt.datetime.fromisoformat(f"{x['date']}T{x['run']}").replace(tzinfo=dt.timezone.utc)
     return run, f"{MH}/opendata/{x['filename']}"
 
+def riempi_ore(X, massimo=4):
+    """A volte nel file di ICON-2I manca qualche ora: si stima in linea retta tra l'ora prima e quella dopo
+    (buchi fino a 4 ore; oltre restano vuoti). X: ore × punti, modificato sul posto. Torna gli indici delle ore stimate."""
+    ok = np.where(np.isfinite(X).any(1))[0]; fatte = []
+    for a, b in zip(ok[:-1], ok[1:]):
+        if not 1 < b - a <= massimo + 1: continue
+        for i in range(a + 1, b):
+            f = (i - a) / (b - a); X[i] = X[a] * (1 - f) + X[b] * f; fatte.append(int(i))
+    return fatte
+
 def carica_2i(path, run):
     campi, lat, lon, sel = {}, None, None, None
     passi = set()
@@ -216,7 +226,9 @@ def carica_2i(path, run):
     F = {}
     for nome, d in campi.items():
         F[nome] = np.stack([d.get(h, np.full(len(lat), np.nan, np.float32)) for h in ore])
-    return {'modello': 'icon2i', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F, 'sel': sel}
+    stimate = sorted({ore[i] for nome in F for i in riempi_ore(F[nome])})
+    if stimate: log('  ICON-2I: ore mancanti nel file, stimate tra le vicine:', stimate)
+    return {'modello': 'icon2i', 'run': run, 'ore': ore, 'lat': lat, 'lon': lon, 'F': F, 'sel': sel, 'stimate': stimate}
 
 # ---------------------------------------------------------------- ICON-EU (DWD, griglia nativa)
 DWD = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p'
@@ -428,7 +440,7 @@ def calcola_ecmwf(M, aree, A, N, raffiche_eu=None):
         r['wind_direction_10m'] = dir_vento(np.nanmean(u[:, ia], 1), np.nanmean(v[:, ia], 1))
         r['precipitation'] = med(P); r['snowfall'] = med(SN) * 0.7; r['snow_depth'] = med(sd)
         r['cloud_cover'] = med(tcc)
-        r['precipitation_probability'] = np.mean(Pw[:, inn], axis=1) * 100
+        r['precipitation_probability'] = np.where(np.isfinite(r['precipitation']), np.mean(Pw[:, inn], axis=1) * 100, np.nan)   # senza pioggia, niente probabilità
         r['precipitation_high'] = np.percentile(P[:, inn], 90, axis=1)
         cape = np.percentile(F['mucape'][:, inn], 90, axis=1); r['cape'] = cape
         if zt is not None: r['freezing_level_height'] = med(zt)
@@ -649,7 +661,7 @@ def calcola(M, aree, A, N, extra=None, mh=None):
         r['snowfall'] = med(SNs) * 0.7                                  # come Open-Meteo: cm con rapporto 7:1
         r['snow_depth'] = med(sd)
         r['cloud_cover'] = med(tcc)
-        r['precipitation_probability'] = np.mean(Pw[:, inn], axis=1) * 100
+        r['precipitation_probability'] = np.where(np.isfinite(r['precipitation']), np.mean(Pw[:, inn], axis=1) * 100, np.nan)   # senza pioggia, niente probabilità
         r['precipitation_high'] = np.percentile(P[:, inn], 90, axis=1)
         if m == 'iconeu':
             r['wind_gusts_10m'] = med(F['VMAX_10M']) * 3.6
@@ -739,6 +751,7 @@ def scrivi(dest, M, aree, ris, quote, nmed, mappe=True, agg=None):
             if k in r: h[k] = lista(r[k], nd)
         doc = {'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'modello': m, 'n': int(n), 'raggio_km': RAGGIO[m], 'hourly': h}
         if q: doc['quota'] = q
+        if M.get('stimate'): doc['stimate'] = [tempi[i] for i, h_ in enumerate(M['ore']) if h_ in M['stimate']]
         if agg and agg.get(a['id']): doc.update(agg[a['id']])
         if a['id'] in SOCIALE and run.hour == 12: istantanea(dest, m, a['id'], doc, os.path.join(base, 'a', a['id'] + '.json'))
         with open(os.path.join(base, 'a', a['id'] + '.json'), 'w') as f:
@@ -1075,6 +1088,9 @@ def main():
                 cl = None if mh_prova else meteohub.MeteoHub(os.environ['METEOHUB_USER'], os.environ['METEOHUB_PASSWORD'], log=log)
                 Fmh, Smh = meteohub.carica(cl, r2i, M2['sel'], M2['ore'], A2, os.path.join(a.cache, 'grib_mh'), log=log,
                                            prova=a.prova if mh_prova else None)
+                for k in ('gust', 'lpi'): riempi_ore(Fmh[k])
+                for i in range(1, len(Fmh['ww'])):                       # codice del tempo: vale quello dell'ora prima
+                    if M2['ore'][i] in M2['stimate'] and not np.isfinite(Fmh['ww'][i]).any(): Fmh['ww'][i] = Fmh['ww'][i - 1]
                 stato['meteohub'] = {'run': r2i.strftime('%Y-%m-%dT%H:%MZ'), 'esito': 'ok', 'fatto': adesso()}
                 log('Meteo-Hub: campi in più letti in %.0f s' % (time.time() - t1))
             except Exception as e:
