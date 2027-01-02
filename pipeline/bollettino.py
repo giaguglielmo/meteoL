@@ -78,7 +78,7 @@ def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print):
     tutte = np.concatenate([Z[z] for z in PROV]); inizio = np.cumsum([0] + [len(Z[z]) for z in PROV])
     fette = {z: slice(inizio[i], inizio[i + 1]) for i, z in enumerate(PROV)}
     di = lambda X: riempi(np.asarray(X[:, tutte], np.float32))
-    mancano = int((~np.isfinite(F['tp']).any(1)).sum())
+    mancano = len(M.get('stimate') or [])
     t2 = di(F['t2m']) - 273.15; td = di(F['td2m']) - 273.15
     P = np.clip(di(liscia(np.clip(F['tp'], 0, None), lat, lon)), 0, None)
     N = P * np.clip(1.5 - bulbo_umido(t2, np.minimum(td, t2)), 0, 1)
@@ -120,4 +120,4 @@ def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print):
     os.makedirs(os.path.join(dest, 'icon2i'), exist_ok=True)
     with open(os.path.join(dest, 'icon2i', 'bollettino.json'), 'w') as f:
         json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'mancano': mancano, 'giorni': giorni}, f, separators=(',', ':'))
-    log(f'  bollettino: {len(tutte)} punti in {len(PROV)} zone, giorni {", ".join(giorni)}' + (f', {mancano} ore mancanti nel modello' if mancano else ''))
+    log(f'  bollettino: {len(tutte)} punti in {len(PROV)} zone, giorni {", ".join(giorni)}' + (f', {mancano} ore stimate' if mancano else ''))
