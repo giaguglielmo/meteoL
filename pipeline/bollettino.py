@@ -152,5 +152,5 @@ def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print, quota=
     except Exception: pass
     os.makedirs(os.path.join(dest, 'icon2i'), exist_ok=True)
     with open(os.path.join(dest, 'icon2i', 'bollettino.json'), 'w') as f:
-        json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'mancano': mancano, 'giorni': giorni}, f, separators=(',', ':'))
+        json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'aggiornato': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'mancano': mancano, 'giorni': giorni}, f, separators=(',', ':'))
     log(f'  bollettino: {len(tutte)} punti in {len(PROV)} zone, giorni {", ".join(giorni)}' + (f', {mancano} ore stimate' if mancano else ''))
