@@ -1136,7 +1136,7 @@ def main():
         # numeri per il bollettino della home: tutti i punti del modello, raccolti in grandi zone
         try:
             import bollettino
-            bollettino.scrivi(dest, M2, Fmh, a.sito, a.cache, ROMA, liscia, bulbo_umido, log)
+            bollettino.scrivi(dest, M2, Fmh, a.sito, a.cache, ROMA, liscia, bulbo_umido, log, q2)
         except Exception as e: log('  bollettino non scritto:', e)
         # temperatura dell'acqua per le aree costiere (serve il mare WW3 già calcolato almeno una volta)
         if Fmh is not None and np.isfinite(Fmh.get('tg', np.array([np.nan]))).any():
