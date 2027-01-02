@@ -3063,7 +3063,7 @@ function pubblicatoId(m,id){
     const r=await fetch(`dati/${dir}/a/${id}.json`,{cache:'no-cache'});if(!r.ok)return null;const d=await r.json();
     const ts=Date.parse(d.run.replace('Z',':00Z'));
     if(!Number.isFinite(ts)||Date.now()-ts>36*3600e3)return null;   // troppo vecchio: meglio Open-Meteo
-    const h=d.hourly;h._tm=timeMap(h);h._quota=d.quota||null;h._n=d.n;h._raggio=d.raggio_km;h._run=ts/1000;h._sond=d.sondaggio||null;h._passato=d.passato||null;
+    const h=d.hourly;h._tm=timeMap(h);h._quota=d.quota||null;h._n=d.n;h._raggio=d.raggio_km;h._run=ts/1000;h._sond=d.sondaggio||null;h._passato=d.passato||null;h._stimate=d.stimate||null;
     return h})().catch(()=>null));
     setTimeout(()=>PUBC.delete(k),20*6e4);
   }
@@ -3091,6 +3091,8 @@ function rigaFonte(){
   const run=S.runLabel[S.mod]?.replace(/ \(.*$/,'');
   let t=`${nomeMod(S.mod)}${run?' · corsa '+run:''} · ${d.pub?'elaborato da MeteoL':'dati non ancora pronti'}`;
   if(l.punto&&l.area&&d.pub)t+=` · previsione ${l.area.tipo==='comune'?'del comune di':l.area.tipo==='municipio'?'del':'di'} ${l.area.nome}, che contiene il punto`;
+  // ore che mancavano nel file del modello: si dice quante, tra quelle ancora da venire
+  const ora=keyOf(new Date()),st=(celleModello(S.mod)[0]?._stimate||[]).filter(x=>x>ora).length;if(st)t+=` · ${st===1?'un\'ora stimata':st+' ore stimate'} dalle vicine, perché ${st===1?'manca':'mancano'} nella corsa`;
   el.textContent=t;
 }
 
@@ -4493,13 +4495,7 @@ async function giornoCitta0(c,d,id){
   if(H.length<min&&d>0){if(!ITA.ecm.has(id))ITA.ecm.set(id,pubblicatoId('ecmwf_ifs',id));h=await ITA.ecm.get(id);H=h?ore(h):[]}
   if(H.length<min)return null;
   const somma=(L,f)=>L.reduce((a,r)=>a+(f(r)||0),0),acqua=r=>r.rain>=.1?r.rain:0,pt=somma(H,acqua);
-  // per il bollettino di oggi contano solo le ore che restano
-  const ora=new Date();ora.setMinutes(0,0,0);let F=d===0?H.filter(r=>r.t>=ora):H;if(!F.length)F=H;
-  const asc=F.filter(r=>r.code<=5&&(d>0||F.length<8||r.t.getHours()>=7)),v=F.filter(r=>Number.isFinite(r.gust)).sort((a,b)=>b.gust-a.gust)[0];
-  return{c,code:codiceGiorno(H),mx:Math.max(...H.map(r=>r.temp)),mn:Math.min(...H.map(r=>r.temp)),pt,
-    b:{p:somma(F,acqua),sn:somma(F,r=>r.sn),per:[[0,12],[12,18],[18,24]].map(([a,z])=>somma(F.filter(r=>r.t.getHours()>=a&&r.t.getHours()<z),acqua)),
-      tem:F.filter(r=>r.code>=95).length,neb:F.filter(r=>r.code===45||r.code===48).length,cielo:asc.length?somma(asc,r=>r.code===5?1:r.code)/asc.length:3,
-      qn:quotaNeve(med(F.filter(r=>r.rain>=.2).map(r=>r.fl))),g:v?v.gust:0,dir:v?v.dir:NaN}};
+  return{c,code:codiceGiorno(H),mx:Math.max(...H.map(r=>r.temp)),mn:Math.min(...H.map(r=>r.temp)),pt};
 }
 
 const nomeC=c=>NOME_BREVE[c[0]]||c[0];
@@ -4512,60 +4508,77 @@ function suZone(Z,tutte){
   if(V.length===1)return V[0][1]+V[0][0];
   const N=V.map(x=>x[0]);return'su '+N.slice(0,-1).join(', ')+(/^e/i.test(N.at(-1))?' ed ':' e ')+N.at(-1);
 }
-const ITA_CIELI=[[1.2,'sereno o poco nuvoloso'],[2.4,'parzialmente nuvoloso'],[3.3,'nuvoloso'],[9,'molto nuvoloso o coperto']];
-// una parte d'Italia: fenomeni con zone e tempi, poi il cielo dove non piove
-function fraseMacro(R,d){
-  const Z={};for(const r of R)(Z[ITA_ZP[r.c[1]]]=Z[ITA_ZP[r.c[1]]]||[]).push(r);
-  const K=Object.keys(ITA_ZONE).filter(k=>Z[k]),quota=(L,f)=>L.filter(f).length/L.length,umida=r=>r.b.p>=1||r.b.sn>=1;
-  const I={};for(const k of K){const L=Z[k],U=L.filter(umida),f=U.length/L.length,mm=U.length?U.reduce((a,r)=>a+r.b.p,0)/U.length:0;
-    I[k]={t:f<.2?'':quota(U,r=>r.b.sn>=1&&r.b.sn>=r.b.p*.5)>=.5?'neve':mm<2?'deb':f>=.6?'dif':'spa',
-      forte:quota(L,r=>r.b.p>=25)>=.34,tem:quota(L,r=>r.b.tem>=1)>=.34,neb:quota(L,r=>r.b.neb>=3)>=.34,cielo:L.reduce((a,r)=>a+r.b.cielo,0)/L.length}}
-  const con=f=>K.filter(k=>f(I[k])),parti=[],bagnate=con(x=>x.t);
-  // tempi: quando cade la pioggia della zona
-  const P=[0,1,2].map(i=>bagnate.flatMap(k=>Z[k]).reduce((a,r)=>a+r.b.per[i],0)),T=P[0]+P[1]+P[2],h=d?0:new Date().getHours();
-  const quando=!T?'':P[2]/T>.7&&h<16?', soprattutto in serata':P[0]/T<.15&&h<11?', dal pomeriggio':P[2]/T<.08&&h<17?', in esaurimento in serata':P[0]/T>.7&&h<9?', soprattutto al mattino':'';
-  const DIF=con(x=>x.t==='dif'),FO=con(x=>x.forte&&x.t!=='neve'),tuttoForte=DIF.length&&DIF.every(k=>I[k].forte);
-  const V=[['dif',tuttoForte?'piogge diffuse e abbondanti':'piogge diffuse'],['spa','piogge sparse'],['deb','deboli piogge isolate'],['neve','nevicate']];
-  // quota neve: Alpi al Nord, Appennino altrove
-  const nord=ITA_ZONE[ITA_ZP[R[0].c[1]]][2]==='n',q=med(R.filter(r=>umida(r)&&(nord?'ad'.includes(ITA_ZP[r.c[1]]):!'ut'.includes(ITA_ZP[r.c[1]]))).map(r=>r.b.qn)),oltre=q>=300&&q<=(nord?2000:1600)?` oltre i ${Math.round(q/100)*100} metri circa`:'';
-  let primo=true;for(const[t,n]of V){const L=con(x=>x.t===t);if(!L.length)continue;parti.push(`${n} ${suZone(L,K)}${t==='neve'?oltre:''}${primo?quando:''}`);primo=false}
-  if(FO.length&&!tuttoForte)parti.push(`più intense ${suZone(FO,K)}`);
-  const TE=con(x=>x.tem);if(TE.length)parti.push(`possibili temporali ${suZone(TE,K)}`);
-  if(oltre&&!con(x=>x.t==='neve').length)parti.push(`neve ${nord?'sulle Alpi':"sull'Appennino"}${oltre}`);
-  const NB=con(x=>x.neb&&!x.t);if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
-  const A=con(x=>!x.t&&!x.neb);
-  if(A.length){const C=ITA_CIELI.map(([m,n],i)=>[n,A.filter(k=>I[k].cielo<m&&(!i||I[k].cielo>=ITA_CIELI[i-1][0]))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
+const ITA_CIELI=[[25,'sereno o poco nuvoloso',1],[55,'parzialmente nuvoloso',2],[85,'nuvoloso',3],[101,'molto nuvoloso o coperto',4]];
+// numeri del bollettino: tutti i punti di ICON-2I raccolti per zona (vedi pipeline/bollettino.py)
+let ITA_BOLL=null;
+async function leggiBollettino(){
+  if(ITA_BOLL&&Date.now()-ITA_BOLL.preso<10*6e4)return ITA_BOLL;
+  const r=await fetch('dati/icon2i/bollettino.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+  return ITA_BOLL={...await r.json(),preso:Date.now()};
+}
+// finestra del giorno: oggi dalle ore che restano (di 3 in 3), altrimenti tutto il giorno
+function finestraBoll(B,d){
+  const G=B?.giorni?.[iso(giorno(d))];if(!G)return null;
+  let w=d?0:Math.floor(new Date().getHours()/3);while(w<8&&!G.f[w])w++;
+  return w<8?{G,w,Z:Object.fromEntries(Object.entries(G.f[w]).map(([k,[f,q2,q3,m,sn,qn,tem,c,neb,g50,g95,dir]])=>[k,{f,q2,q3,m,sn,qn,tem,c,neb,g50,g95,dir}]))}:null;
+}
+// una parte d'Italia: precipitazioni per intensità, estensione e zona, poi il cielo dove non piove
+function fraseMacro(F,mac){
+  const K=Object.keys(ITA_ZONE).filter(k=>ITA_ZONE[k][2]===mac&&F.Z[k]),Z=F.Z,con=f=>K.filter(k=>f(Z[k])),parti=[];
+  const piove=z=>z.f>=.1,neve=z=>piove(z)&&z.sn>=.5,liv=z=>z.q3>=.4?3:z.q2>=.4?2:1,bagnate=con(piove);
+  // tempi: quanta pioggia cade prima delle 12, tra le 12 e le 18, dopo le 18
+  const m=w=>bagnate.reduce((a,k)=>a+(F.G.f[w]?.[k]?.[3]||0),0),T=m(F.w),s=m(Math.max(6,F.w)),p=F.w<4?T-m(4):0;
+  const quando=!T||F.w>=6?'':s/T>.7?', soprattutto in serata':F.w<4&&p/T<.15?', dal pomeriggio':s/T<.08?', in esaurimento in serata':F.w<3&&p/T>.7?', soprattutto al mattino':'';
+  // estensione del gruppo: media delle quote di territorio interessate
+  const est=L=>{const f=L.reduce((a,k)=>a+Z[k].f,0)/L.length;return f>=.6?'diffuse':f>=.3?'sparse':'isolate'};
+  let primo=true;const metti=t=>{parti.push(t+(primo?quando:''));primo=false};
+  // stessa intensità, zone divise tra diffuse e no
+  for(const l of[3,2,1]){const L=con(z=>piove(z)&&!neve(z)&&liv(z)===l);if(!L.length)continue;
+    const D=L.filter(k=>Z[k].f>=.6),R=L.filter(k=>Z[k].f<.6);
+    for(const G of[D,R])if(G.length)metti(`piogge ${['','deboli','moderate','forti'][l]} e ${est(G)} ${suZone(G,K)}`)}
+  const NE=con(neve);if(NE.length){const q=med(NE.map(k=>Z[k].qn)),l=Math.max(...NE.map(k=>liv(Z[k])));metti(`nevicate ${['','deboli','moderate','forti'][l]} ${suZone(NE,K)}${q>=300&&q<=2500?` oltre i ${Math.round(q/100)*100} metri`:''}`)}
+  const LO=con(z=>piove(z)&&liv(z)<3&&z.q3>=.08&&!neve(z));if(LO.length)parti.push(`localmente forti ${suZone(LO,K)}`);
+  const TE=con(z=>z.tem>=.08);if(TE.length)parti.push(`${con(z=>z.tem>=.3).length?'temporali':'locali temporali'} ${suZone(TE,K)}`);
+  // neve in montagna dove in basso piove
+  const MO=con(z=>piove(z)&&!neve(z)&&z.sn>=.05&&z.qn!=null);
+  if(MO.length){const q=Math.round(med(MO.map(k=>Z[k].qn))/100)*100;if(q>=200&&q<=2200)parti.push(`neve ${mac==='n'?'sui rilievi':"sull'Appennino"} oltre i ${q} metri`)}
+  const NB=con(z=>z.neb>=.15);if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
+  const A=con(z=>!piove(z));
+  if(A.length){const C=ITA_CIELI.map(([x,n,i],j)=>[n,A.filter(k=>Z[k].c<x&&(!j||Z[k].c>=ITA_CIELI[j-1][0])),i]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
     if(C.length===1)parti.push(parti.length?`altrove ${C[0][0]}`:`${C[0][0]} ${suZone(A,K)}`);
     else{// si nomina al più una zona diversa dal resto, e solo se la differenza si nota
-      const ix=n=>ITA_CIELI.findIndex(x=>x[1]===n),D=C.slice(1).filter(x=>Math.abs(ix(x[0])-ix(C[0][0]))>1||!parti.length)[0];
+      const D=C.slice(1).filter(x=>Math.abs(x[2]-C[0][2])>1||!parti.length)[0];
       if(D)parti.push(`${D[0]} ${suZone(D[1],K)}`);parti.push(`altrove ${C[0][0]}`)}}
-  // simbolo: il più frequente tra le città con lo stesso tempo prevalente
-  const B=bagnate.length*2>=K.length?bagnate.flatMap(k=>Z[k]).filter(umida):A.flatMap(k=>Z[k]),n={};(B.length?B:R).forEach(r=>n[r.code]=(n[r.code]||0)+1);
-  return{testo:cap(parti.join('; '))+'.',code:+Object.entries(n).sort((a,b)=>b[1]-a[1])[0][0]};
+  // simbolo: la precipitazione se interessa almeno metà delle zone, altrimenti il cielo
+  const ma=bagnate.length*2>=K.length,cm=K.reduce((a,k)=>a+Z[k].c,0)/K.length,lv=bagnate.length?Math.round(bagnate.reduce((a,k)=>a+liv(Z[k]),0)/bagnate.length):0;
+  const code=ma?(NE.length*2>bagnate.length?73:TE.length*2>=K.length?95:[0,61,63,65][lv]):bagnate.length&&cm<70?6:[1,2,3,4][ITA_CIELI.findIndex(x=>cm<x[0])];
+  return{testo:cap(parti.join('; '))+'.',code};
 }
 const VENTI_IT=['Tramontana','Grecale','Levante','Scirocco','Ostro','Libeccio','Ponente','Maestrale'];
-function bollettinoItalia(R,d,ieri){
-  const di=m=>R.filter(r=>ITA_ZONE[ITA_ZP[r.c[1]]][2]===m),riga=(ic,t,x)=>`<div class="ita-b">${ic}<h3>${t}</h3><p>${esc(x)}</p></div>`,M=Object.keys(ITA_MACRO).filter(m=>di(m).length);
-  const h=new Date().getHours();
-  let H=`<h2>Bollettino<small>${d===0&&h>=6?`Dalle ${h} a mezzanotte`:`${cap(GG[giorno(d).getDay()])} ${giorno(d).getDate()} ${giorno(d).toLocaleDateString('it-IT',{month:'long'})}`}</small></h2>`;
-  for(const m of M){const f=fraseMacro(di(m),d);H+=riga(iconaMeteo(f.code,false,38),ITA_MACRO[m],f.testo)}
-  // temperature: intervallo delle massime e delle minime, con la tendenza sul giorno prima
-  const int=(L,k)=>{const V=L.map(r=>Math.round(r[k])).sort((a,b)=>a-b),a=V[0],z=V.at(-1);return a===z?`${a}°`:`${a<0||z<0?`tra ${a}° e ${z}°`:`${a}-${z}°`}`},BR={n:'al Nord',c:'al Centro',s:'al Sud'};
-  let te=`Massime ${elenco(M.map(m=>`${int(di(m),'mx')} ${BR[m]}`))}; minime ${elenco(M.map(m=>`${int(di(m),'mn')} ${BR[m]}`))}`;
-  if(ieri){const T=M.map(m=>{const V=di(m).map(r=>r.mx-ieri.find(x=>x.c===r.c)?.mx).filter(Number.isFinite);return[BR[m],V.reduce((a,b)=>a+b,0)/(V.length||1)]}),su=T.filter(x=>x[1]>=1.5),giu=T.filter(x=>x[1]<=-1.5),q=L=>L.length===M.length?'ovunque':elenco(L.map(x=>x[0])),w=[];
-    if(su.length)w.push(`in aumento ${q(su)}`);if(giu.length)w.push(`in calo ${q(giu)}`);te+=`. Massime ${w.length?w.join(', '):'senza grandi variazioni'}`}
-  const ic=x=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${x}</svg>`;
-  H+=riga(ic('<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>'),'Temperature',te+'.');
-  // venti: zone con raffiche forti, raccolte per direzione
-  const Z={};for(const r of R)(Z[ITA_ZP[r.c[1]]]=Z[ITA_ZP[r.c[1]]]||[]).push(r);const N={};let top=0;
-  for(const k of Object.keys(ITA_ZONE))if(Z[k]){const L=Z[k].filter(r=>r.b.g>=55);if(L.length/Z[k].length<.3)continue;const w=dirVett(L.map(r=>r.b.dir),L.map(r=>r.b.g));if(!Number.isFinite(w))continue;
-    const n=VENTI_IT[Math.round(w/45)%8];(N[n]=N[n]||{z:[],g:0}).z.push(k);N[n].g=Math.max(N[n].g,...L.map(r=>r.b.g));top=Math.max(top,N[n].g)}
-  const VV=Object.entries(N).sort((a,b)=>b[1].z.length-a[1].z.length).filter((x,i)=>i<2||i<3&&x[1].z.length>1);
-  const suT=z=>{const V=M.map(m=>[m,z.filter(k=>ITA_ZONE[k][2]===m),Object.keys(Z).filter(k=>ITA_ZONE[k][2]===m)]).filter(x=>x[1].length);if(V.length===M.length&&V.every(x=>x[1].length===x[2].length))return'su tutta Italia';
+function bollettinoItalia(B,d){
+  const F=finestraBoll(B,d),g=giorno(d),tit=s=>`<h2>Bollettino<small>${s}</small></h2>`,data=`${cap(GG[g.getDay()])} ${g.getDate()} ${g.toLocaleDateString('it-IT',{month:'long'})}`;
+  if(!F)return tit(data)+'<p class="nota sempre">Il bollettino di questo giorno arriva con la prossima corsa di ICON-2I.</p>';
+  const riga=(ic,t,x)=>`<div class="ita-b">${ic}<h3>${t}</h3><p>${esc(x)}</p></div>`,M=Object.keys(ITA_MACRO);
+  let H=tit(!d&&F.w?`Oggi, dalle ${F.w*3} a mezzanotte`:data);
+  for(const m of M){const f=fraseMacro(F,m);H+=riga(iconaMeteo(f.code,false,38),ITA_MACRO[m],f.testo)}
+  // temperature: valori più comuni nelle zone di pianura, collina e costa (senza le Alpi), con la tendenza sul giorno prima
+  const te=(G,m,i,f)=>{const V=Object.entries(G?.t||{}).filter(([k])=>ITA_ZONE[k][2]===m&&!'ad'.includes(k)).map(x=>x[1][i]);return V.length?f(...V):NaN},BR={n:'al Nord',c:'al Centro',s:'al Sud'};
+  const int=(m,i)=>{const a=te(F.G,m,i,Math.min),z=te(F.G,m,i+1,Math.max);return(a===z?`${a}°`:a<0||z<0?`tra ${a}° e ${z}°`:`${a}-${z}°`)+' '+BR[m]};
+  if(Number.isFinite(te(F.G,'n',0,Math.min))){let x=`Massime ${elenco(M.map(m=>int(m,0)))}; minime ${elenco(M.map(m=>int(m,2)))}`;
+    const P=B.giorni[iso(giorno(d-1))],media=(G,m)=>{const V=Object.entries(G.t).filter(([k])=>ITA_ZONE[k][2]===m).map(y=>(y[1][0]+y[1][1])/2);return V.reduce((a,b)=>a+b,0)/V.length};
+    if(d&&P&&Object.keys(P.t).length){const D=M.map(m=>[BR[m],media(F.G,m)-media(P,m)]),su=D.filter(y=>y[1]>=1.5),giu=D.filter(y=>y[1]<=-1.5),q=L=>L.length===M.length?'ovunque':elenco(L.map(y=>y[0])),w=[];
+      if(su.length)w.push(`in aumento ${q(su)}`);if(giu.length)w.push(`in calo ${q(giu)}`);x+=`. Massime ${w.length?w.join(', '):'senza grandi variazioni'}`}
+    const ic=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/></svg>`;
+    H+=riga(ic,'Temperature',x+'.')}
+  // venti: zone con raffiche forti su buona parte del territorio, raccolte per direzione
+  const N={};let top=0,tip=[];
+  for(const k in F.Z){const z=F.Z[k];if(z.g50<50)continue;tip.push(z.g50);const n=VENTI_IT[Math.round(z.dir/45)%8];(N[n]=N[n]||[]).push(k);top=Math.max(top,z.g95)}
+  const VV=Object.entries(N).sort((a,b)=>b[1].length-a[1].length).filter((x,i)=>i<2||i<3&&x[1].length>1);
+  const suT=z=>{const V=M.map(m=>[m,z.filter(k=>ITA_ZONE[k][2]===m),Object.keys(F.Z).filter(k=>ITA_ZONE[k][2]===m)]).filter(x=>x[1].length);if(V.length===M.length&&V.every(x=>x[1].length===x[2].length))return'su tutta Italia';
     const I=V.filter(x=>x[1].length===x[2].length).map(x=>x[0]),re=z.filter(k=>!I.includes(ITA_ZONE[k][2])),s=elenco(I.map(m=>({n:'al Nord',c:'al Centro e in Sardegna',s:'al Sud e in Sicilia'})[m]));return[s,re.length?suZone(re,[]):''].filter(Boolean).join(' e ')};
-  const ve=VV.length?VV.map(([n,x],i)=>`${i?n:'Forti venti di '+n} ${suT(x.z)}`).join('; ')+`. Raffiche fino a ${Math.round(top/5)*5} km/h`:'Deboli o moderati, senza raffiche di rilievo';
-  H+=riga(ic('<path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/>'),'Venti',ve+'.');
-  return H+'<p class="nota sempre ita-nota">Testo automatico dai capoluoghi di provincia (ICON-2I).</p>';
+  const ve=VV.length?VV.map(([n,z],i)=>`${i?n:'Forti venti di '+n} ${suT(z)}`).join('; ')+`. Raffiche di ${(([a,b])=>a===b?a:a+'-'+b)([Math.min(...tip),Math.max(...tip)].map(x=>Math.round(x/10)*10))} km/h in gran parte di queste zone${top>=Math.max(...tip)+20?`, fino a ${Math.round(top/10)*10} sulle cime e sui crinali più esposti`:''}`:'Deboli o moderati, senza raffiche forti estese';
+  H+=riga('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/></svg>','Venti',ve+'.');
+  const r=new Date(B.run);return H+`<p class="nota sempre ita-nota">Testo automatico dai campi del modello ICON-2I su tutto il territorio, corsa delle ${String(r.getUTCHours()).padStart(2,'0')} UTC del ${r.getUTCDate()}/${r.getUTCMonth()+1}.</p>`;
 }
 const ETI_G=d=>d===0?'Oggi':d===1?'Domani':GG[giorno(d).getDay()].replace(/^./,x=>x.toUpperCase());
 
@@ -4629,13 +4642,12 @@ async function renderItalia(){
   if(!ITA.map)mappaItalia();else ITA.map.invalidateSize();
   document.fonts?.ready.then(()=>gen===ITA.gen&&disponiItalia());disponiItalia();
   $('ita-riass').innerHTML='<h2>Bollettino</h2><p class="nota sempre">Carico le previsioni…</p>';
+  leggiBollettino().then(B=>{if(gen===ITA.gen)$('ita-riass').innerHTML=bollettinoItalia(B,d)}).catch(e=>{console.error(e);if(gen===ITA.gen)$('ita-riass').innerHTML='<h2>Bollettino</h2><p class="nota sempre">Non riesco a leggere il bollettino adesso. Riprova tra qualche minuto.</p>'});
   const leggi=(L,g)=>Promise.all(L.map(c=>giornoCitta(c,g))).then(R=>R.filter(Boolean)),prime=ITA_PRIME.map(s=>ITA_CAPO.find(c=>c[1]===s));
   const R=await leggi(prime,d);if(gen!==ITA.gen)return;
   // elenco: tre riquadri, con la barra da minima a massima sulla stessa scala per tutta Italia
   const a=Math.min(...R.map(r=>r.mn)),z=Math.max(...R.map(r=>r.mx)),x=t=>(t-a)/((z-a)||1)*100;
   $('ita-citta').innerHTML=Object.entries(ITA_MACRO).map(([m,n])=>{const L=R.filter(r=>ITA_ZONE[ITA_ZP[r.c[1]]][2]===m).sort((p,q)=>q.c[2]-p.c[2]);return L.length?`<div class="ita-z"><h3>${n}</h3>${L.map(r=>`<button type="button" class="ita-c" data-c="${ITA_CAPO.indexOf(r.c)}">${iconaMeteo(r.code,false,34)}<span class="ita-cn">${esc(nomeC(r.c))}<small>${esc(descrMeteo(r.code))}${r.pt>=1?` <b>${fmt(r.pt,r.pt<10?1:0)} mm</b>`:''}</small></span><span class="ita-ct"><span>${fmt(r.mn,0)}°</span><span class="ita-ba"><i style="left:${x(r.mn).toFixed(0)}%;right:${(100-x(r.mx)).toFixed(0)}%;background:linear-gradient(90deg,${coloreT(r.mn)},${coloreT(r.mx)})"></i></span><span>${fmt(r.mx,0)}°</span></span></button>`).join('')}</div>`:''}).join('');
-  const[T,ieri]=await Promise.all([leggi(ITA_CAPO,d),d?leggi(ITA_CAPO,d-1):null]);if(gen!==ITA.gen)return;
-  $('ita-riass').innerHTML=T.length>40?bollettinoItalia(T,d,ieri):'<h2>Bollettino</h2><p class="nota sempre">Previsioni non disponibili in questo momento.</p>';
 }
 // toccando una città si apre la sua scheda
 async function apriCittaIt(c){ITA_APRI=true;await caricaComuni();const e=COMUNI?.find(x=>x.n===norm(c[0])&&x.sigla===c[1]);if(e)apriComuneElenco(e);else apriComune(c[0])}
