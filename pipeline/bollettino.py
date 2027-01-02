@@ -17,6 +17,8 @@ solo le ore che restano), ogni zona ha questi valori:
   9 g50  raffica massima: valore tipico della zona (km/h)
  10 g95  raffica massima: valore nei punti più esposti
  11 dir  direzione media del vento (gradi)
+Per le temperature (chiave "t"): massime (20°, 80° percentile), minime (20°, 80°), massima nei punti più caldi (95°), minima mediana;
+chiave "a": scarto della temperatura a 850 hPa dalla media 1991-2020 del periodo e posizione rispetto al 10° e 90° percentile.
 Le soglie debole/moderata/forte sono le stesse dei simboli del sito (totale e ora più intensa insieme).
 """
 import datetime as dt, glob, hashlib, json, os
@@ -72,7 +74,27 @@ def livelli(tot, picco):
     a = np.digitize(tot, [10, 20, 50, 100]) + 1; b = np.digitize(picco, [3, 8, 15, 30]) + 1
     return np.where(b > a, (a + b + 1) // 2, (a + b) // 2)
 
-def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print):
+def anomalie(quota, run, tz, tutte, lat, lon, fette):
+    """scarto della temperatura a 850 hPa dalla media del periodo: giorno → zona → [°C, -1/0/1 fuori dai percentili 10-90]."""
+    C = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clima_t850.json')))
+    la, lo = np.array(C['lat']), np.array(C['lon']); y, x = lat[tutte], lon[tutte]
+    j = np.clip(((la[0] - y) / 2.5).astype(int), 0, len(la) - 2); i = np.clip(((x - lo[0]) / 2.5).astype(int), 0, len(lo) - 2)
+    fy = (la[0] - y) / 2.5 - j; fx = (x - lo[0]) / 2.5 - i
+    def punto(k, g):
+        A = np.array(C[k][min(g.timetuple().tm_yday, 365) - 1], float) / 10
+        return (A[j, i] * (1 - fx) + A[j, i + 1] * fx) * (1 - fy) + (A[j + 1, i] * (1 - fx) + A[j + 1, i + 1] * fx) * fy
+    P = {}
+    for n, h in enumerate(quota['passi']):
+        T = quota['t850'][n][tutte] - 273.15
+        if np.isfinite(T).any(): P.setdefault((run + dt.timedelta(hours=int(h))).astimezone(tz).date(), []).append(T)
+    out = {}
+    for g, L in P.items():
+        T = np.nanmean(np.stack(L), 0); m, a, b = punto('media', g), punto('p10', g), punto('p90', g); out[g.isoformat()] = {}
+        for z, s in fette.items():
+            t = float(np.nanmean(T[s])); out[g.isoformat()][z] = [round(t - float(m[s].mean()), 1), -1 if t < a[s].mean() else 1 if t > b[s].mean() else 0]
+    return out
+
+def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print, quota=None):
     F, run = M['F'], M['run']; lat, lon = np.asarray(M['lat']), np.asarray(M['lon'])
     Z = zone(sito, cache, lat, lon)
     tutte = np.concatenate([Z[z] for z in PROV]); inizio = np.cumsum([0] + [len(Z[z]) for z in PROV])
@@ -99,7 +121,7 @@ def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print):
         if len(D) >= 12:
             for z, s in fette.items():
                 mx, mn = t2[D][:, s].max(0), t2[D][:, s].min(0)
-                o['t'][z] = [int(round(float(np.percentile(a, p)))) for a, p in ((mx, 20), (mx, 80), (mn, 20), (mn, 80))]
+                o['t'][z] = [int(round(float(np.percentile(a, p)))) for a, p in ((mx, 20), (mx, 80), (mn, 20), (mn, 80), (mx, 95), (mn, 50))]
         for h0 in range(0, 24, 3):
             I = [i for i in D if ini[i].hour >= h0]
             if ini[I[0]].hour > h0 + 2: o['f'].append(None); continue    # la corsa comincia più tardi
@@ -117,6 +139,17 @@ def scrivi(dest, M, Fmh, sito, cache, tz, liscia, bulbo_umido, log=print):
                         int(round(float(np.degrees(np.arctan2(-(u * peso).sum(), -(v * peso).sum())) % 360)))]
             o['f'].append(R)
         giorni[g.isoformat()] = o
+    try:
+        for g, v in (anomalie(quota, run, tz, tutte, lat, lon, fette) if quota else {}).items():
+            if g in giorni: giorni[g]['a'] = v
+    except Exception as e: log('  anomalie della temperatura non calcolate:', e)
+    # temperature di ieri, e di oggi se la corsa comincia a giornata avviata: dalla corsa precedente
+    try:
+        V = json.load(open(os.path.join(dest, 'icon2i', 'bollettino.json')))['giorni']; primo = min(giorni)
+        ieri = (dt.date.fromisoformat(primo) - dt.timedelta(days=1)).isoformat()
+        if V.get(ieri, {}).get('t'): giorni[ieri] = {'t': V[ieri]['t'], 'f': []}
+        if not giorni[primo]['t'] and V.get(primo, {}).get('t'): giorni[primo]['t'] = V[primo]['t']
+    except Exception: pass
     os.makedirs(os.path.join(dest, 'icon2i'), exist_ok=True)
     with open(os.path.join(dest, 'icon2i', 'bollettino.json'), 'w') as f:
         json.dump({'run': run.strftime('%Y-%m-%dT%H:%MZ'), 'mancano': mancano, 'giorni': giorni}, f, separators=(',', ':'))
