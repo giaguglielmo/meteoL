@@ -4476,7 +4476,7 @@ const ITA_ZP={};for(const k in ITA_ZONE)for(const s of ITA_ZONE[k][3].split(' ')
 // insiemi di zone con un nome proprio, dal più grande
 const ITA_GRUPPI=[['defh','Nord-Est','sul '],['abcg','Nord-Ovest','sul '],['jklmn','regioni peninsulari','sulle '],['opqrs','regioni peninsulari','sulle '],['bceh','Pianura Padana','sulla '],['def','Triveneto','sul '],['bcg','Nord-Ovest','sul '],['ad','arco alpino',"sull'"],['jm','regioni tirreniche','sulle '],['ln','regioni adriatiche','sulle ']];
 // fuori dal proprio riquadro (venti) il nome deve dire anche la parte d'Italia
-const ITA_ESTESI={jklmn:'regioni centrali',opqrs:'regioni meridionali',jm:'Toscana e Lazio',ln:'Marche e Abruzzo'};
+const ITA_ESTESI={jklmn:'regioni centrali',opqrs:'regioni meridionali',jm:'',ln:''};
 
 // previsione di un giorno per una città: ICON-2I, oltre le 72 ore ECMWF
 function giornoCitta(c,d){
@@ -4507,7 +4507,7 @@ const elenco=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
 // "sulla Liguria", "su Triveneto ed Emilia-Romagna": le zone si raccolgono nei gruppi che hanno un nome
 function suZone(Z,tutte){
   Z=[...Z];if(Z.length===tutte.length&&Z.length>2)return'su tutte le regioni';
-  const V=[];for(const[g,n,pr]of ITA_GRUPPI)if([...g].every(k=>Z.includes(k))){V.push([tutte.length?n:ITA_ESTESI[g]||n,ITA_ESTESI[g]&&!tutte.length&&g.length<3?'su ':pr]);Z=Z.filter(k=>!g.includes(k))}
+  const V=[];for(const[g,n,pr]of ITA_GRUPPI)if([...g].every(k=>Z.includes(k))&&(tutte.length||ITA_ESTESI[g]!=='')){V.push([tutte.length?n:ITA_ESTESI[g]||n,pr]);Z=Z.filter(k=>!g.includes(k))}
   for(const k of Z)V.push(ITA_ZONE[k]);
   if(V.length===1)return V[0][1]+V[0][0];
   const N=V.map(x=>x[0]);return'su '+N.slice(0,-1).join(', ')+(/^e/i.test(N.at(-1))?' ed ':' e ')+N.at(-1);
@@ -4528,10 +4528,10 @@ function fraseMacro(R,d){
   const V=[['dif',tuttoForte?'piogge diffuse e abbondanti':'piogge diffuse'],['spa','piogge sparse'],['deb','deboli piogge isolate'],['neve','nevicate']];
   // quota neve: Alpi al Nord, Appennino altrove
   const nord=ITA_ZONE[ITA_ZP[R[0].c[1]]][2]==='n',q=med(R.filter(r=>umida(r)&&(nord?'ad'.includes(ITA_ZP[r.c[1]]):!'ut'.includes(ITA_ZP[r.c[1]]))).map(r=>r.b.qn)),oltre=q>=300&&q<=(nord?2000:1600)?` oltre i ${Math.round(q/100)*100} metri circa`:'';
-  let primo=true;for(const[t,n]of V){const L=con(x=>x.t===t);if(!L.length)continue;parti.push(`${n} ${suZone(L,K)}${t==='neve'&&nord?oltre:''}${primo?quando:''}`);primo=false}
+  let primo=true;for(const[t,n]of V){const L=con(x=>x.t===t);if(!L.length)continue;parti.push(`${n} ${suZone(L,K)}${t==='neve'?oltre:''}${primo?quando:''}`);primo=false}
   if(FO.length&&!tuttoForte)parti.push(`più intense ${suZone(FO,K)}`);
   const TE=con(x=>x.tem);if(TE.length)parti.push(`possibili temporali ${suZone(TE,K)}`);
-  if(oltre&&!(nord&&con(x=>x.t==='neve').length))parti.push(`neve ${nord?'sulle Alpi':"sull'Appennino"}${oltre}`);
+  if(oltre&&!con(x=>x.t==='neve').length)parti.push(`neve ${nord?'sulle Alpi':"sull'Appennino"}${oltre}`);
   const NB=con(x=>x.neb&&!x.t);if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
   const A=con(x=>!x.t&&!x.neb);
   if(A.length){const C=ITA_CIELI.map(([m,n],i)=>[n,A.filter(k=>I[k].cielo<m&&(!i||I[k].cielo>=ITA_CIELI[i-1][0]))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
@@ -4560,7 +4560,7 @@ function bollettinoItalia(R,d,ieri){
   const Z={};for(const r of R)(Z[ITA_ZP[r.c[1]]]=Z[ITA_ZP[r.c[1]]]||[]).push(r);const N={};let top=0;
   for(const k of Object.keys(ITA_ZONE))if(Z[k]){const L=Z[k].filter(r=>r.b.g>=55);if(L.length/Z[k].length<.3)continue;const w=dirVett(L.map(r=>r.b.dir),L.map(r=>r.b.g));if(!Number.isFinite(w))continue;
     const n=VENTI_IT[Math.round(w/45)%8];(N[n]=N[n]||{z:[],g:0}).z.push(k);N[n].g=Math.max(N[n].g,...L.map(r=>r.b.g));top=Math.max(top,N[n].g)}
-  const VV=Object.entries(N).sort((a,b)=>b[1].z.length-a[1].z.length);
+  const VV=Object.entries(N).sort((a,b)=>b[1].z.length-a[1].z.length).filter((x,i)=>i<2||i<3&&x[1].z.length>1);
   const suT=z=>{const V=M.map(m=>[m,z.filter(k=>ITA_ZONE[k][2]===m),Object.keys(Z).filter(k=>ITA_ZONE[k][2]===m)]).filter(x=>x[1].length);if(V.length===M.length&&V.every(x=>x[1].length===x[2].length))return'su tutta Italia';
     const I=V.filter(x=>x[1].length===x[2].length).map(x=>x[0]),re=z.filter(k=>!I.includes(ITA_ZONE[k][2])),s=elenco(I.map(m=>({n:'al Nord',c:'al Centro e in Sardegna',s:'al Sud e in Sicilia'})[m]));return[s,re.length?suZone(re,[]):''].filter(Boolean).join(' e ')};
   const ve=VV.length?VV.map(([n,x],i)=>`${i?n:'Forti venti di '+n} ${suT(x.z)}`).join('; ')+`. Raffiche fino a ${Math.round(top/5)*5} km/h`:'Deboli o moderati, senza raffiche di rilievo';
