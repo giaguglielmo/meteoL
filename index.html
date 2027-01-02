@@ -4527,7 +4527,7 @@ function fraseMari(Q,d){
 async function leggiBollettino(){
   if(ITA_BOLL&&Date.now()-ITA_BOLL.preso<10*6e4)return ITA_BOLL;
   const r=await fetch('dati/icon2i/bollettino.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
-  const[B,mari]=await Promise.all([r.json(),leggiMari().catch(()=>null)]);return ITA_BOLL={...B,mari,preso:Date.now()};
+  const[B,mari]=await Promise.all([r.json(),leggiMari().catch(()=>null)]);return ITA_BOLL={aggiornato:r.headers.get('last-modified'),...B,mari,preso:Date.now()};
 }
 // finestra del giorno: oggi dalle ore che restano (di 3 in 3), altrimenti tutto il giorno
 function finestraBoll(B,d){
@@ -4595,7 +4595,7 @@ function bollettinoItalia(B,d){
   const VV=Object.entries(N).sort((a,b)=>a[0][0]<b[0][0]?-1:a[0][0]>b[0][0]?1:b[1].length-a[1].length).filter(([n,z],i,A)=>n[0]==='b'||z.length>1||A.length<4),MO=Object.keys(F.Z).filter(k=>F.Z[k].g50>=35&&F.Z[k].g50<50);let pr='';
   const ve=VV.length?VV.map(([n,z])=>{const f=n[0]===pr?'':n[0]==='b'?'venti di burrasca di ':pr?'forti di ':'venti forti di ';pr=n[0];return`${f}${VENTI_IT[+n[1]]} ${suT(z)}`}).join('; ')+(Object.values(N).flat().length<Object.keys(F.Z).length?`; altrove ${MO.length?'moderati':'deboli'}`:''):MO.length?`moderati ${suT(MO)}; altrove deboli`:'deboli o moderati su tutta Italia';
   H+=riga(ic('<path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/>'),'Venti e mari',cap(ve)+'.'+fraseMari(B.mari,d));
-  const r=new Date(B.run);return H+`<p class="nota sempre ita-nota">Testo automatico dai campi del modello ICON-2I su tutto il territorio, corsa delle ${String(r.getUTCHours()).padStart(2,'0')} UTC del ${r.getUTCDate()}/${r.getUTCMonth()+1}.</p>`;
+  const r=new Date(B.aggiornato),og=iso(r)===iso(giorno(0));return H+(Number.isFinite(r.getTime())?`<p class="nota sempre ita-nota">Ultimo aggiornamento: ${og?'':`${r.getDate()}/${r.getMonth()+1}, `}ore ${r.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})}</p>`:'');
 }
 const ETI_G=d=>d===0?'Oggi':d===1?'Domani':GG[giorno(d).getDay()].replace(/^./,x=>x.toUpperCase());
 
