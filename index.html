@@ -5357,8 +5357,10 @@ async function leggiRegioni(){
 // livello del tipo k nella zona: 0-3; null non ancora emesso; 'verifica' non certo; undefined tipo non seguito. Mai un verde per mancanza di dati
 function livReg(X,zona,g,k){
   const base=k==='vento'||k==='neve'&&!X?.zone||k==='neve'&&Object.values(X.zone).some(G=>Object.values(G).some(d=>'neve'in d));
-  if(!X?.zone||!(Date.now()-new Date(X.letto)<5*36e5)||!X.zone[zona])return base?'verifica':undefined;
-  const G=X.zone[zona][g];return G?G[k]:base?null:undefined;
+  const G=X?.zone?.[zona]?.[g];
+  // lettura vecchia: un'allerta già emessa resta valida, un verde invece non si può più garantire
+  if(!X?.zone?.[zona]||!(Date.now()-new Date(X.letto)<5*36e5))return G?.[k]>0?G[k]:base?'verifica':undefined;
+  return G?G[k]:base?null:undefined;
 }
 function unisciRegione(giorni,nomeReg,F){
   if(!REG_SITI[nomeReg])return null;const X=F?.regioni?.[nomeReg]||null;
@@ -5401,7 +5403,7 @@ function renderAllerte(A){
   if(!A)return;const dB=A.dataBol,rel=diffGiorni(dB),nome=nomeComune(S.loc);
   $('al-tit').textContent=`Allerte meteo a ${nome}`;
   const X=A.reg,ora=X?.letto?new Date(X.letto):null,quandoL=ora?`${iso(ora)===iso(giorno(0))?'':`il ${ora.getDate()}/${ora.getMonth()+1} `}alle ${ora.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})}`:'';
-  $('al-reg').innerHTML=X?`${X.vecchio?`<b>Vento e neve da verificare:</b> ${ora?`ultima lettura riuscita ${quandoL}`:'non riesco a leggere gli avvisi della Regione adesso'}.`:`${X.senzaNeve?'Vento':'Vento, neve e altri avvisi regionali'}: ${esc(X.fonte)}, lettura ${quandoL}.${X.dubbi?' <b>Una parte non si legge con certezza: controllala.</b>':''}${X.senzaNeve?' La neve non è ancora compresa.':''}`} <a href="${esc(X.link)}" target="_blank" rel="noopener">Avviso ufficiale</a>`
+  $('al-reg').innerHTML=X?`${X.vecchio?`<b>Avvisi della Regione da ricontrollare:</b> ${ora?`ultima lettura riuscita ${quandoL}, potrebbero essercene di più recenti`:'non riesco a leggere gli avvisi della Regione adesso'}.`:`${X.senzaNeve?'Vento':'Vento, neve e altri avvisi regionali'}: ${esc(X.fonte)}, lettura ${quandoL}.${X.dubbi?' <b>Una parte non si legge con certezza: controllala.</b>':''}${X.senzaNeve?' La neve non è ancora compresa.':''}`} <a href="${esc(X.link)}" target="_blank" rel="noopener">Avviso ufficiale</a>`
     :`Le allerte per vento, neve, mare e temperature le emette ogni Regione e qui non sono ancora comprese${A.regione?` per la regione ${esc(A.regione)}`:''}: consulta il sito della protezione civile regionale.`;
   $('al-info').textContent=`${A.nome}, Dipartimento della Protezione Civile.`+(rel<0?` Il bollettino di oggi non è ancora uscito (di solito entro le 16): per oggi valgono le valutazioni emesse ${rel===-1?'ieri':'il '+dB.toLocaleDateString('it-IT')}.`:'');
   const card=r=>{const Z=A.giorni[r];
