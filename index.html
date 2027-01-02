@@ -770,29 +770,46 @@ svg.gq,.gtile svg.gq,.ora svg.gq{width:8px!important;height:10px!important;flex:
 
 /* Home Italia (solo sito) */
 html.app #tab-ita{display:none}
-.ita-testa{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
-.ita-testa h1{margin:0;font-size:26px}
+.ita-p{margin:14px 0 22px;padding:0;border:0;border-radius:18px;overflow:hidden;background:#14336a;color:#fff;box-shadow:0 8px 28px rgba(20,45,95,.22)}
+.ita-testa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px}
+.ita-testa h1{margin:0;font-size:27px;color:#fff}
 .ita-giorni{display:flex;gap:6px}
-.ita-giorni button{display:flex;flex-direction:column;align-items:center;min-height:0;padding:6px 14px;border-radius:12px;border:1px solid #cfd8e3;background:#fff;color:#1d2733;font-weight:700;box-shadow:none;line-height:1.15}
-.ita-giorni button small{font-weight:500;font-size:12px;color:var(--mute)}
-.ita-giorni button[aria-pressed=true]{background:#1f3f78;border-color:#1f3f78;color:#fff}.ita-giorni button[aria-pressed=true] small{color:#d7e3f5}
-.ita-mappa{height:min(74vh,640px);border-radius:14px;overflow:hidden;background:#dfe9f3}
-.ita-nota{margin:8px 0 0}
+.ita-giorni button{display:flex;flex-direction:column;align-items:center;min-height:0;padding:6px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-weight:700;box-shadow:none;line-height:1.15}
+.ita-giorni button small{font-weight:400;font-size:12.5px;color:#c9d8ef}
+.ita-giorni button[aria-pressed=true]{background:#f2b400;border-color:#f2b400;color:#14264a}.ita-giorni button[aria-pressed=true] small{color:#3d3310}
+.ita-corpo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(310px,1fr)}
+.ita-mw{position:relative;min-height:690px}
+.ita-mappa{position:absolute;inset:0;background:radial-gradient(circle at 46% 42%,#2f64ab,#1c4380 62%,#14336a)}
+.ita-mappa.leaflet-container{font-family:"Titillium Web",system-ui,sans-serif}
+.ita-mappa .leaflet-control-attribution{background:rgba(20,51,106,.75);color:#c9d8ef;font-size:11px}.ita-mappa .leaflet-control-attribution a{color:#e3ecf9}
+.ita-liv{position:absolute;left:10px;bottom:10px;z-index:500;padding:5px 11px;border-radius:999px;background:rgba(14,36,78,.88);color:#fff;font-size:13px;pointer-events:none}
 .ita-mk{background:none;border:0}
-.ita-lontano .ita-sec{display:none}
-.ita-m{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:3px;min-height:0;padding:2px 7px 2px 3px;text-align:left;border:0;border-radius:12px;background:rgba(255,255,255,.93);box-shadow:0 1px 4px rgba(0,0,0,.25);color:#1d2733;cursor:pointer;transform:translate(-50%,-50%);font:inherit}
-.ita-m svg{width:28px;height:28px;grid-row:1/3}
-.ita-t{font-size:12.5px;white-space:nowrap;line-height:1.1}.ita-t b{margin-right:3px;color:#b3261e}
-.ita-n{font-size:10.5px;line-height:1.05;color:#44536a;white-space:nowrap;font-weight:600}
-.ita-m:hover,.ita-m:focus-visible{outline:2px solid #2f7fd1}
-.ita-riass p{margin:0 0 6px;font-size:16px;line-height:1.5}
-.ita-citta{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.ita-c{display:flex;align-items:center;gap:10px;min-height:0;padding:8px 10px;border:1px solid #e1e7ee;border-radius:12px;background:#fff;color:#1d2733;text-align:left;box-shadow:none;font:inherit;cursor:pointer}
-.ita-c:hover{border-color:#2f7fd1}
-.ita-c svg{width:34px;height:34px;flex:none}
-.ita-cn{flex:1;font-weight:700;display:flex;flex-direction:column}.ita-cn small{font-weight:400;color:var(--mute);font-size:12.5px}
-.ita-ct{text-align:right;white-space:nowrap;display:flex;flex-direction:column}.ita-ct b{color:#b3261e}.ita-ct small{color:#2f7fd1;font-size:12.5px}
-@media (max-width:560px){.ita-mappa{height:62vh}.ita-m svg{width:24px;height:24px}.ita-n{display:none}.ita-testa h1{font-size:21px}}
+.ita-punto{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#f2b400;border:1.5px solid #14336a}
+.ita-m{position:absolute;display:flex;align-items:center;gap:5px;min-height:0;padding:0 8px 0 4px;text-align:left;border:0;border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(10,28,64,.35);color:#1c2733;cursor:pointer;font:inherit;line-height:1.15;white-space:nowrap}
+.ita-m svg{width:30px;height:30px;flex:none}
+.ita-m>span{display:flex;flex-direction:column}
+.ita-n{font-size:12.5px;font-weight:600}
+.ita-t{font-size:14px;font-weight:700;color:#2a64ad}.ita-t b{color:#b3261e;margin-right:5px}
+.ita-m:hover,.ita-m:focus-visible{outline:3px solid #f2b400;z-index:5}
+.ita-boll{background:#fff;color:var(--ink);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.ita-boll h2{margin:0;font-size:21px}.ita-boll h2 small{display:block;font-size:13.5px;font-weight:400;color:var(--mute)}
+.ita-b{display:grid;grid-template-columns:38px 1fr;gap:2px 11px;padding-top:13px;border-top:1px solid var(--line)}
+.ita-b svg{width:38px;height:38px;grid-row:1/3}
+.ita-b h3{margin:0;font-size:16px;line-height:1.25;color:#1f3f78}.ita-b p{margin:0;font-size:15.5px;line-height:1.42}
+.ita-nota{margin:auto 0 0}
+.ita-citta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.ita-z{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.ita-z h3{margin:0;padding:9px 14px;background:#1f3f78;color:#fff;font-size:16px}
+.ita-c{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:54px;padding:6px 14px 6px 10px;border:0;border-radius:0;border-top:1px solid #e9eef4;background:none;color:var(--ink);text-align:left;box-shadow:none;font:inherit;cursor:pointer}
+.ita-z h3+.ita-c{border-top:0}
+.ita-c:hover{background:#eef4fb}.ita-c:focus-visible{outline-offset:-3px}
+.ita-c svg{width:34px;height:34px}
+.ita-cn{font-weight:600;line-height:1.2;font-size:16px}.ita-cn small{display:block;font-weight:400;color:var(--mute);font-size:13px}.ita-cn small b{color:#2a64ad;font-weight:600;white-space:nowrap}
+.ita-ct{display:grid;grid-template-columns:28px 56px 28px;align-items:center;gap:5px;font-size:15.5px;font-weight:700}
+.ita-ct span:first-child{text-align:right;color:#2a64ad}.ita-ct span:last-child{color:#b3261e}
+.ita-ba{position:relative;height:6px;border-radius:3px;background:#e6ecf3}.ita-ba i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:6px}
+@media (max-width:980px){.ita-corpo{grid-template-columns:1fr}.ita-citta{grid-template-columns:1fr 1fr}.ita-mw{min-height:620px}}
+@media (max-width:640px){.ita-p{border-radius:14px}.ita-testa{padding:12px 14px}.ita-testa h1{font-size:22px}.ita-giorni{width:100%}.ita-giorni button{flex:1}.ita-mw{min-height:min(118vw,68vh)}.ita-m{padding:0 6px 0 2px;gap:2px;border-radius:9px}.ita-m svg{width:23px;height:23px}.ita-n{font-size:11px}.ita-t{font-size:12.5px}.ita-t b{margin-right:4px}.ita-boll{padding:16px 14px}.ita-citta{grid-template-columns:1fr}}
 
 /* ===================== versione app (html.app) ===================== */
 .app-testa,.app-salva,.app-nav,.app-foglio,.app-velo,.app-radar,.gtile .gr{display:none}
@@ -1419,12 +1436,13 @@ var mv=document.querySelector('meta[name=viewport]');if(mv)mv.setAttribute('cont
 
 <!-- ===================== ITALIA (solo sito) ===================== -->
 <div id="v-ita" hidden>
-  <section class="blocco ita" aria-labelledby="ita-tit">
+  <section class="ita-p" aria-labelledby="ita-tit">
     <div class="ita-testa"><h1 id="ita-tit">Il tempo in Italia</h1><div class="ita-giorni" id="ita-giorni" role="group" aria-label="Giorno"></div></div>
-    <div id="ita-mappa" class="ita-mappa" aria-label="Mappa dell'Italia con il tempo nelle città principali"></div>
-    <p class="nota ita-nota">Tocca una città per aprire la sua previsione, o cerca il tuo comune qui sopra.</p>
+    <div class="ita-corpo">
+      <div class="ita-mw"><div id="ita-mappa" class="ita-mappa" aria-label="Mappa dell'Italia con il tempo nelle città: ingrandendo compaiono capoluoghi, altre città e comuni"></div><div class="ita-liv" id="ita-liv"></div></div>
+      <div class="ita-boll" id="ita-riass" aria-live="polite"></div>
+    </div>
   </section>
-  <section class="blocco ita-riass" aria-label="Riassunto"><div id="ita-riass"></div></section>
   <section class="blocco" aria-label="Città principali"><h2>Città principali</h2><div class="ita-citta" id="ita-citta"></div></section>
 </div>
 
@@ -4440,94 +4458,191 @@ function renderFesta(){
 // Sito: Home "Italia" con la mappa delle città principali e un riassunto scritto
 // (solo nel sito; nell'app si parte sempre dalla previsione del proprio luogo)
 // =====================================================================
-const CITTA_IT=[
-  ['Aosta','AO',45.737,7.317,'n'],['Torino','TO',45.070,7.687,'n'],['Milano','MI',45.466,9.190,'n'],['Bolzano','BZ',46.498,11.354,'n'],
-  ['Trento','TN',46.067,11.121,'n'],['Venezia','VE',45.438,12.327,'n'],['Trieste','TS',45.650,13.777,'n'],['Genova','GE',44.405,8.946,'n'],
-  ['Bologna','BO',44.494,11.343,'n'],['Firenze','FI',43.770,11.256,'c'],['Ancona','AN',43.616,13.519,'c'],['Perugia','PG',43.112,12.389,'c'],
-  ['Roma','RM',41.893,12.483,'c'],['Pescara','PE',42.462,14.214,'c'],['Campobasso','CB',41.561,14.668,'s'],['Napoli','NA',40.852,14.268,'s'],
-  ['Bari','BA',41.117,16.872,'s'],['Lecce','LE',40.353,18.174,'s'],['Potenza','PZ',40.640,15.806,'s'],['Catanzaro','CZ',38.910,16.588,'s'],
-  ['Reggio di Calabria','RC',38.111,15.647,'s'],['Palermo','PA',38.116,13.361,'s'],['Catania','CT',37.502,15.087,'s'],['Cagliari','CA',39.223,9.122,'s'],
-  ['Sassari','SS',40.727,8.560,'s']];
-// città che sulla mappa intera si sovrappongono alle vicine: compaiono avvicinando
-const SEC_IT=new Set(['Aosta','Bolzano','Campobasso','Reggio di Calabria','Potenza']);
-const NOME_BREVE={'Reggio di Calabria':'Reggio Calabria'};
-const ITA={g:0,map:null,marc:null,dati:new Map(),ecm:new Map(),gen:0};
+// capoluoghi di provincia, dal più popoloso: nome, sigla, latitudine e longitudine ×100
+const ITA_CAPO=`Roma,RM,4189,1248;Milano,MI,4546,917;Napoli,NA,4085,1424;Torino,TO,4507,769;Palermo,PA,3814,1331;Genova,GE,4445,889;Bologna,BO,4449,1136;Firenze,FI,4378,1124;Bari,BA,4109,1688;Catania,CT,3746,1505;Venezia,VE,4544,1233;Verona,VR,4545,1098;Messina,ME,3818,1552;Padova,PD,4540,1190;Trieste,TS,4568,1380;Taranto,TA,4047,1729;Brescia,BS,4553,1023;Prato,PO,4388,1108;Reggio di Calabria,RC,3810,1571;Modena,MO,4464,1089;Parma,PR,4478,1033;Perugia,PG,4314,1244;Reggio nell'Emilia,RE,4470,1064;Livorno,LI,4352,1036;Ravenna,RA,4442,1217;Cagliari,CA,3922,909;Foggia,FG,4147,1559;Rimini,RN,4404,1255;Salerno,SA,4068,1481;Ferrara,FE,4481,1166;Sassari,SS,4076,838;Monza,MB,4559,928;Siracusa,SR,3703,1521;Latina,LT,4147,1287;Pescara,PE,4245,1422;Forlì,FC,4423,1206;Bergamo,BG,4569,967;Trento,TN,4606,1111;Vicenza,VI,4555,1156;Terni,TR,4259,1265;Bolzano,BZ,4649,1134;Novara,NO,4544,864;Ancona,AN,4357,1348;Piacenza,PC,4505,973;Andria,BT,4114,1623;Udine,UD,4606,1324;Arezzo,AR,4344,1191;Pesaro,PU,4387,1287;La Spezia,SP,4411,980;Lecce,LE,4041,1821;Alessandria,AL,4492,866;Catanzaro,CZ,3889,1660;Pistoia,PT,4399,1091;Brindisi,BR,4059,1793;Lucca,LU,4386,1046;Pisa,PI,4367,1036;Como,CO,4580,909;Treviso,TV,4566,1224;Varese,VA,4583,883;Grosseto,GR,4278,1107;Caserta,CE,4109,1437;Asti,AT,4492,820;Ragusa,RG,3691,1466;Cremona,CR,4514,1003;Cosenza,CS,3928,1626;Trapani,TP,3790,1271;Massa,MS,4405,1016;Pavia,PV,4520,917;L'Aquila,AQ,4239,1342;Potenza,PZ,4066,1579;Viterbo,VT,4244,1205;Caltanissetta,CL,3746,1401;Benevento,BN,4116,1478;Savona,SV,4433,843;Matera,MT,4066,1657;Crotone,KR,3911,1708;Agrigento,AG,3732,1358;Cuneo,CN,4442,756;Teramo,TE,4266,1373;Avellino,AV,4091,1479;Siena,SI,4331,1132;Chieti,CH,4237,1417;Pordenone,PN,4595,1267;Rovigo,RO,4507,1179;Ascoli Piceno,AP,4285,1360;Campobasso,CB,4157,1466;Lecco,LC,4586,943;Mantova,MN,4515,1080;Frosinone,FR,4164,1333;Vercelli,VC,4533,839;Rieti,RI,4239,1284;Biella,BI,4559,802;Lodi,LO,4531,950;Imperia,IM,4390,801;Macerata,MC,4330,1346;Fermo,FM,4317,1370;Nuoro,NU,4033,931;Belluno,BL,4613,1220;Gorizia,GO,4595,1360;Aosta,AO,4575,731;Vibo Valentia,VV,3868,1609;Oristano,OR,3991,861;Verbania,VB,4594,852;Carbonia,SU,3921,852;Enna,EN,3752,1425;Isernia,IS,4161,1422;Sondrio,SO,4619,985`.split(';').map(x=>{const[n,s,la,lo]=x.split(',');return[n,s,la/100,lo/100]});
+// le città sulla mappa intera, in ordine di precedenza quando lo spazio non basta
+const ITA_PRIME='RM MI NA TO PA CA BA BO FI VE GE CT AN TS PE SS PG TN CZ LE AQ AO CB PZ BZ RC'.split(' ');
+const NOME_BREVE={'Reggio di Calabria':'Reggio Calabria',"Reggio nell'Emilia":'Reggio Emilia'};
+const ITA={g:0,map:null,marc:null,dati:new Map(),ecm:new Map(),giorni:new Map(),com:new Map(),gen:0,z0:6};
 const sitoItalia=()=>!document.documentElement.classList.contains('app');
+const ITA_MACRO={n:'Nord',c:'Centro e Sardegna',s:'Sud e Sicilia'};
+// zone del bollettino: nome, preposizione, parte d'Italia, province
+const ITA_ZONE={a:['Alpi occidentali','sulle ','n','AO VB'],b:['Piemonte','sul ','n','TO CN AT AL BI NO VC'],c:['Lombardia','sulla ','n','MI MB LO PV CR MN BS BG CO LC VA'],
+  d:['Alpi centro-orientali','sulle ','n','SO BZ TN BL'],e:['Veneto','sul ','n','VE PD RO VI VR TV'],f:['Friuli Venezia Giulia','sul ','n','UD PN GO TS'],g:['Liguria','sulla ','n','GE SV IM SP'],
+  h:['Emilia-Romagna',"sull'",'n','PC PR RE MO BO FE RA FC RN'],j:['Toscana','sulla ','c','FI LI GR AR LU PI PO PT SI MS'],k:['Umbria',"sull'",'c','PG TR'],l:['Marche','sulle ','c','PU AN MC FM AP'],
+  m:['Lazio','sul ','c','RM VT RI FR LT'],n:['Abruzzo',"sull'",'c','AQ PE CH TE'],u:['Sardegna','sulla ','c','CA SU SS NU OR'],o:['Molise','sul ','s','CB IS'],p:['Campania','sulla ','s','NA CE AV SA BN'],
+  q:['Puglia','sulla ','s','BA BT FG TA BR LE'],r:['Basilicata','sulla ','s','PZ MT'],s:['Calabria','sulla ','s','CS CZ RC KR VV'],t:['Sicilia','sulla ','s','PA TP AG CL EN CT ME SR RG']};
+const ITA_ZP={};for(const k in ITA_ZONE)for(const s of ITA_ZONE[k][3].split(' '))ITA_ZP[s]=k;
+// insiemi di zone con un nome proprio, dal più grande
+const ITA_GRUPPI=[['defh','Nord-Est','sul '],['abcg','Nord-Ovest','sul '],['jklmn','regioni peninsulari','sulle '],['opqrs','regioni peninsulari','sulle '],['bceh','Pianura Padana','sulla '],['def','Triveneto','sul '],['bcg','Nord-Ovest','sul '],['ad','arco alpino',"sull'"],['jm','regioni tirreniche','sulle '],['ln','regioni adriatiche','sulle ']];
+// fuori dal proprio riquadro (venti) il nome deve dire anche la parte d'Italia
+const ITA_ESTESI={jklmn:'regioni centrali',opqrs:'regioni meridionali',jm:'Toscana e Lazio',ln:'Marche e Abruzzo'};
 
 // previsione di un giorno per una città: ICON-2I, oltre le 72 ore ECMWF
-async function giornoCitta(c,d){
-  const id=`c-${c[1].toLowerCase()}-${slugId(c[0])}`;
+function giornoCitta(c,d){
+  const id=`c-${c[1].toLowerCase()}-${slugId(c[0])}`,k=d+'|'+id;
+  if(!ITA.giorni.has(k)){ITA.giorni.set(k,giornoCitta0(c,d,id).catch(()=>null).then(r=>{ITA.pronti.set(k,r);return r}));setTimeout(()=>{ITA.giorni.delete(k);ITA.dati.delete(id);ITA.ecm.delete(id)},20*6e4)}
+  return ITA.giorni.get(k);
+}
+ITA.pronti=new Map();
+async function giornoCitta0(c,d,id){
   if(!ITA.dati.has(id))ITA.dati.set(id,pubblicatoId('italia_meteo_arpae_icon_2i',id));
   const g0=giorno(d),ore=h=>Array.from({length:24},(_,k)=>valOra([h],new Date(g0.getFullYear(),g0.getMonth(),g0.getDate(),k))).filter(r=>Number.isFinite(r.temp));
   const min=d===0?Math.min(4,24-new Date().getHours()):20;
   let h=await ITA.dati.get(id),H=h?ore(h):[];
   if(H.length<min&&d>0){if(!ITA.ecm.has(id))ITA.ecm.set(id,pubblicatoId('ecmwf_ifs',id));h=await ITA.ecm.get(id);H=h?ore(h):[]}
   if(H.length<min)return null;
-  const pt=H.reduce((a,r)=>a+(r.rain>=.1?r.rain:0),0),sn=H.reduce((a,r)=>a+(Number.isFinite(r.sn)?r.sn:0),0);
-  return{c,code:codiceGiorno(H),mx:Math.max(...H.map(r=>r.temp)),mn:Math.min(...H.map(r=>r.temp)),pt,sn,
-    gust:Math.max(0,...H.map(r=>r.gust).filter(Number.isFinite))};
+  const somma=(L,f)=>L.reduce((a,r)=>a+(f(r)||0),0),acqua=r=>r.rain>=.1?r.rain:0,pt=somma(H,acqua);
+  // per il bollettino di oggi contano solo le ore che restano
+  const ora=new Date();ora.setMinutes(0,0,0);let F=d===0?H.filter(r=>r.t>=ora):H;if(!F.length)F=H;
+  const asc=F.filter(r=>r.code<=5&&(d>0||F.length<8||r.t.getHours()>=7)),v=F.filter(r=>Number.isFinite(r.gust)).sort((a,b)=>b.gust-a.gust)[0];
+  return{c,code:codiceGiorno(H),mx:Math.max(...H.map(r=>r.temp)),mn:Math.min(...H.map(r=>r.temp)),pt,
+    b:{p:somma(F,acqua),sn:somma(F,r=>r.sn),per:[[0,12],[12,18],[18,24]].map(([a,z])=>somma(F.filter(r=>r.t.getHours()>=a&&r.t.getHours()<z),acqua)),
+      tem:F.filter(r=>r.code>=95).length,neb:F.filter(r=>r.code===45||r.code===48).length,cielo:asc.length?somma(asc,r=>r.code===5?1:r.code)/asc.length:3,
+      qn:quotaNeve(med(F.filter(r=>r.rain>=.2).map(r=>r.fl))),g:v?v.gust:0,dir:v?v.dir:NaN}};
 }
 
 const nomeC=c=>NOME_BREVE[c[0]]||c[0];
 const elenco=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L.at(-1);
-// "a Roma", "ad Aosta"
-const aL=L=>(/^a/i.test(L[0]||'')?'ad ':'a ')+elenco(L);
-const bagnato=code=>code>=51&&code!==94||code===6;
-const cieloDi=R=>{const n=R.length,k=x=>R.filter(r=>x(r.code)).length;
-  if(k(c=>c===45||c===48)*2>n)return'nebbia';if(k(c=>c<=1||c===5)*2>n)return'sole';if(k(c=>c<=2||c===5)*2>n)return'sole e qualche nube';if(k(c=>c===3||c===4)*2>n)return'cielo nuvoloso';return'nuvolosità variabile'};
-// una frase per zona: pioggia, neve o temporali dove ci sono, cielo altrove
-function fraseZona(nome,R){
-  if(!R.length)return'';
-  const neve=R.filter(r=>r.code>=71&&r.code<=77||r.code===85||r.code===86),temp=R.filter(r=>r.code>=95),
-    pioggia=R.filter(r=>bagnato(r.code)&&!neve.includes(r)&&!temp.includes(r)),forte=pioggia.filter(r=>r.pt>=20),asciutte=R.filter(r=>!bagnato(r.code)&&r.code<94);
-  const parti=[];
-  if(pioggia.length+temp.length+neve.length===R.length&&R.length>2)parti.push(temp.length>R.length/2?'temporali diffusi':neve.length>R.length/2?'neve diffusa':'pioggia quasi ovunque');
-  else{if(pioggia.length)parti.push(`${pioggia.every(r=>r.code===51)?'qualche goccia':'pioggia'} ${aL(pioggia.map(r=>nomeC(r.c)))}`);
-    if(temp.length)parti.push(`temporali ${aL(temp.map(r=>nomeC(r.c)))}`);
-    if(neve.length)parti.push(`neve ${aL(neve.map(r=>nomeC(r.c)))}`)}
-  if(forte.length&&parti.length)parti.push(`forte ${aL(forte.map(r=>nomeC(r.c)))}`);
-  if(asciutte.length)parti.push(`${parti.length?'altrove ':''}${cieloDi(asciutte)}`);
-  const iso=R.filter(r=>r.code===94);if(iso.length)parti.push(`qualche temporale isolato vicino a ${elenco(iso.map(r=>nomeC(r.c)))}`);
-  return`<p><b>${nome}</b>: ${esc(parti.join('; '))}.</p>`;
+// "sulla Liguria", "su Triveneto ed Emilia-Romagna": le zone si raccolgono nei gruppi che hanno un nome
+function suZone(Z,tutte){
+  Z=[...Z];if(Z.length===tutte.length&&Z.length>2)return'su tutte le regioni';
+  const V=[];for(const[g,n,pr]of ITA_GRUPPI)if([...g].every(k=>Z.includes(k))){V.push([tutte.length?n:ITA_ESTESI[g]||n,ITA_ESTESI[g]&&!tutte.length&&g.length<3?'su ':pr]);Z=Z.filter(k=>!g.includes(k))}
+  for(const k of Z)V.push(ITA_ZONE[k]);
+  if(V.length===1)return V[0][1]+V[0][0];
+  const N=V.map(x=>x[0]);return'su '+N.slice(0,-1).join(', ')+(/^e/i.test(N.at(-1))?' ed ':' e ')+N.at(-1);
 }
-function riassuntoItalia(R,d){
-  const Z={n:'Nord',c:'Centro',s:'Sud e isole'};
-  let h=Object.entries(Z).map(([k,n])=>fraseZona(n,R.filter(r=>r.c[4]===k))).join('');
-  const mx=R.reduce((a,r)=>r.mx>a.mx?r:a),mn=R.reduce((a,r)=>r.mn<a.mn?r:a);
-  h+=`<p><b>Temperature</b>: massime fino a ${fmt(mx.mx,0)}° ${esc(aL([nomeC(mx.c)]))}, minime fino a ${fmt(mn.mn,0)}° ${esc(aL([nomeC(mn.c)]))}.</p>`;
-  const v=R.filter(r=>r.gust>=60).sort((a,b)=>b.gust-a.gust);
-  if(v.length)h+=`<p><b>Vento</b>: raffiche forti ${esc(aL(v.slice(0,4).map(r=>`${nomeC(r.c)} (${fmt(r.gust,0)} km/h)`)))}.</p>`;
-  return h;
+const ITA_CIELI=[[1.2,'sereno o poco nuvoloso'],[2.4,'parzialmente nuvoloso'],[3.3,'nuvoloso'],[9,'molto nuvoloso o coperto']];
+// una parte d'Italia: fenomeni con zone e tempi, poi il cielo dove non piove
+function fraseMacro(R,d){
+  const Z={};for(const r of R)(Z[ITA_ZP[r.c[1]]]=Z[ITA_ZP[r.c[1]]]||[]).push(r);
+  const K=Object.keys(ITA_ZONE).filter(k=>Z[k]),quota=(L,f)=>L.filter(f).length/L.length,umida=r=>r.b.p>=1||r.b.sn>=1;
+  const I={};for(const k of K){const L=Z[k],U=L.filter(umida),f=U.length/L.length,mm=U.length?U.reduce((a,r)=>a+r.b.p,0)/U.length:0;
+    I[k]={t:f<.2?'':quota(U,r=>r.b.sn>=1&&r.b.sn>=r.b.p*.5)>=.5?'neve':mm<2?'deb':f>=.6?'dif':'spa',
+      forte:quota(L,r=>r.b.p>=25)>=.34,tem:quota(L,r=>r.b.tem>=1)>=.34,neb:quota(L,r=>r.b.neb>=3)>=.34,cielo:L.reduce((a,r)=>a+r.b.cielo,0)/L.length}}
+  const con=f=>K.filter(k=>f(I[k])),parti=[],bagnate=con(x=>x.t);
+  // tempi: quando cade la pioggia della zona
+  const P=[0,1,2].map(i=>bagnate.flatMap(k=>Z[k]).reduce((a,r)=>a+r.b.per[i],0)),T=P[0]+P[1]+P[2],h=d?0:new Date().getHours();
+  const quando=!T?'':P[2]/T>.7&&h<16?', soprattutto in serata':P[0]/T<.15&&h<11?', dal pomeriggio':P[2]/T<.08&&h<17?', in esaurimento in serata':P[0]/T>.7&&h<9?', soprattutto al mattino':'';
+  const DIF=con(x=>x.t==='dif'),FO=con(x=>x.forte&&x.t!=='neve'),tuttoForte=DIF.length&&DIF.every(k=>I[k].forte);
+  const V=[['dif',tuttoForte?'piogge diffuse e abbondanti':'piogge diffuse'],['spa','piogge sparse'],['deb','deboli piogge isolate'],['neve','nevicate']];
+  // quota neve: Alpi al Nord, Appennino altrove
+  const nord=ITA_ZONE[ITA_ZP[R[0].c[1]]][2]==='n',q=med(R.filter(r=>umida(r)&&(nord?'ad'.includes(ITA_ZP[r.c[1]]):!'ut'.includes(ITA_ZP[r.c[1]]))).map(r=>r.b.qn)),oltre=q>=300&&q<=(nord?2000:1600)?` oltre i ${Math.round(q/100)*100} metri circa`:'';
+  let primo=true;for(const[t,n]of V){const L=con(x=>x.t===t);if(!L.length)continue;parti.push(`${n} ${suZone(L,K)}${t==='neve'&&nord?oltre:''}${primo?quando:''}`);primo=false}
+  if(FO.length&&!tuttoForte)parti.push(`più intense ${suZone(FO,K)}`);
+  const TE=con(x=>x.tem);if(TE.length)parti.push(`possibili temporali ${suZone(TE,K)}`);
+  if(oltre&&!(nord&&con(x=>x.t==='neve').length))parti.push(`neve ${nord?'sulle Alpi':"sull'Appennino"}${oltre}`);
+  const NB=con(x=>x.neb&&!x.t);if(NB.length)parti.push(`nebbie ${suZone(NB,K)}`);
+  const A=con(x=>!x.t&&!x.neb);
+  if(A.length){const C=ITA_CIELI.map(([m,n],i)=>[n,A.filter(k=>I[k].cielo<m&&(!i||I[k].cielo>=ITA_CIELI[i-1][0]))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
+    if(C.length===1)parti.push(parti.length?`altrove ${C[0][0]}`:`${C[0][0]} ${suZone(A,K)}`);
+    else{// si nomina al più una zona diversa dal resto, e solo se la differenza si nota
+      const ix=n=>ITA_CIELI.findIndex(x=>x[1]===n),D=C.slice(1).filter(x=>Math.abs(ix(x[0])-ix(C[0][0]))>1||!parti.length)[0];
+      if(D)parti.push(`${D[0]} ${suZone(D[1],K)}`);parti.push(`altrove ${C[0][0]}`)}}
+  // simbolo: il più frequente tra le città con lo stesso tempo prevalente
+  const B=bagnate.length*2>=K.length?bagnate.flatMap(k=>Z[k]).filter(umida):A.flatMap(k=>Z[k]),n={};(B.length?B:R).forEach(r=>n[r.code]=(n[r.code]||0)+1);
+  return{testo:cap(parti.join('; '))+'.',code:+Object.entries(n).sort((a,b)=>b[1]-a[1])[0][0]};
+}
+const VENTI_IT=['Tramontana','Grecale','Levante','Scirocco','Ostro','Libeccio','Ponente','Maestrale'];
+function bollettinoItalia(R,d,ieri){
+  const di=m=>R.filter(r=>ITA_ZONE[ITA_ZP[r.c[1]]][2]===m),riga=(ic,t,x)=>`<div class="ita-b">${ic}<h3>${t}</h3><p>${esc(x)}</p></div>`,M=Object.keys(ITA_MACRO).filter(m=>di(m).length);
+  const h=new Date().getHours();
+  let H=`<h2>Bollettino<small>${d===0&&h>=6?`Dalle ${h} a mezzanotte`:`${cap(GG[giorno(d).getDay()])} ${giorno(d).getDate()} ${giorno(d).toLocaleDateString('it-IT',{month:'long'})}`}</small></h2>`;
+  for(const m of M){const f=fraseMacro(di(m),d);H+=riga(iconaMeteo(f.code,false,38),ITA_MACRO[m],f.testo)}
+  // temperature: intervallo delle massime e delle minime, con la tendenza sul giorno prima
+  const int=(L,k)=>{const V=L.map(r=>Math.round(r[k])).sort((a,b)=>a-b),a=V[0],z=V.at(-1);return a===z?`${a}°`:`${a<0||z<0?`tra ${a}° e ${z}°`:`${a}-${z}°`}`},BR={n:'al Nord',c:'al Centro',s:'al Sud'};
+  let te=`Massime ${elenco(M.map(m=>`${int(di(m),'mx')} ${BR[m]}`))}; minime ${elenco(M.map(m=>`${int(di(m),'mn')} ${BR[m]}`))}`;
+  if(ieri){const T=M.map(m=>{const V=di(m).map(r=>r.mx-ieri.find(x=>x.c===r.c)?.mx).filter(Number.isFinite);return[BR[m],V.reduce((a,b)=>a+b,0)/(V.length||1)]}),su=T.filter(x=>x[1]>=1.5),giu=T.filter(x=>x[1]<=-1.5),q=L=>L.length===M.length?'ovunque':elenco(L.map(x=>x[0])),w=[];
+    if(su.length)w.push(`in aumento ${q(su)}`);if(giu.length)w.push(`in calo ${q(giu)}`);te+=`. Massime ${w.length?w.join(', '):'senza grandi variazioni'}`}
+  const ic=x=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1f3f78" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${x}</svg>`;
+  H+=riga(ic('<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>'),'Temperature',te+'.');
+  // venti: zone con raffiche forti, raccolte per direzione
+  const Z={};for(const r of R)(Z[ITA_ZP[r.c[1]]]=Z[ITA_ZP[r.c[1]]]||[]).push(r);const N={};let top=0;
+  for(const k of Object.keys(ITA_ZONE))if(Z[k]){const L=Z[k].filter(r=>r.b.g>=55);if(L.length/Z[k].length<.3)continue;const w=dirVett(L.map(r=>r.b.dir),L.map(r=>r.b.g));if(!Number.isFinite(w))continue;
+    const n=VENTI_IT[Math.round(w/45)%8];(N[n]=N[n]||{z:[],g:0}).z.push(k);N[n].g=Math.max(N[n].g,...L.map(r=>r.b.g));top=Math.max(top,N[n].g)}
+  const VV=Object.entries(N).sort((a,b)=>b[1].z.length-a[1].z.length);
+  const suT=z=>{const V=M.map(m=>[m,z.filter(k=>ITA_ZONE[k][2]===m),Object.keys(Z).filter(k=>ITA_ZONE[k][2]===m)]).filter(x=>x[1].length);if(V.length===M.length&&V.every(x=>x[1].length===x[2].length))return'su tutta Italia';
+    const I=V.filter(x=>x[1].length===x[2].length).map(x=>x[0]),re=z.filter(k=>!I.includes(ITA_ZONE[k][2])),s=elenco(I.map(m=>({n:'al Nord',c:'al Centro e in Sardegna',s:'al Sud e in Sicilia'})[m]));return[s,re.length?suZone(re,[]):''].filter(Boolean).join(' e ')};
+  const ve=VV.length?VV.map(([n,x],i)=>`${i?n:'Forti venti di '+n} ${suT(x.z)}`).join('; ')+`. Raffiche fino a ${Math.round(top/5)*5} km/h`:'Deboli o moderati, senza raffiche di rilievo';
+  H+=riga(ic('<path d="M3 9h10a2.6 2.6 0 1 0-2.4-3.6M3 13h15a2.8 2.8 0 1 1-2.6 3.8M3 17h7a2 2 0 1 1-1.8 2.8"/>'),'Venti',ve+'.');
+  return H+'<p class="nota sempre ita-nota">Testo automatico dai capoluoghi di provincia (ICON-2I).</p>';
 }
 const ETI_G=d=>d===0?'Oggi':d===1?'Domani':GG[giorno(d).getDay()].replace(/^./,x=>x.toUpperCase());
 
+// ---------- mappa: confini disegnati da MeteoL e una scheda per città ----------
+function mappaItalia(){
+  const m=ITA.map=L.map('ita-mappa',{zoomSnap:.25,scrollWheelZoom:false,maxZoom:13,maxBounds:[[33.5,2],[49.5,23.5]],maxBoundsViscosity:.8,renderer:L.canvas({padding:.4})});
+  m.attributionControl.setPrefix(false).addAttribution('Confini © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Istat');
+  Promise.resolve().then(moConfini).then(C=>{const G=p=>p.map(([x,y])=>[y,x]);
+    // dal 28° in poi i Paesi vicini: dove il confine arriva al bordo del riquadro si chiude sull'angolo
+    C.forEach((p,i)=>{const a=p[0],z=p.at(-1);if(i>25&&(a[0]!==z[0]||a[1]!==z[1]))p=[...p,[Math.abs(a[0]-4.02)<.02||Math.abs(a[0]-21.48)<.02?a[0]:z[0],Math.abs(a[1]-48.48)<.02||Math.abs(a[1]-34.02)<.02?a[1]:z[1]]];
+      L.polygon(G(p),i>25?{stroke:false,fillColor:'#41679f',fillOpacity:1,interactive:false}:{color:'#fff',weight:1.1,opacity:.85,fillColor:'#a9c6e6',fillOpacity:1,interactive:false}).addTo(m)})});
+  ITA.bordi=L.layerGroup().addTo(m);ITA.marc=L.layerGroup().addTo(m);
+  const adatta=()=>{m.setMinZoom(0);m.fitBounds([[36.55,6.6],[47.1,18.6]],{animate:false});ITA.z0=m.getZoom();m.setMinZoom(ITA.z0)};
+  adatta();
+  new ResizeObserver(()=>{if(!$('ita-mappa').offsetParent)return;const base=m.getZoom()<=ITA.z0+.1;m.invalidateSize({animate:false});if(base)adatta();disponiItalia()}).observe($('ita-mappa'));
+  // con il dito la mappa intera non si trascina, così la pagina scorre; con la rotella si ingrandisce dopo un clic
+  const tocco=matchMedia('(pointer:coarse)').matches,trascina=()=>{if(tocco)m.dragging[m.getZoom()>ITA.z0+.1?'enable':'disable']()};trascina();
+  m.on('click',()=>m.scrollWheelZoom.enable());m.on('mouseout',()=>m.scrollWheelZoom.disable());
+  m.on('moveend',()=>{trascina();disponiItalia()});
+}
+// comuni delle regioni inquadrate (un file per regione, caricato una volta)
+const ITA_REG={abruzzo:[13,41.6,14.8,42.9],basilicata:[15.3,39.8,16.9,41.2],calabria:[15.6,37.9,17.3,40.2],campania:[13.7,39.9,15.9,41.6],'emilia-romagna':[9.1,43.7,12.8,45.2],'friuli-venezia-giulia':[12.3,45.5,14,46.7],lazio:[11.4,40.7,14.1,42.9],liguria:[7.4,43.7,10.1,44.7],lombardia:[8.4,44.6,11.5,46.7],marche:[12.1,42.6,14,44],molise:[13.9,41.3,15.2,42.1],piemonte:[6.6,44,9.3,46.5],puglia:[14.9,39.7,18.6,42.2],sardegna:[8.1,38.8,9.9,41.4],sicilia:[11.9,35.4,15.7,38.9],toscana:[9.6,42.2,12.4,44.5],'trentino-alto-adige-sudtirol':[10.3,45.6,12.5,47.1],umbria:[11.8,42.3,13.3,43.7],'valle-d-aosta-vallee-d-aoste':[6.7,45.4,8,46],veneto:[10.6,44.7,13.2,46.7]};
+function comuniVista(B){
+  for(const k in ITA_REG){const[o,s,e,n]=ITA_REG[k];if(ITA.com.has(k)||o>B.getEast()||e<B.getWest()||s>B.getNorth()||n<B.getSouth())continue;
+    ITA.com.set(k,[]);
+    if(!PROV.has(k))PROV.set(k,fetch(`regioni/${k}.json`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}));
+    Promise.all([PROV.get(k),caricaComuni()]).then(([P])=>{const pop=ITA.pop=ITA.pop||new Map((COMUNI||[]).map(c=>[c.sigla+c.n,c])),L=[];
+      for(const s in P)for(const[nome,la,lo,poly]of P[s]){const n=nome.split('/')[0],c=pop.get(s+norm(n));if(ITA_CAPO.some(x=>x[1]===s&&x[0]===n))L.push({poly});else L.push({c:[c?.nome||n,s,la,lo],pop:c?.pop||0,poly})}
+      ITA.com.set(k,L);disponiItalia()}).catch(()=>{PROV.delete(k);setTimeout(()=>ITA.com.delete(k),3e4)})}
+}
+const ITA_TELA=document.createElement('canvas').getContext('2d');
+function disponiItalia(){
+  const m=ITA.map;if(!m||!$('ita-mappa').offsetParent)return;
+  const z=m.getZoom()-ITA.z0,S0=m.getSize(),st=S0.x<520,B=m.getBounds(),liv=z<.6?0:z<1.6?1:z<2.6?2:3,d=ITA.g;
+  $('ita-liv').textContent=['Ingrandisci: capoluoghi, città, comuni','Capoluoghi di provincia','Capoluoghi e altre città','Tutti i comuni'][liv];
+  // in ordine: città principali, capoluoghi, altre città sopra i 30.000 abitanti, comuni
+  let C=ITA_PRIME.map(s=>({c:ITA_CAPO.find(x=>x[1]===s)}));
+  if(liv)C.push(...ITA_CAPO.filter(x=>!ITA_PRIME.includes(x[1])).map(c=>({c})));
+  if(liv>1){comuniVista(B);const A=[...ITA.com.values()].flat().filter(x=>x.c&&(liv>2||x.pop>=3e4)&&B.contains([x.c[2],x.c[3]]));A.sort((a,b)=>b.pop-a.pop);C.push(...A)}
+  // confini dei comuni quando si è vicini
+  ITA.bordi.clearLayers();if(liv>2)for(const L0 of ITA.com.values())for(const x of L0){const a=x.poly?.[0]?.[0];if(!a||!B.pad(.3).contains([a[0][1],a[0][0]]))continue;
+    L.polygon(x.poly.map(p=>p.map(r=>r.map(([X,Y])=>[Y,X]))),{color:'#fff',weight:1,opacity:.75,fillColor:'#a9c6e6',fillOpacity:1,interactive:false}).addTo(ITA.bordi)}
+  const occ=[[0,0,52,92],[0,S0.y-44,st?250:280,S0.y],[S0.x-(st?190:210),S0.y-20,S0.x,S0.y]],pt=[],scelte=[],alta=st?34:42,lib=(a,b,e,f)=>a>=3&&b>=3&&e<=S0.x-3&&f<=S0.y-3&&!occ.some(o=>a<o[2]&&e>o[0]&&b<o[3]&&f>o[1]);
+  ITA_TELA.font=`600 ${st?11:12.5}px "Titillium Web"`;
+  for(const x of C){if(scelte.length>=(st?28:60))break;const p=m.latLngToContainerPoint([x.c[2],x.c[3]]);if(p.x<2||p.y<2||p.x>S0.x-2||p.y>S0.y-2)continue;
+    const w=Math.ceil(Math.max(ITA_TELA.measureText(nomeC(x.c)).width,st?44:54))+(st?35:49),h=alta,o=6;
+    const Q=[[o,-h/2],[-w-o,-h/2],[-w/2,-h-o],[-w/2,o],[o,-h],[o,0],[-w-o,-h],[-w-o,0]].find(([a,b])=>{const X=p.x+a,Y=p.y+b;return lib(X,Y,X+w,Y+h)&&!pt.some(t=>t.x>X-5&&t.x<X+w+5&&t.y>Y-5&&t.y<Y+h+5)&&!occ.slice(3).some(t=>p.x>t[0]-5&&p.x<t[2]+5&&p.y>t[1]-5&&p.y<t[3]+5)});
+    if(!Q)continue;occ.push([p.x+Q[0]-2,p.y+Q[1]-2,p.x+Q[0]+w+2,p.y+Q[1]+h+2]);pt.push(p);scelte.push([x.c,Q,w,h])}
+  ITA.marc.clearLayers();
+  for(const[c,Q,w,h]of scelte){const k=d+`|c-${c[1].toLowerCase()}-${slugId(c[0])}`,corpo=r=>r?`${iconaMeteo(r.code,false,30)}<span><span class="ita-n">${esc(nomeC(c))}</span><span class="ita-t"><b>${fmt(r.mx,0)}°</b>${fmt(r.mn,0)}°</span></span>`:`<svg viewBox="0 0 32 32" aria-hidden="true"></svg><span><span class="ita-n">${esc(nomeC(c))}</span><span class="ita-t">…</span></span>`;
+    const eti=r=>`${nomeC(c)}${r?`: ${descrMeteo(r.code)}, massima ${fmt(r.mx,0)}, minima ${fmt(r.mn,0)}`:''}`,r0=ITA.pronti.get(k);
+    const M=L.marker([c[2],c[3]],{icon:L.divIcon({className:'ita-mk',html:`<i class="ita-punto"></i><button type="button" class="ita-m" style="left:${Q[0]}px;top:${Q[1]}px;width:${w}px;height:${h}px" aria-label="${esc(eti(r0))}">${corpo(r0)}</button>`,iconSize:[0,0]}),keyboard:false}).on('click',()=>apriCittaIt(c)).addTo(ITA.marc);
+    if(!r0)giornoCitta(c,d).then(r=>{const b=M.getElement()?.querySelector('.ita-m');if(!b||ITA.g!==d)return;if(!r){M.remove();return}b.innerHTML=corpo(r);b.setAttribute('aria-label',eti(r))})}
+}
+const coloreT=t=>{const S=[[-5,'#4a6fd0'],[3,'#3f9be0'],[10,'#45b8a6'],[17,'#9cc34a'],[24,'#f2b400'],[30,'#ee7d22'],[36,'#cf3324']];return(S.find(x=>t<=x[0])||S.at(-1))[1]};
 async function renderItalia(){
   if(!sitoItalia())return;
   const d=ITA.g,gen=++ITA.gen;
   $('ita-giorni').innerHTML=[0,1,2].map(k=>`<button type="button" data-g="${k}" aria-pressed="${k===d}">${ETI_G(k)}<small>${giorno(k).getDate()} ${giorno(k).toLocaleDateString('it-IT',{month:'short'})}</small></button>`).join('');
   $('ita-tit').textContent=`Il tempo in Italia ${d===0?'oggi':d===1?'domani':GG[giorno(d).getDay()]}`;
-  if(!ITA.map){
-    ITA.map=L.map('ita-mappa',{zoomSnap:.25,scrollWheelZoom:false,attributionControl:true,minZoom:5,maxZoom:9});sfondoMappa(ITA.map);
-    ITA.map.fitBounds([[37.2,7.2],[46.9,18.3]]);ITA.marc=L.layerGroup().addTo(ITA.map);
-    const zz=()=>$('ita-mappa').classList.toggle('ita-lontano',ITA.map.getZoom()<6.6);ITA.map.on('zoomend',zz);zz();
-    addEventListener('resize',()=>ITA.map&&ITA.map.invalidateSize());
-  }else setTimeout(()=>ITA.map.invalidateSize(),30);
-  $('ita-riass').innerHTML='<p class="nota">Carico le previsioni delle città…</p>';
-  const R=(await Promise.all(CITTA_IT.map(c=>giornoCitta(c,d).catch(()=>null)))).filter(Boolean);
-  if(gen!==ITA.gen)return;
-  ITA.marc.clearLayers();
-  for(const r of R){
-    const html=`<button type="button" class="ita-m" aria-label="${esc(nomeC(r.c))}: ${esc(descrMeteo(r.code))}, massima ${fmt(r.mx,0)}, minima ${fmt(r.mn,0)}">${iconaMeteo(r.code,false,30)}<span class="ita-t"><b>${fmt(r.mx,0)}°</b>${fmt(r.mn,0)}°</span><span class="ita-n">${esc(nomeC(r.c))}</span></button>`;
-    L.marker([r.c[2],r.c[3]],{icon:L.divIcon({className:'ita-mk'+(SEC_IT.has(r.c[0])?' ita-sec':''),html,iconSize:null}),keyboard:false}).on('click',()=>apriCittaIt(r.c)).addTo(ITA.marc)}
-  $('ita-riass').innerHTML=R.length?riassuntoItalia(R,d):'<p class="nota">Previsioni delle città non disponibili in questo momento.</p>';
-  $('ita-citta').innerHTML=R.map(r=>`<button type="button" class="ita-c" data-c="${CITTA_IT.indexOf(r.c)}">${iconaMeteo(r.code,false,34)}<span class="ita-cn">${esc(nomeC(r.c))}<small>${esc(descrMeteo(r.code))}</small></span><span class="ita-ct"><b>${fmt(r.mx,0)}°</b> ${fmt(r.mn,0)}°${r.pt>=1?`<small>${fmt(r.pt,r.pt<10?1:0)} mm</small>`:''}</span></button>`).join('');
+  if(!ITA.map)mappaItalia();else ITA.map.invalidateSize();
+  document.fonts?.ready.then(()=>gen===ITA.gen&&disponiItalia());disponiItalia();
+  $('ita-riass').innerHTML='<h2>Bollettino</h2><p class="nota sempre">Carico le previsioni…</p>';
+  const leggi=(L,g)=>Promise.all(L.map(c=>giornoCitta(c,g))).then(R=>R.filter(Boolean)),prime=ITA_PRIME.map(s=>ITA_CAPO.find(c=>c[1]===s));
+  const R=await leggi(prime,d);if(gen!==ITA.gen)return;
+  // elenco: tre riquadri, con la barra da minima a massima sulla stessa scala per tutta Italia
+  const a=Math.min(...R.map(r=>r.mn)),z=Math.max(...R.map(r=>r.mx)),x=t=>(t-a)/((z-a)||1)*100;
+  $('ita-citta').innerHTML=Object.entries(ITA_MACRO).map(([m,n])=>{const L=R.filter(r=>ITA_ZONE[ITA_ZP[r.c[1]]][2]===m).sort((p,q)=>q.c[2]-p.c[2]);return L.length?`<div class="ita-z"><h3>${n}</h3>${L.map(r=>`<button type="button" class="ita-c" data-c="${ITA_CAPO.indexOf(r.c)}">${iconaMeteo(r.code,false,34)}<span class="ita-cn">${esc(nomeC(r.c))}<small>${esc(descrMeteo(r.code))}${r.pt>=1?` <b>${fmt(r.pt,r.pt<10?1:0)} mm</b>`:''}</small></span><span class="ita-ct"><span>${fmt(r.mn,0)}°</span><span class="ita-ba"><i style="left:${x(r.mn).toFixed(0)}%;right:${(100-x(r.mx)).toFixed(0)}%;background:linear-gradient(90deg,${coloreT(r.mn)},${coloreT(r.mx)})"></i></span><span>${fmt(r.mx,0)}°</span></span></button>`).join('')}</div>`:''}).join('');
+  const[T,ieri]=await Promise.all([leggi(ITA_CAPO,d),d?leggi(ITA_CAPO,d-1):null]);if(gen!==ITA.gen)return;
+  $('ita-riass').innerHTML=T.length>40?bollettinoItalia(T,d,ieri):'<h2>Bollettino</h2><p class="nota sempre">Previsioni non disponibili in questo momento.</p>';
 }
 // toccando una città si apre la sua scheda
 async function apriCittaIt(c){ITA_APRI=true;await caricaComuni();const e=COMUNI?.find(x=>x.n===norm(c[0])&&x.sigla===c[1]);if(e)apriComuneElenco(e);else apriComune(c[0])}
 let ITA_APRI=false;
 function initItalia(){
   $('ita-giorni').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;ITA.g=+b.dataset.g;renderItalia()});
-  $('ita-citta').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)apriCittaIt(CITTA_IT[+b.dataset.c])});
+  $('ita-citta').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)apriCittaIt(ITA_CAPO[+b.dataset.c])});
 }
 
 // ---------- spaghi ensemble: tutte le simulazioni di un modello per il punto centrale ----------
